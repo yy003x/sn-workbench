@@ -1,0 +1,14 @@
+{
+  "id": "knowledge",
+  "type": "python-runtime",
+  "python_owner": "apps/knowledge",
+  "source_roots": [
+    "apps/knowledge"
+  ],
+  "cmd": {
+    "cli": "apps.knowledge.cli:main",
+    "module": "python -m apps.knowledge.cli"
+  },
+  "config_root": "apps/knowledge/conf",
+  "default_project_id": "global"
+}

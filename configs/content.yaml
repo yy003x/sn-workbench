@@ -1,0 +1,55 @@
+# 用途：内容图片的放大保护、默认输出格式与按素材角色覆盖的图片质量策略。
+# 本机覆盖：configs/local/content.yaml；临时任务可用 CLI 的 --mode、--format 覆盖。
+# 可选值：mode 为 fit（裁切填满）或 pad（留白补齐）；format 为 jpeg 或 png；roles 可覆盖 defaults。
+# upscale：放大比例达到 warn_ratio 提示；达到 block_ratio 阻止；受保护角色使用 protected_block_ratio。
+upscale:
+  warn_ratio: 1.0
+  block_ratio: 1.25
+  protected_block_ratio: 1.1
+# protected_roles：禁止过度放大的角色；可选为下方 roles 中已定义的角色名。
+protected_roles:
+- book_cover
+- logo
+- poster
+- qr
+- text
+# qr.strict：true 时对二维码素材启用更严格的可读性校验。
+qr:
+  strict: false
+# defaults：所有角色的默认输出策略；roles 只填写与默认值不同的项。
+defaults:
+  mode: pad
+  format: png
+  padding_color: '#F6F1E8'
+# roles：素材角色的差异策略；当前角色为 background、book_cover、content、logo、photo、poster、qr、text。
+roles:
+  background:
+    mode: fit
+    format: jpeg
+  book_cover:
+    mode: pad
+    format: png
+  content:
+    mode: pad
+    format: png
+  logo:
+    mode: pad
+    format: png
+  photo:
+    mode: fit
+    format: jpeg
+  poster:
+    mode: pad
+    format: png
+  qr:
+    mode: pad
+    format: png
+  text:
+    mode: pad
+    format: png
+# encoding：编码器质量参数；jpeg_subsampling 为编码器采样档位，png_optimize 为无损优化开关。
+encoding:
+  jpeg_quality: 95
+  jpeg_subsampling: 0
+  jpeg_progressive: true
+  png_optimize: true

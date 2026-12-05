@@ -1,0 +1,18 @@
+# 用途：Workbench 全部定时任务的人读启停与项目启用范围。
+# 本机覆盖：无。
+# 可选值：顶层 enabled 为 true 或 false；enabled_projects 只能使用已登记且与项目目录同名的 id；job.project 为 workbench 或已登记 project id；job.enabled 为 true 或 false。
+# 顶层 enabled=false 时全部任务停止；enabled_projects 只控制项目任务，workbench 全局任务不受项目清单限制。执行时间、action 和 sources 属于机器绑定，位于 apps/schedule/conf/task-bindings.json。
+enabled: true
+enabled_projects: []
+# jobs：全部定时任务统一登记；id 必须使用 `-job` 后缀，每个 job 的 enabled 可单独启停。
+jobs:
+- id: weekly-governance-job
+  project: workbench
+  name: Workbench 周治理·仓库与数据
+  description: 每周六由统一治理入口调用 wb-repo 和 sn-lifecycle，分析整个仓库及已登记项目并执行可恢复的数据归档；不自动物理删除 quarantine。
+  enabled: true
+- id: weekly-learning-job
+  project: workbench
+  name: Workbench 周治理·学习与归档
+  description: 每周日由统一治理入口校验同周期周六证据，归档 Session 重点摘要并建立索引，再调用 sn-learning、sn-training、sn-memory 及目标 owner 完成候选学习和晋升。
+  enabled: true

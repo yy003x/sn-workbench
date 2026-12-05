@@ -1,0 +1,16 @@
+# One domain term per line. Lines beginning with # are ignored.
+sn-learning
+base-v2
+bge-reranker-base
+bge-small-zh-v1.5
+document-concept
+jieba
+kb-runtime
+LanceDB
+reranker
+workbench
+中间件治理
+知识库
+图谱
+向量库
+飞书

@@ -1,0 +1,445 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "content-artifact.v1",
+  "title": "Content artifact envelope",
+  "type": "object",
+  "required": [
+    "artifact_schema",
+    "schema_version",
+    "project_id",
+    "producer_skill",
+    "kind",
+    "data_status",
+    "review_status",
+    "sources",
+    "pending_items",
+    "version_matrix",
+    "created_at"
+  ],
+  "properties": {
+    "artifact_schema": {
+      "const": "content-artifact.v1"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "project_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "\\S"
+    },
+    "producer_skill": {
+      "enum": [
+        "content-compliance-review",
+        "content-generate",
+        "content-package"
+      ]
+    },
+    "kind": {
+      "enum": [
+        "content-draft",
+        "content-plan",
+        "assembled-media",
+        "deterministic-card",
+        "content-review",
+        "content-package"
+      ]
+    },
+    "data_status": {
+      "enum": [
+        "drafted",
+        "checked"
+      ]
+    },
+    "review_status": {
+      "enum": [
+        "pending",
+        "pass",
+        "revise",
+        "blocked"
+      ]
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "pending_items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/pendingItem"
+      }
+    },
+    "version_matrix": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/version"
+      }
+    },
+    "single_version_reason": {
+      "$ref": "#/$defs/nonBlankString"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "$defs": {
+    "nonBlankString": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "source": {
+      "type": "object",
+      "anyOf": [
+        {
+          "required": [
+            "path"
+          ],
+          "properties": {
+            "path": {
+              "$ref": "#/$defs/nonBlankString"
+            }
+          }
+        },
+        {
+          "required": [
+            "source_path"
+          ],
+          "properties": {
+            "source_path": {
+              "$ref": "#/$defs/nonBlankString"
+            }
+          }
+        },
+        {
+          "required": [
+            "url"
+          ],
+          "properties": {
+            "url": {
+              "$ref": "#/$defs/nonBlankString"
+            }
+          }
+        },
+        {
+          "required": [
+            "from"
+          ],
+          "properties": {
+            "from": {
+              "$ref": "#/$defs/nonBlankString"
+            }
+          }
+        },
+        {
+          "required": [
+            "file"
+          ],
+          "properties": {
+            "file": {
+              "$ref": "#/$defs/nonBlankString"
+            }
+          }
+        }
+      ],
+      "additionalProperties": true
+    },
+    "pendingItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "summary",
+        "severity",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/nonBlankString"
+        },
+        "summary": {
+          "$ref": "#/$defs/nonBlankString"
+        },
+        "severity": {
+          "enum": [
+            "blocking",
+            "warning"
+          ]
+        },
+        "status": {
+          "enum": [
+            "open",
+            "resolved"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "version": {
+      "type": "object",
+      "required": [
+        "segment",
+        "status"
+      ],
+      "properties": {
+        "segment": {
+          "$ref": "#/$defs/nonBlankString"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "ready"
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "content-draft"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data_status": {
+            "enum": [
+              "drafted"
+            ]
+          },
+          "review_status": {
+            "enum": [
+              "pending"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "content-plan"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data_status": {
+            "enum": [
+              "drafted"
+            ]
+          },
+          "review_status": {
+            "enum": [
+              "pending"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "assembled-media"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data_status": {
+            "enum": [
+              "drafted"
+            ]
+          },
+          "review_status": {
+            "enum": [
+              "pending"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "deterministic-card"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data_status": {
+            "enum": [
+              "drafted"
+            ]
+          },
+          "review_status": {
+            "enum": [
+              "pending"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "content-review"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data_status": {
+            "enum": [
+              "checked"
+            ]
+          },
+          "review_status": {
+            "enum": [
+              "blocked",
+              "pass",
+              "revise"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "content-package"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data_status": {
+            "enum": [
+              "checked"
+            ]
+          },
+          "review_status": {
+            "enum": [
+              "pass"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "content-draft",
+              "content-package"
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "version_matrix": {
+            "minItems": 1
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "single_version_reason"
+              ]
+            },
+            "then": {
+              "properties": {
+                "version_matrix": {
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "items": {
+                    "properties": {
+                      "segment": {
+                        "enum": [
+                          "preschool",
+                          "primary"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "version_matrix": {
+                  "allOf": [
+                    {
+                      "contains": {
+                        "properties": {
+                          "segment": {
+                            "const": "preschool"
+                          }
+                        },
+                        "required": [
+                          "segment"
+                        ]
+                      },
+                      "minContains": 1
+                    },
+                    {
+                      "contains": {
+                        "properties": {
+                          "segment": {
+                            "const": "primary"
+                          }
+                        },
+                        "required": [
+                          "segment"
+                        ]
+                      },
+                      "minContains": 1
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "additionalProperties": true
+}

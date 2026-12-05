@@ -1,0 +1,13 @@
+{
+  "id": "content",
+  "type": "python-cli",
+  "python_owner": "apps/content",
+  "source_roots": [
+    "apps/content"
+  ],
+  "cmd": {
+    "cli": "apps.content.content_runtime:main",
+    "module": "python -m apps.content.content_runtime"
+  },
+  "config_root": "apps/content/conf"
+}

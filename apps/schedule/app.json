@@ -1,0 +1,19 @@
+{
+  "id": "schedule",
+  "type": "python-scheduler",
+  "source_roots": [
+    "apps/schedule"
+  ],
+  "cmd": {
+    "cli": "apps.schedule.cli:main",
+    "daemon": "apps.schedule.scheduler:main",
+    "scheduler": "apps.schedule.cli:main",
+    "scheduler_daemon": "apps.schedule.scheduler:main"
+  },
+  "depends_on": [
+    "task",
+    "memory"
+  ],
+  "config_root": "apps/schedule/conf",
+  "python_owner": "apps/schedule"
+}

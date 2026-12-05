@@ -1,0 +1,34 @@
+# 用途：Knowledge 的共享模型档位与所有模型消费者的默认型号。
+# 本机覆盖：configs/local/knowledge-models.yaml，用于按机器性能选择 profile 或型号；不删除未启用的消费者键。
+# 可选值：共享 profile 只能为 medium 或 high；本机层可定义 custom。enabled 可选键见下方完整消费者清单。
+# enabled：启用的消费者集合；ocr_detector 与 ocr_recognizer 必须成对启用。
+profile: medium
+# medium：适合资源受限机器的默认档位；所有消费者键仍保留，未列入 enabled 的模型不会在该档位加载。
+medium:
+  enabled:
+  - ocr_detector
+  - ocr_recognizer
+  - ocr_classifier
+  - embedding
+  ocr_detector: PP-OCRv6-small
+  ocr_recognizer: PP-OCRv6-small
+  ocr_classifier: PP-OCRv4-mobile
+  vision: Qwen/Qwen2.5-VL-3B-Instruct
+  embedding: BAAI/bge-base-zh-v1.5
+  audio_transcript: small
+  reranker: BAAI/bge-reranker-base
+# high：适合高资源机器的档位；可启用 reranker 等较高成本消费者。
+high:
+  enabled:
+  - ocr_detector
+  - ocr_recognizer
+  - ocr_classifier
+  - embedding
+  - reranker
+  ocr_detector: PP-OCRv6-medium
+  ocr_recognizer: PP-OCRv6-medium
+  ocr_classifier: PP-OCRv5-server
+  vision: Qwen/Qwen2.5-VL-7B-Instruct
+  embedding: BAAI/bge-large-zh-v1.5
+  audio_transcript: medium
+  reranker: BAAI/bge-reranker-v2-m3

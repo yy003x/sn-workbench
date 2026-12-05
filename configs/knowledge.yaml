@@ -1,0 +1,119 @@
+# 用途：Knowledge 的处理、检索、索引、安全脱敏和共享 source 策略。
+# 本机覆盖：configs/local/knowledge.yaml；模型档位优先在 knowledge-models.yaml 选择，本机可按性能覆盖。
+# 可选值：retrieval.modes 支持 str、fts、bm25、vector、graph；profile 为 medium 或 high（custom 仅本机层）。
+# processing：入库时各类媒体的抽取开关与质量阈值。
+processing:
+  image:
+    use_ocr: true
+    use_vision: true
+  # ocr.engine 当前使用 onnxruntime；language 使用 OCR 引擎支持的语言代码。
+  ocr:
+    engine: onnxruntime
+    language: ch
+    min_confidence: 0.0
+    allow_onnxruntime_fallback: true
+  vision:
+    local_inference: false
+  # audio_transcript.device 交给已安装推理后端选择，常用 auto、cpu、mps 或 cuda。
+  audio_transcript:
+    device: auto
+    language: zh
+  video:
+    extract_frames: true
+    frame_interval_seconds: 5
+    max_frames: 12
+    keep_frames: false
+    use_ocr_keyframes: true
+    use_vision_keyframes: true
+    build_timeline_summary: true
+  pdf:
+    extract_text: true
+    extract_images: true
+    render_pages_fallback: true
+    render_dpi: 144
+    use_ocr: true
+    include_ocr_markdown: true
+    ocr_markdown:
+      include_empty: true
+      max_chars_per_image: 3000
+      include_asset_metadata: true
+    use_vision_caption: false
+# retrieval：查询召回、分词、向量和重排参数；modes 按上方列出的可选值组合。
+retrieval:
+  modes:
+  - str
+  - bm25
+  - vector
+  tokenizer:
+    mode: search
+    user_dict: apps/knowledge/conf/jieba-domain-terms.txt
+    stopwords: apps/knowledge/conf/fts-stopwords.txt
+  candidate_topn: 50
+  rrf_k: 60
+  vector:
+    table_preference:
+    - chunks
+    - items
+    normalize_embeddings: true
+    local_files_only: false
+  reranker:
+    device: auto
+    batch_size: 16
+    max_seq_len: 512
+    topn: 5
+    hf_endpoint: https://huggingface.co
+    disable_xet: true
+    local_files_only: false
+# index：可入库文件类型与文本分块大小；include_ext 为允许的文件扩展名。
+index:
+  include_ext:
+  - .md
+  - .txt
+  - .json
+  max_file_mb: 8
+  chunk_chars: 900
+  chunk_overlap: 120
+  min_chunk_chars: 40
+# storage：本地模型缓存位置；路径相对仓库根目录。
+storage:
+  model_cache_dir: .cache/knowledge/models
+# security：入库前识别敏感信息的正则词；新增规则应只匹配凭据或外部标识符。
+security:
+  sensitive_patterns:
+  - token
+  - secret
+  - api[_-]?key
+  - password
+  - cookie
+  - authorization
+  - bearer
+  - private[_-]?key
+  - webhook
+  - jwt
+  - open_id
+  - chat_id
+# profile：模型档位的兼容默认值；knowledge-models.yaml 的 profile 优先。
+profile: medium
+# sources：共享知识来源；source 当前使用 reference（仓库引用）或 mirror（项目镜像），readonly 应保持 true。
+sources:
+- path: documents/designs
+  source: reference
+  domain: ai-agent
+  # Historical design artifacts are indexed read-only; wb-repo owns inspection.
+  provider: wb-repo
+  readonly: true
+- path: documents/learning
+  source: reference
+  domain: ai-agent
+  provider: sn-learning
+  readonly: true
+- path: documents/training
+  source: reference
+  domain: engineering
+  provider: wb-research
+  readonly: true
+- path: documents/research
+  source: reference
+  domain: ai-agent
+  provider: wb-research
+  readonly: true

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "moments-square-v1",
+  "platforms": ["moments", "wechat_group"],
+  "canvas": [2160, 2160],
+  "final": [1080, 1080],
+  "palette": {
+    "background": "#F6F1E8",
+    "surface": "#FFFDF8",
+    "primary": "#315B4C",
+    "accent": "#D96C43",
+    "accent_soft": "#EAC7B6",
+    "text": "#202923",
+    "muted": "#69736D",
+    "shadow": "#D8D0C3"
+  },
+  "decorations": [
+    {"shape": "ellipse", "box": [1510, -250, 2350, 590], "fill": "accent_soft"},
+    {"shape": "ellipse", "box": [-300, 1780, 610, 2690], "fill": "primary"},
+    {"shape": "rounded_rectangle", "box": [90, 90, 2070, 2070], "radius": 72, "fill": "surface"}
+  ],
+  "layout": {
+    "eyebrow": {"box": [160, 145, 1260, 235], "font_size": 42, "max_lines": 1, "color": "accent"},
+    "title": {"box": [160, 270, 1260, 700], "font_size": 110, "max_lines": 3, "line_spacing": 22, "color": "text", "stroke_width": 1},
+    "body": {"box": [160, 770, 1260, 1370], "font_size": 50, "max_lines": 7, "line_spacing": 20, "color": "muted"},
+    "cover": {"box": [1370, 330, 1990, 1300], "padding": 34, "radius": 48, "surface": "surface", "shadow": "shadow"},
+    "logo": {"box": [1680, 145, 1980, 270], "padding": 4},
+    "tags": {"box": [160, 1460, 1330, 1810], "font_size": 38, "max_rows": 3, "color": "primary", "chip_fill": "#E4EEE8"},
+    "footer": {"box": [160, 1870, 1530, 2020], "font_size": 36, "max_lines": 2, "line_spacing": 12, "color": "muted"},
+    "qr": {"box": [1650, 1640, 1980, 1970], "padding": 26, "radius": 28, "surface": "#FFFFFF", "shadow": "shadow"}
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "weekly-governance-job": {
+    "owner_app": "workspace",
+    "workflow_id": "wb-weekly-governance",
+    "cron": "0 2 * * 6",
+    "action": {
+      "target": "wb-weekly-governance",
+      "operation": "repo-data"
+    },
+    "sources": [
+      {
+        "id": "lifecycle-policy",
+        "config": "configs/lifecycle.yaml"
+      },
+      {
+        "id": "registered-skills",
+        "config": "configs/skills.yaml"
+      }
+    ],
+    "required_executables": [
+      "codex"
+    ],
+    "task": {
+      "type": "command",
+      "command": [
+        ".bin/agent_python",
+        "wb-weekly-governance",
+        "run",
+        "--phase",
+        "repo-data",
+        "--json"
+      ],
+      "timeout_seconds": 7200
+    },
+    "model_stages": [
+      "wb-repo.health_scan"
+    ]
+  },
+  "weekly-learning-job": {
+    "owner_app": "workspace",
+    "workflow_id": "wb-weekly-governance",
+    "cron": "0 4 * * 0",
+    "action": {
+      "target": "wb-weekly-governance",
+      "operation": "learning"
+    },
+    "sources": [
+      {
+        "id": "task-records",
+        "path": "history/tasks"
+      },
+      {
+        "id": "session-digests",
+        "path": "runs/global/wb-finalize/session-digests"
+      },
+      {
+        "id": "repo-learning-sources",
+        "config": "configs/learning.yaml#sources"
+      },
+      {
+        "id": "same-cycle-repo-data",
+        "path": "outputs/global/wb-weekly-governance"
+      },
+      {
+        "id": "registered-skill-outputs",
+        "config": "configs/skills.yaml"
+      }
+    ],
+    "required_executables": [],
+    "task": {
+      "type": "command",
+      "command": [
+        ".bin/agent_python",
+        "wb-weekly-governance",
+        "run",
+        "--phase",
+        "learning",
+        "--json"
+      ],
+      "timeout_seconds": 7200
+    },
+    "model_stages": [
+      "sn-learning.review_synthesis",
+      "sn-learning.session_review_synthesis",
+      "sn-training.plan",
+      "sn-training.owner_payload",
+      "sn-training.training_apply"
+    ]
+  }
+}

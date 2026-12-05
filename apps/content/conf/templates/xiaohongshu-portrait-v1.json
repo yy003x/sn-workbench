@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "xiaohongshu-portrait-v1",
+  "platforms": ["xiaohongshu"],
+  "canvas": [2160, 2880],
+  "final": [1080, 1440],
+  "palette": {
+    "background": "#F7F2EA",
+    "surface": "#FFFCF7",
+    "primary": "#2F594B",
+    "accent": "#D96C43",
+    "accent_soft": "#EBCABB",
+    "text": "#202923",
+    "muted": "#68716C",
+    "shadow": "#D9D0C4"
+  },
+  "decorations": [
+    {"shape": "ellipse", "box": [1550, -280, 2470, 640], "fill": "accent_soft"},
+    {"shape": "ellipse", "box": [-470, 2210, 700, 3380], "fill": "primary"},
+    {"shape": "rounded_rectangle", "box": [90, 100, 2070, 2780], "radius": 76, "fill": "surface"}
+  ],
+  "layout": {
+    "eyebrow": {"box": [170, 175, 1520, 270], "font_size": 44, "max_lines": 1, "color": "accent"},
+    "title": {"box": [170, 310, 1980, 650], "font_size": 124, "max_lines": 2, "line_spacing": 24, "color": "text", "stroke_width": 1},
+    "cover": {"box": [170, 760, 840, 1780], "padding": 32, "radius": 48, "surface": "surface", "shadow": "shadow"},
+    "body": {"box": [970, 770, 1970, 1790], "font_size": 54, "max_lines": 10, "line_spacing": 20, "color": "muted"},
+    "logo": {"box": [1660, 170, 1980, 300], "padding": 4},
+    "tags": {"box": [170, 1930, 1980, 2250], "font_size": 40, "max_rows": 2, "color": "primary", "chip_fill": "#E4EEE8"},
+    "footer": {"box": [170, 2380, 1510, 2690], "font_size": 40, "max_lines": 4, "line_spacing": 16, "color": "muted"},
+    "qr": {"box": [1650, 2370, 1980, 2700], "padding": 26, "radius": 28, "surface": "#FFFFFF", "shadow": "shadow"}
+  }
+}
