@@ -1,0 +1,332 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260725-004215-8f9bd9bd",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "workflow",
+      "governance"
+    ]
+  },
+  "relations": {
+    "parent_task_id": "task-20260724-225721-065f737a",
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "实施 Workbench 轻量 Workflow 契约",
+  "goal": "删除旧 wb-workflow 平台与并行机器契约，使 wb-* skill 只使用人读六步 Workflow，并让 Model Stage 由 configs/skill-execution.yaml 单点分发。",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "继续 完成任务",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-runtime",
+        "why": "用户已授权完成轻量 Workflow 迁移",
+        "what": "删除旧 CLI、Runtime、Schema、Manifest、catalog、index、门禁与专属测试，并更新真实调用点",
+        "how": "以 task-owned 文件为边界使用 apply_patch 修改，保留并行配置改动；有效的多阶段执行说明移入 references",
+        "status": "completed",
+        "result": "旧通用 Workflow 平台及活跃引用已清空，owner 入口继续可用"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-create-skill",
+        "why": "新契约必须成为后续 skill 创建和重构的作者规则",
+        "what": "重写 Workflow 作者指南、skill contract、validation gates 与 scaffold",
+        "how": "脚手架改为只生成六步人读 Workflow 骨架，删除 --workflow 和机器资产生成逻辑",
+        "status": "completed",
+        "result": "新建 skill 不再生成 workflows/、Manifest、Stage catalog 或 workflow index"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-model",
+        "why": "重要跨层迁移按新契约需要独立只读复核",
+        "what": "用 wb-runtime.inspect.review 对有界证据执行独立模型 review",
+        "how": "默认 cx 无输出后中止，cc profile exit 1；cx-adv 首轮给出两个 medium finding，修正适用范围和空目录后复核为 pass",
+        "status": "completed",
+        "result": "最终独立 review status=pass，无 blocking/high/medium finding"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-finalize",
+        "why": "实质实施任务完成后保存脱敏 TaskRecord",
+        "what": "记录实际改动、验证、模型复核和未提交 Git 边界",
+        "how": "写 TaskRecord V2，不复制 provider transcript 或 diff",
+        "status": "completed",
+        "result": "实现任务与前置设计 TaskRecord 建立 parent 关系并默认闭环"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "旧平台删除、owner 收敛、脚手架重构、定向验证和独立只读 review 均完成",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "旧 wb-workflow 平台与活跃引用已删除；17 个 Model Stage 由单一配置解析；61 个相关单测、task-owned selector、doctor/smoke 与独立 cx-adv review 全部通过。"
+  },
+  "execution_result": {
+    "summary": "Workflow 当前是 wb-* owner skill 的 resolve、prepare、produce、apply、review、result 人读契约；Model Stage 只负责映射 sn-cli profile；具体产品领域状态机保持由 app/task owner 管理。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/workbench-workflow-contract.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/workbench-model-stage-contract.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "apps/agent/cmd/wb-workflow"
+      },
+      {
+        "path": "apps/agent/conf/workflow.yaml"
+      },
+      {
+        "path": "apps/agent/conf/schemas/workflow"
+      },
+      {
+        "path": "wb/workflow"
+      },
+      {
+        "path": "skills/workflow-index.json"
+      },
+      {
+        "path": "skills/wb-create-skill/scripts/scaffold_skill.py"
+      },
+      {
+        "path": "skills/wb-model/scripts/dispatch.py"
+      },
+      {
+        "path": "skills/wb-runtime/scripts/inspect.sh"
+      },
+      {
+        "path": "apps/agent/conf/validation-selection.yaml"
+      },
+      {
+        "path": "wb/agent/validation_selector.py"
+      },
+      {
+        "path": "scripts/agent-run"
+      },
+      {
+        "path": "scripts/validate.sh"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "61 个相关 unittest 通过：skill execution、model dispatch、validation selector、create-skill scaffold、doctor scan、runtime understand/scripts",
+        "status": "reported"
+      },
+      {
+        "summary": "validation_selector 对显式 task-owned 文件运行 10 个定向检查，ok=true，未请求 full-repo",
+        "status": "reported"
+      },
+      {
+        "summary": "skill execution validate: ok=true, stage_count=17；未知 Stage 在 sn-cli 前被拒绝",
+        "status": "reported"
+      },
+      {
+        "summary": "skill index/doctor、root layout、config doctor、design doctor、inspect/doctor/scaffold dry-run smoke 均通过",
+        "status": "reported"
+      },
+      {
+        "summary": "独立 wb-runtime.inspect.review 使用 cx-adv 修订后复核 status=pass",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "工作区仍有本任务之外的并行未提交改动；本轮未暂存、未提交、未推送。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "如需 Git 交付，按 task-owned 路径与并行配置改动的重叠边界单独复核后提交。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "证据来自当前源码、配置、删除清单、显式 task-owned diff、实际测试、doctor/smoke 和独立只读模型 review。"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "df7fe978db8b89a1cc742edafebe1ea24210a5ec",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "documents/designs/contracts/workbench-workflow-contract.md",
+          "documents/designs/contracts/workbench-model-stage-contract.md",
+          "apps/agent/cmd/wb-workflow",
+          "apps/agent/conf/workflow.yaml",
+          "apps/agent/conf/schemas/workflow",
+          "wb/workflow",
+          "skills/workflow-index.json",
+          "skills/wb-create-skill/scripts/scaffold_skill.py",
+          "skills/wb-model/scripts/dispatch.py",
+          "skills/wb-runtime/scripts/inspect.sh",
+          "scripts/agent-run",
+          "scripts/validate.sh"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "Workflow 仅作为 wb-* owner skill 的人读协作契约",
+        "rationale": "真实执行归 owner、wb-runtime、wb-model 和确定性 helper；删除重复平台可消除双事实源并保持个人工作台效率",
+        "alternatives": [
+          "保留 Manifest/Registry/Schema 静态平台",
+          "建立新的通用 Workflow Runtime"
+        ],
+        "evidence_refs": [
+          "documents/designs/contracts/workbench-workflow-contract.md"
+        ]
+      },
+      {
+        "summary": "产品领域 workflow 不属于通用 skill Workflow 平台",
+        "rationale": "内容交付等可恢复业务状态机服务具体 API/UI 能力，应继续由 app/task owner 管理",
+        "alternatives": [
+          "误删所有以 workflow 命名的业务状态机"
+        ],
+        "evidence_refs": [
+          "documents/designs/contracts/workbench-workflow-contract.md",
+          "wb/task/content_delivery.py"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不新增 Workflow 配置、Manifest、Schema、Registry 或授权层；写入范围继续由既有全局规则与 configs/skill-access.yaml 管理。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/workbench-workflow-contract.md",
+        "summary": "wb-* skill 六步人读 Workflow、review 和 owner 边界"
+      },
+      {
+        "ref": "documents/designs/contracts/workbench-model-stage-contract.md",
+        "summary": "Model Stage ID、skill-execution 与 sn-cli profile 分层"
+      },
+      {
+        "ref": "documents/designs/contracts/workbench-configuration-layering-contract.md",
+        "summary": "人读配置与机器事实分层"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "实现已依据产物、定向验证和独立只读 review 判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {
+    "wb_learning": {
+      "schema_version": 1,
+      "resolutions": [
+        {
+          "fingerprint": "sha256:33fa88f2baa8f4e2a4874d90962264596abb99497baabe2ebb7036319ce785d8",
+          "candidate_id": "lc-20260727-a458ba28415a",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-07-27T15:45:14+08:00"
+        },
+        {
+          "fingerprint": "sha256:4413466bb05e3ed57d56ae058705391a557f7e7be73c16d64f8f0648424d3b90",
+          "candidate_id": "lc-20260727-38c87da09c11",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-07-27T15:44:51+08:00"
+        },
+        {
+          "fingerprint": "sha256:9fbe4f10606271e3d598262e86f4644b175161ba0ebfa1299f4334bfb17a1245",
+          "candidate_id": "lc-20260727-8e988f2471f3",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-07-27T15:45:14+08:00"
+        }
+      ]
+    }
+  },
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-25T00:42:15+08:00",
+  "finalized_at": "2026-07-25T00:42:15+08:00",
+  "updated_at": "2026-07-27T15:45:14+08:00",
+  "expectation": {
+    "summary": "删除旧 wb-workflow 平台与并行机器契约，使 wb-* skill 只使用人读六步 Workflow，并让 Model Stage 由 configs/skill-execution.yaml 单点分发。",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "旧 wb-workflow 平台与活跃引用已删除；17 个 Model Stage 由单一配置解析；61 个相关单测、task-owned selector、doctor/smoke 与独立 cx-adv review 全部通过。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

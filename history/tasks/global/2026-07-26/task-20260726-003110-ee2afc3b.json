@@ -1,0 +1,328 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260726-003110-ee2afc3b",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "wb-design",
+      "workflow",
+      "governance"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "完善 wb-design 渐进讨论与实施交接闭环",
+  "goal": "让 wb-design 先讨论和自主补证，ready 后才写 pending 深度设计，二次确认后交给 wb-work，并在实现核验后晋升当前 contract",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "用户说“把方案写下来”是否只代表生成 pending，不代表授权实施。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "按照这个落地实施",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-repo",
+        "why": "先核对当前 workflow、manager、路由和模型配置事实",
+        "what": "读取 wb-design、wb-work、wb-chat 契约以及 design_manager 和 live profile 状态",
+        "how": "使用仓库文件、CLI 输出和现有测试作为证据",
+        "status": "completed",
+        "result": "确认现有过早设计、状态组合和 cx-deep 未注册等边界"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-design",
+        "why": "把已确认需求先写成可执行的 pending 设计契约",
+        "what": "定义 discussion/preparation/readiness、pending 授权、handoff 和 reconcile 生命周期",
+        "how": "创建 owner 管理的 pending 并明确合法持久状态与 owner 交接",
+        "status": "completed",
+        "result": "形成并确认 wb-design 讨论、准备与实施交接设计"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-create-skill",
+        "why": "按 Workbench skill 资产契约更新可复用流程",
+        "what": "更新 wb-design 和 wb-work 的入口、references、prompts、界面描述与生成索引",
+        "how": "修改 source skill 资产后刷新 skills/index.json 并运行 skill lint",
+        "status": "completed",
+        "result": "渐进准备、单问题澄清和实施返回契约已进入 skill 资产"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-work",
+        "why": "落实获授权的 manager、契约和回归测试修改",
+        "what": "实现四种合法状态、data_status 更新、多 phase 同步、严格 promote 和路由授权回归",
+        "how": "最小修改目标文件并运行定向单测与 validation selector",
+        "status": "completed",
+        "result": "manager 16 项、chat router 13 项及 scoped validation 全部通过"
+      },
+      {
+        "sequence": 5,
+        "skill": "wb-design",
+        "why": "让设计事实与实际实现一致并完成当前契约收敛",
+        "what": "回写实际实现与验证边界并从 pending 晋升 contract",
+        "how": "通过新 promote 门禁生成 checked+contract+implemented",
+        "status": "completed",
+        "result": "当前契约已写入 documents/designs/contracts/wb-design-discussion-preparation-handoff.md"
+      },
+      {
+        "sequence": 6,
+        "skill": "wb-finalize",
+        "why": "按仓库规则保存脱敏任务级语义快照",
+        "what": "核对产物、验证、Git 状态和剩余门禁",
+        "how": "使用 TaskRecord V2 manager 记录，不复制对话、代码或 diff",
+        "status": "completed",
+        "result": "成功任务按 not-needed feedback 模式闭环"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "按已确认设计完成 skill、manager、契约、测试和 contract 晋升",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "目标范围内的 workflow、状态门禁、owner handoff 和回归测试均已实现；设计已通过 manager 门禁晋升为当前 contract，cx-deep 明确留作后续独立配置。"
+  },
+  "execution_result": {
+    "summary": "wb-design 现在先收集与澄清，ready 后才生成 pending；写方案不授权实施，确认和执行授权后才交给 wb-work，完成后由 wb-design reconcile/promote。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/wb-design-discussion-preparation-handoff.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "apps/agent/tests/test_chat_router.py"
+      },
+      {
+        "path": "apps/agent/tests/test_design_manager_status.py"
+      },
+      {
+        "path": "documents/designs/contracts/wb-design-discussion-preparation-handoff.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-skill-role-contract.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-workflow-contract.md"
+      },
+      {
+        "path": "skills/index.json"
+      },
+      {
+        "path": "skills/wb-chat/references/interaction-mode-policy.md"
+      },
+      {
+        "path": "skills/wb-design/SKILL.md"
+      },
+      {
+        "path": "skills/wb-design/agents/openai.yaml"
+      },
+      {
+        "path": "skills/wb-design/prompts/architecture.md"
+      },
+      {
+        "path": "skills/wb-design/prompts/critic.md"
+      },
+      {
+        "path": "skills/wb-design/prompts/implementation-plan.md"
+      },
+      {
+        "path": "skills/wb-design/references/discussion-template.md"
+      },
+      {
+        "path": "skills/wb-design/references/feature-design-template.md"
+      },
+      {
+        "path": "skills/wb-design/references/phase-validation.md"
+      },
+      {
+        "path": "skills/wb-design/references/requirements-intake.md"
+      },
+      {
+        "path": "skills/wb-work/SKILL.md"
+      },
+      {
+        "path": "wb/agent/design_manager.py"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "scripts/agent-run python -m unittest apps.agent.tests.test_design_manager_status：16 项通过",
+        "status": "reported"
+      },
+      {
+        "summary": "scripts/agent-run python -m unittest apps.agent.tests.test_chat_router：13 项通过",
+        "status": "reported"
+      },
+      {
+        "summary": "validation selector：42 项路由测试、27 项路由契约回归及 scoped checks 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-design doctor 与 skill_doctor lint 通过",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "cx-deep 尚未注册和映射；wb-design.architecture 当前继续使用 cx-adv，fallback 为 cc"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "后续注册 cx-deep 后，再单独更新 configs/skill-execution.yaml 并验证 gpt-5.6-sol reasoning=max 的最终 argv"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "仅使用当前相关用户输入、task-owned 文件和实际命令结果；未纳入并行 knowledge 改动。"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "42f6e371bdb821ca0dc52cd6b72d8ae51ad39604",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "apps/agent/tests/test_chat_router.py",
+          "apps/agent/tests/test_design_manager_status.py",
+          "documents/designs/contracts/wb-design-discussion-preparation-handoff.md",
+          "documents/designs/contracts/workbench-skill-role-contract.md",
+          "documents/designs/contracts/workbench-workflow-contract.md",
+          "skills/index.json",
+          "skills/wb-chat/references/interaction-mode-policy.md",
+          "skills/wb-design",
+          "skills/wb-work/SKILL.md",
+          "wb/agent/design_manager.py"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "准备与设计分层，pending 写入与实施授权分离，设计实现后再晋升 contract",
+        "rationale": "减少无效输出和重复追问，同时保持 owner、授权和当前事实的一致性",
+        "alternatives": [
+          "新增全局 interaction mode",
+          "新增通用 workflow 状态机",
+          "在 cx-deep 未注册前提前写入失效映射"
+        ],
+        "evidence_refs": [
+          "documents/designs/contracts/wb-design-discussion-preparation-handoff.md",
+          "apps/agent/tests/test_design_manager_status.py",
+          "apps/agent/tests/test_chat_router.py"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不修改 ~/.sn 或未注册的 cx-deep profile；不把并行 knowledge 工作树改动归入本任务。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/wb-design-discussion-preparation-handoff.md",
+        "summary": "wb-design 渐进准备、pending 授权、实施交接和 contract 晋升主契约"
+      },
+      {
+        "ref": "documents/designs/contracts/workbench-skill-role-contract.md",
+        "summary": "wb-design、wb-work 与 wb-repo 的当前 owner 交接"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据定向单测、scoped validation、skill lint 和 design doctor 判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-26T00:31:10+08:00",
+  "finalized_at": "2026-07-26T00:31:10+08:00",
+  "updated_at": "2026-07-26T00:31:10+08:00",
+  "expectation": {
+    "summary": "让 wb-design 先讨论和自主补证，ready 后才写 pending 深度设计，二次确认后交给 wb-work，并在实现核验后晋升当前 contract",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "目标范围内的 workflow、状态门禁、owner handoff 和回归测试均已实现；设计已通过 manager 门禁晋升为当前 contract，cx-deep 明确留作后续独立配置。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

@@ -1,0 +1,297 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260725-225557-74d58d05",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "routing",
+      "wb-chat",
+      "governance"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "完善 wb-chat 上下文语义路由与连续性",
+  "goal": "建立 rules/确定性优先、本地语义评分、active owner/pending handoff 连续性、api-cc 复杂路由与严格质量门禁，并修复 shell 变量被误识别为 skill。",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "1 。修复 $HOME 被识别为 skill 的路由 bug。 是什么问题。要做哪些处理\n2. 给路由增加 active owner / pending handoff 连续性。   准备怎么做，实现什么。\n4. 谁会追加追问。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "好的， 那我们主要对 wb-chat 进行完善优化。 我关注点：\n1. wb-chat 路由我希望准确率在95%以上， 优先通过语义理解进行简单的路由分析，给出一个匹配度得分如果在一个分数阈值就可以直接走skill,\n2.如果发现是复杂任务，先判断是否需要触发进行追问，补充上下文  再通过sn-cli api-cc 进行路由分析，也得到一个分数阈值，就可以直接走skill\n3.wb-chat 能够承接日常对话，简单问答，互动聊天，任务规划，需求设计，任务执行，自我进化学习，资料分析，仓库问题排查，代码修复，功能完善 等ws-*skill的功能的这些路由的转发",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 3,
+      "kind": "text",
+      "text": "wb-chat 完成以后，类似于我这样的输入问答，就要去检索上下文，上下文可以是对话历史，任务历史等， 优先通过自我分析给出路由的得分， 如果发现当前无法处理，就通过调用sn-cli 来进行分析，这个时候需要生成一个prompt，里面包含了上下文和skill介绍，让模型给出一个skill选择。 这个prompt.md 要单独维护出来。还有就是，我们有rules skill加载，这个优先级是优先wb-chat的，提供这个触发的稳定，和确定性，可以缩小范围来控制触发都准确，对于无法判断的都走wb-chat 来处理。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 4,
+      "kind": "text",
+      "text": "好的，按照这个来落地",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-create-skill",
+        "why": "wb-chat 的长期职责、Prompt、Stage 和评测契约属于可复用 skill 资产",
+        "what": "更新 wb-chat 契约、独立语义路由 Prompt、JSON Schema、Stage 与质量评测集",
+        "how": "以现有 routing/project surface 为事实源，动态注入 skill catalog，并刷新生成索引和运行 skill lint",
+        "status": "completed",
+        "result": "wb-chat 源资产、api-cc Stage、schema_version=2 评测和索引均已同步"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-work",
+        "why": "已明确授权落地运行链路和修复路由 bug",
+        "what": "实现有界上下文、本地 score/margin、active owner/pending handoff、api-cc fallback、API 注入和 $HOME 修复",
+        "how": "新增 wb.agent.chat_router，接入 Workbench add_message，注册最小验证选择器并补齐定向测试",
+        "status": "completed",
+        "result": "生产单条 api-cc 路由和 45 条完整质量门禁通过"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-finalize",
+        "why": "实质实现和验证任务需要脱敏收尾记录",
+        "what": "记录实际改动、验证、Git 工作树状态和剩余风险",
+        "how": "通过 wb-finalize manager 写入 global TaskRecord V2 并回读 doctor",
+        "status": "completed",
+        "result": "TaskRecord 已生成，未复制 Provider transcript、代码或 diff"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "配置、实现、API、连续性、评测与定向验证一次闭环；根据真实 api-cc 分数分布把模型阈值从初值 0.85 校准为 0.80。",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "运行链路、Stage、Prompt、schema、API 和 $HOME 修复均已实现；49 个聚合定向测试、27 个路由回归、selector/config/skill 检查通过，api-cc 标注集 45/45 通过。"
+  },
+  "execution_result": {
+    "summary": "wb-chat 现按 rules/显式/exact 优先，检索有界脱敏会话与同项目任务摘要，先做本地语义判断，再对复杂或低置信输入调用 api-cc；支持 active owner 与跨 owner pending handoff，并以 score、margin、scope、授权和高风险证据共同决定直达或追问。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-chat/prompts/semantic-routing.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-chat/references/semantic-routing-contract.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "apps/agent/conf/schemas/chat-routing-result.schema.json"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "configs/skill-routing.yaml"
+      },
+      {
+        "path": "configs/skill-execution.yaml"
+      },
+      {
+        "path": "skills/wb-chat/SKILL.md"
+      },
+      {
+        "path": "wb/agent/chat_router.py"
+      },
+      {
+        "path": "wb/agent/skill_router.py"
+      },
+      {
+        "path": "wb/agent/skill_routing_evaluate.py"
+      },
+      {
+        "path": "wb/api/workbench.py"
+      },
+      {
+        "path": "apps/agent/tests/test_chat_router.py"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "api-cc 完整标注集：45/45，top1=100%，accepted precision=100%，coverage=91.11%，route contract=100%，高风险误报=0",
+        "status": "reported"
+      },
+      {
+        "summary": "validation_selector：21 个 task-owned 文件全部通过；42 个 wb-chat 定向单测、27 个路由回归、Stage/config/selector 检查均为 PASS",
+        "status": "reported"
+      },
+      {
+        "summary": "skill_index --check、skill_doctor lint、JSON parse、ruff（本轮新增与路由模块）均通过",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "45 条标注集证明当前覆盖面达到门禁，但不能替代生产漂移监控；新增真实误路由样本后应持续扩充数据集并重新校准阈值。"
+      },
+      {
+        "summary": "全部改动仍在本地 working tree，未 commit、未 push。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "积累真实误路由与追问样本，按 owner、decision、score、margin 和 interaction_mode 定期复测；未出现漂移前不继续下调阈值。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "证据来自本轮真实代码改动、定向验证、生产 api-cc 单条调用和完整标注集评测；未保存模型原始 transcript。"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "d3415eabd13e07b35bc99591dcdf651cac389871",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "apps/agent/conf/validation-selection.yaml",
+          "apps/agent/conf/schemas/chat-routing-result.schema.json",
+          "apps/agent/tests/test_chat_router.py",
+          "apps/agent/tests/test_skill_router.py",
+          "apps/agent/tests/test_skill_routing_evaluate.py",
+          "apps/agent/tests/test_validation_selector.py",
+          "apps/api/tests/test_session_context.py",
+          "configs/skill-execution.yaml",
+          "configs/skill-routing.yaml",
+          "skills/index.json",
+          "skills/wb-chat/SKILL.md",
+          "skills/wb-chat/agents/openai.yaml",
+          "skills/wb-chat/prompts/semantic-routing.md",
+          "skills/wb-chat/references/routing-evaluation-cases.json",
+          "skills/wb-chat/references/semantic-routing-contract.md",
+          "skills/wb-chat/references/workbench-skill-map.md",
+          "wb/agent/chat_router.py",
+          "wb/agent/skill_router.py",
+          "wb/agent/skill_routing_evaluate.py",
+          "wb/agent/validation_selector.py",
+          "wb/api/workbench.py"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "采用确定性优先、连续性 fast lane、本地保守评分、api-cc 复杂路由和统一接受门禁的分层链路。",
+        "rationale": "rules 与 exact route 提供确定性；有界上下文解决继续/确认；score、margin、scope、授权和风险共同控制直达；api-cc 只处理本地无法安全接受的输入。",
+        "alternatives": [
+          "所有输入都交给模型：增加延迟并削弱确定性",
+          "把 owner 状态写入 sn-cli：越过现有 owner，且没有必要"
+        ],
+        "evidence_refs": [
+          "skills/wb-chat/prompts/semantic-routing.md",
+          "configs/skill-routing.yaml",
+          "skills/wb-chat/references/routing-evaluation-cases.json"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "rules、显式已注册 skill 和 exact phrase 继续优先于 wb-chat；不修改 sn-cli，不保存 Provider transcript；写入和高风险 owner 需要当前轮明确证据。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "skills/wb-chat/references/semantic-routing-contract.md",
+        "summary": "定义上下文边界、连续性状态、score/margin 接受门禁和质量指标"
+      },
+      {
+        "ref": "apps/agent/conf/schemas/chat-routing-result.schema.json",
+        "summary": "定义 api-cc 严格 JSON 输出和字段长度边界"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据实现与完整验证证据判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-25T22:55:57+08:00",
+  "finalized_at": "2026-07-25T22:55:57+08:00",
+  "updated_at": "2026-07-25T22:55:57+08:00",
+  "expectation": {
+    "summary": "建立 rules/确定性优先、本地语义评分、active owner/pending handoff 连续性、api-cc 复杂路由与严格质量门禁，并修复 shell 变量被误识别为 skill。",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "运行链路、Stage、Prompt、schema、API 和 $HOME 修复均已实现；49 个聚合定向测试、27 个路由回归、selector/config/skill 检查通过，api-cc 标注集 45/45 通过。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

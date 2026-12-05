@@ -1,0 +1,300 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260727-200204-e1371abc",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "config-governance"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "统一 Model Stage 配置文件名为 skills-execution.yaml",
+  "goal": "将 Model Stage 人读配置及所有当前有效 loader、验证、测试、skill 文档和设计契约统一迁移到 configs/skills-execution.yaml。",
+  "expectation": {
+    "summary": "新文件名 skills-execution.yaml 在当前配置加载面和所有有效引用中完整生效。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "默认 loader 从 configs/skills-execution.yaml 解析全部已登记 Stage",
+        "status": "met",
+        "evidence_refs": [
+          "validation:skill-execution-policy"
+        ]
+      },
+      {
+        "summary": "当前事实、文档、skill 与设计契约不再引用旧文件名",
+        "status": "met",
+        "evidence_refs": [
+          "validation:current-reference-search"
+        ]
+      },
+      {
+        "summary": "task-owned selector、单测和各 control-plane doctor 通过",
+        "status": "met",
+        "evidence_refs": [
+          "validation:task-owned-selector"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "configs/skills-execution.yaml 及其一致的 loader、测试和契约引用"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "loader 实际报告复数配置路径和 17 个 Stage；相关测试、selector 与 doctor 均通过。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "我改了一个新名称 skills-execution.yaml",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-work",
+        "why": "用户明确要求落地新配置文件名",
+        "what": "迁移配置 loader、local override、验证入口、测试和当前说明引用",
+        "how": "核对真实 loader 后执行精确路径替换，并运行 task-owned 验证",
+        "status": "completed",
+        "result": "configs/skills-execution.yaml 已成为默认配置，17 个 Stage 可解析"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-design",
+        "why": "文件名属于当前配置分层与 Model Stage 契约",
+        "what": "同步 current contracts 和 pending design 中的有效路径",
+        "how": "按 contract-audit 边界只改当前契约，不改历史 TaskRecord",
+        "status": "completed",
+        "result": "设计 doctor 通过，当前契约已统一为复数文件名"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-finalize",
+        "why": "实质性仓库修改需要脱敏语义收尾",
+        "what": "记录产物、验证、Git working tree 状态和保留边界",
+        "how": "通过 wb-finalize manager 写入 TaskRecord V2",
+        "status": "completed",
+        "result": "本次改名任务按 success 闭环"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "一次迁移完成；未发生阻塞，所有最小必要验证通过",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "复数文件名已覆盖运行时、local override、验证、测试、current docs/contracts 和启动摘要，且验证无错误。"
+  },
+  "execution_result": {
+    "summary": "Model Stage 人读配置正式使用 configs/skills-execution.yaml；旧名仅保留在历史 TaskRecord 和历史研究快照中。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "configs/skills-execution.yaml"
+      },
+      {
+        "kind": "artifact",
+        "ref": "memory/summary.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "configs/skill-execution.yaml"
+      },
+      {
+        "path": "configs/skills-execution.yaml"
+      },
+      {
+        "path": "wb/agent/skill_execution.py"
+      },
+      {
+        "path": "apps/agent/conf/validation-selection.yaml"
+      },
+      {
+        "path": "apps/agent/tests/test_skill_execution.py"
+      },
+      {
+        "path": "apps/agent/tests/test_validation_selector.py"
+      },
+      {
+        "path": "configs/README.md"
+      },
+      {
+        "path": "skills/wb-model/SKILL.md"
+      },
+      {
+        "path": "skills/index.json"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-model-stage-contract.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-human-config-consolidation.md"
+      },
+      {
+        "path": "memory/summary.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "skill_execution validate: ok，config=configs/skills-execution.yaml，stage_count=17",
+        "status": "reported"
+      },
+      {
+        "summary": "36 个直接相关单测通过",
+        "status": "reported"
+      },
+      {
+        "summary": "task-owned validation selector: ok；含 113 个 skill control-plane 测试、46 个 routing 测试、30 个 wb-repo 测试及相关 doctor",
+        "status": "reported"
+      },
+      {
+        "summary": "config-doctor、wb-design doctor、wb-rules doctor、wb-learning doctor/check、skill_doctor lint 均通过",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "实现模块 skill_execution.py、schema skill-execution.schema.json、WB_SKILL_EXECUTION_CONFIG 与 validation check id 保持原名；它们是稳定实现/API 标识，不影响配置文件名。"
+      },
+      {
+        "summary": "历史 TaskRecord 与历史研究快照保留当时的旧路径，未改写历史事实。"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "仅记录本次改名作用域及实际验证；未把工作区其他既有脏改归入本任务。"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "8db2a689ea36f0414e818ba790ca713b99bf4622",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "configs/skill-execution.yaml",
+          "configs/skills-execution.yaml",
+          "wb/agent/skill_execution.py",
+          "apps/agent/conf/validation-selection.yaml",
+          "apps/agent/tests/test_skill_execution.py",
+          "apps/agent/tests/test_validation_selector.py",
+          "configs/README.md",
+          "skills/wb-model/SKILL.md",
+          "skills/index.json",
+          "documents/designs/contracts/workbench-model-stage-contract.md",
+          "documents/designs/contracts/workbench-human-config-consolidation.md",
+          "memory/summary.md"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "只迁移配置文件名，不连带重命名实现/API 标识",
+        "rationale": "Python module、schema、env var 和 validation check id 是独立稳定标识；一并改名会扩大兼容性影响且不提升人读配置清晰度。",
+        "alternatives": [
+          "同步重命名所有 skill-execution 标识"
+        ],
+        "evidence_refs": [
+          "wb/agent/skill_execution.py",
+          "apps/agent/conf/schemas/skill-execution.schema.json"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "未执行 Git staging、commit 或 push；保留所有无关脏改。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/workbench-human-config-consolidation.md",
+        "summary": "人读 Model Stage 配置统一使用 configs/skills-execution.yaml。"
+      },
+      {
+        "ref": "documents/designs/contracts/workbench-model-stage-contract.md",
+        "summary": "Stage 登记与 profile 映射的唯一配置路径已更新。"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据 loader、测试与 task-owned selector 判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-27T20:02:04+08:00",
+  "finalized_at": "2026-07-27T20:02:04+08:00",
+  "updated_at": "2026-07-27T20:02:04+08:00"
+}

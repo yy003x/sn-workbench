@@ -1,0 +1,196 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260730-170043-fa3537d5",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "image_processing",
+    "tags": [
+      "content"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "调整锦鲤星期五抽奖图尺寸",
+  "goal": "将用户提供的活动图调整为520×416px且小于2MB，并尽量保持清晰度",
+  "expectation": {
+    "summary": "获得一张准确为520×416px、文件小于2MB且尽量清晰的图片",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "输出图片为520×416px且文件小于2MB",
+        "status": "met",
+        "evidence_refs": [
+          "validation:image-dimensions",
+          "validation:file-size"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "outputs/锦鲤星期五抽奖-520x416/锦鲤星期五抽奖-520x416.png"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "产物经Pillow验证为520×416px、376998 bytes，并通过视觉检查。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "把我刚给你的图尺寸调整为520 × 416px，大小不超过2m",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "image_understanding",
+      "text": "红色锦鲤星期五抽奖活动宣传图，包含0731期、抽奖活动、书籍与7折购书券等元素。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "not_applicable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-finalize",
+        "why": "本轮生成了图片交付物，需要持久化脱敏任务记录并核对完成证据",
+        "what": "检查尺寸、文件大小和可读取性并记录收尾",
+        "how": "读取产物元数据、运行Pillow验证并调用manager记录",
+        "status": "completed",
+        "result": "验证通过，任务按success关闭"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "从原图使用高质量缩放与轻度锐化生成精确尺寸PNG，并完成验证",
+        "step_sequences": [
+          1
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "图片已按要求生成，尺寸、大小与可读取性验证全部通过。"
+  },
+  "execution_result": {
+    "summary": "生成520×416px PNG活动图，大小368.2KiB；主标题、奖品书封和底部信息完整。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "outputs/锦鲤星期五抽奖-520x416/锦鲤星期五抽奖-520x416.png"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "work/resize_raffle_520x416.py"
+      },
+      {
+        "path": "outputs/锦鲤星期五抽奖-520x416/锦鲤星期五抽奖-520x416.png"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "Pillow verify通过，图片可正常读取",
+        "status": "reported"
+      },
+      {
+        "summary": "像素尺寸为520×416",
+        "status": "reported"
+      },
+      {
+        "summary": "文件大小376998 bytes，小于2MB",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "固定520×416像素会限制极小书封文字的可读性，但未发现影响主视觉的问题"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "输入图像内容已做语义化记录，未保存原始图片或附件路径。"
+    ]
+  },
+  "git_evidence": {
+    "status": "not_applicable",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "received",
+    "reason": "Agent已依据尺寸、大小、视觉与可读取性验证判定success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "partial",
+    "satisfaction": "partial",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "尺寸和文件大小符合要求，但希望在不改变尺寸与大小上限的情况下进一步提升清晰度。",
+    "responses": [
+      {
+        "completion": "partial",
+        "satisfaction": "partial",
+        "routing_quality": "unknown",
+        "expected_skill": null,
+        "comment": "尺寸和文件大小符合要求，但希望在不改变尺寸与大小上限的情况下进一步提升清晰度。",
+        "recorded_at": "2026-07-30T17:02:35+08:00"
+      }
+    ],
+    "received_at": "2026-07-30T17:02:35+08:00"
+  },
+  "learning_signal": {
+    "needs_review": true,
+    "reasons": [
+      "user_completion:partial",
+      "user_satisfaction:partial"
+    ],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/Documents/Codex/2026-07-20/ni-h",
+    "cwd_kind": "home_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-30T17:00:43+08:00",
+  "finalized_at": "2026-07-30T17:00:43+08:00",
+  "updated_at": "2026-07-30T17:02:35+08:00"
+}

@@ -1,0 +1,157 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260726-223818-35815467",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "diagnosis",
+    "tags": [
+      "historical-backfill"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "诊断 sn-runtime auto-commit 提交规划失败",
+  "goal": "定位 sn-runtime 执行 commit 时 wb-git.commit_plan 失败且未执行 Git 写入的原因。",
+  "expectation": {
+    "summary": "定位 sn-runtime 执行 commit 时 wb-git.commit_plan 失败且未执行 Git 写入的原因。",
+    "source": "explicit",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "read_only",
+    "assessment": {
+      "status": "met",
+      "summary": "确认 commit profile 指向不存在的 CODEX_HOME，导致 Provider 退出并被 wb-model 包装为 exit=2。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "看下在 .sn/source/sn-runtime 目录下执行 commit命令，提示错误：auto-commit: ERROR: 提交计划不可用，已停止且未执行 Git 写入：提交规划失败(command=/Users/renee/ai-workbench/skills/wb-model/scripts/run.sh --stage wb-git.commit_plan, exit=2)",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "codex",
+        "why": "用户需要定位 fail-closed 提交规划失败",
+        "what": "检查 wb-model stage、sn-cli profile 与目标目录",
+        "how": "回读配置并直接验证 CODEX_HOME 路径和 Provider 退出码",
+        "status": "completed",
+        "result": "定位为 commit profile 的 CODEX_HOME 配置错误"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "确认 commit profile 指向不存在的 CODEX_HOME，导致 Provider 退出并被 wb-model 包装为 exit=2。",
+        "step_sequences": [
+          1
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "确认 commit profile 指向不存在的 CODEX_HOME，导致 Provider 退出并被 wb-model 包装为 exit=2。"
+  },
+  "execution_result": {
+    "summary": "排除 Git 和工作区问题，给出创建独立账号目录或改用现有 CODEX_HOME 两种修复方向；本轮未修改配置或 Git。",
+    "artifacts": [],
+    "changed_files": [],
+    "validations": [
+      {
+        "summary": "历史诊断报告直接调用得到 CODEX_HOME 目录不存在错误。",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "后续任务可能已经调整 commit profile 配置。"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "derived",
+    "input_completeness": "partial",
+    "validation": "recorded",
+    "notes": [
+      "由历史 Codex rollout 的相关用户输入、最终结果和现存产物重建；未复制 Provider transcript 或工具日志。"
+    ]
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "历史回填：结果可判定，不追补当时未收集的用户反馈。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {
+    "historical_backfill": {
+      "source_kind": "codex_rollout",
+      "source_fingerprint": "35815467bf7902a161b21ef68495e4a37d284f9c3c6f34fad2814d5a1986ba03",
+      "observed_at": "2026-07-26T22:38:18+08:00",
+      "migration_window": "2026-06-26..2026-07-26",
+      "previous_task_ids": [
+        "task-20260726-230136-d3fda3b2"
+      ],
+      "recorded_at": "2026-07-26T23:01:36+08:00",
+      "migrated_at": "2026-07-27T00:21:02+08:00"
+    }
+  },
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-26T22:38:18+08:00",
+  "finalized_at": "2026-07-26T22:38:18+08:00",
+  "updated_at": "2026-07-27T00:21:02+08:00"
+}

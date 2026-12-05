@@ -1,0 +1,245 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260722-142153-98192d73",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "config",
+      "runtime"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [
+      "task-20260722-140810-375912ed"
+    ],
+    "supersedes_task_ids": []
+  },
+  "title": "追加 cx-image 与 cx-spark 发行 profile",
+  "goal": "发行模板扩展为六个，并统一 Codex profiles 的 CODEX_HOME 为 ~/.codex-aip",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "text": "增加两个吧 cx-image，和 cx-spark 这两个。然后 cx的 CODEX_HOME改为 /Users/yang/.codex-aip",
+      "redaction_applied": false,
+      "kind": "text"
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-execute",
+        "why": "用户明确要求继续修改发行配置",
+        "what": "新增 cx-image/cx-spark，调整 cx CODEX_HOME，同步模板枚举测试与文档",
+        "how": "回读 strict loader、live 旧 profile 和 Workbench 图片调用契约后使用 standalone schema 实施，并执行目标与完整发行验证",
+        "status": "completed",
+        "result": "发行 Provider JSON 扩展为六个，三个 Codex profile 统一固定 AIP home"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-spark",
+        "why": "执行 skill 要求在实现前后尝试只读扫描与 diff review",
+        "what": "扫描同步点并审查最终差异",
+        "how": "初次因已安装 sn-cli 不识别 cx-spark 而跳过，随后使用隔离构建和当前 cx-spark profile 完成真实 review",
+        "status": "completed",
+        "result": "最终 review 未发现明确阻断问题；补充了 cx-image 缺少图片路径的错误契约测试"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-finalize",
+        "why": "保留本轮实质修改的脱敏证据并请求用户验收",
+        "what": "写入 TaskRecord V2",
+        "how": "使用本机 wb-finalize record，不保存 Provider transcript 或 secret",
+        "status": "completed",
+        "result": "任务记录已写入并进入待反馈状态"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "两个 Codex 变体、AIP home、六模板文档与测试同步完成",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "六个发行 profile 可被 strict loader 精确加载；cx/cx-image/cx-spark 的 CODEX_HOME 展开、图片 argv、缺失图片变量错误和 Spark argv 均有测试，完整 release-check 通过"
+  },
+  "execution_result": {
+    "summary": "新增 cx-image 与 cx-spark；cx 系列统一使用 ~/.codex-aip，cx-image 继续兼容 WB_RUNTIME_IMAGE_PATH，发行安装包含六个模板",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "configs/cx-image.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "configs/cx-spark.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "configs/cx.json"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "configs/cx.json"
+      },
+      {
+        "path": "configs/cx-image.json"
+      },
+      {
+        "path": "configs/cx-spark.json"
+      },
+      {
+        "path": "internal/provider/config_test.go"
+      },
+      {
+        "path": "README.md"
+      },
+      {
+        "path": "docs/configuration.md"
+      },
+      {
+        "path": "docs/integration-arch.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "jq empty configs/*.json configs/schema/*.json test/fixtures/native-mock-profile.json",
+        "status": "reported"
+      },
+      {
+        "summary": "bash -n scripts/provider-smoke.sh scripts/release-check.sh",
+        "status": "reported"
+      },
+      {
+        "summary": "go test ./internal/provider ./internal/installbundle ./internal/cli/... -count=1",
+        "status": "reported"
+      },
+      {
+        "summary": "隔离 profile list 精确返回 api-cc、api-cx、cc、cx、cx-image、cx-spark",
+        "status": "reported"
+      },
+      {
+        "summary": "隔离 profile command 验证 cx、cx-image、cx-spark 最终 argv",
+        "status": "reported"
+      },
+      {
+        "summary": "make release-check",
+        "status": "reported"
+      },
+      {
+        "summary": "隔离 cx-spark 完成真实模型 diff review，未发现阻断问题",
+        "status": "reported"
+      },
+      {
+        "summary": "git diff --check",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "未同步 ~/.sn；当前已安装 sn-cli 仍不识别独立 cx-spark，live 配置需单独安装或更新"
+      },
+      {
+        "summary": "sync_missing 不覆盖已有 live cx/cx-spark，因此仓库模板变化不会自动替换用户本地同名文件"
+      },
+      {
+        "summary": "cx-image 仅验证配置、环境和最终 argv，未使用真实图片执行付费 Provider smoke"
+      },
+      {
+        "summary": "尚未 Git 提交"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "用户验收六个发行 profile 和三个 Codex profile 的 AIP home 口径"
+      },
+      {
+        "summary": "如需生效到本机 live 配置，另行执行受控安装/同步"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据完成证据判定 success；默认闭环，用户后续补充问题时再更新有效结果。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/go/run/runtime",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2",
+    "cwd_kind": "home_relative"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-22T14:21:53+08:00",
+  "finalized_at": "2026-07-22T14:21:53+08:00",
+  "updated_at": "2026-07-22T14:21:53+08:00",
+  "expectation": {
+    "summary": "发行模板扩展为六个，并统一 Codex profiles 的 CODEX_HOME 为 ~/.codex-aip",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "六个发行 profile 可被 strict loader 精确加载；cx/cx-image/cx-spark 的 CODEX_HOME 展开、图片 argv、缺失图片变量错误和 Spark argv 均有测试，完整 release-check 通过"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

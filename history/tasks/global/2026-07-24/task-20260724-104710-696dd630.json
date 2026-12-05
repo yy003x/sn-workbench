@@ -1,0 +1,329 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260724-104710-696dd630",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "workflow",
+      "governance"
+    ]
+  },
+  "relations": {
+    "parent_task_id": "task-20260723-220109-271fa75d",
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "实现 wb-workflow P0 契约层",
+  "goal": "按已确认设计创建 internal wb-workflow skill、统一 Workflow/Stage/Result Schema、标准 Profile、中央登记和契约测试，不进入 Runtime 或 owner workflow 迁移",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "确认执行 wb-workflow P0",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-design",
+        "why": "保持 pending 设计与实际实施阶段一致",
+        "what": "更新 P0 状态、实际落点和下一授权门禁",
+        "how": "回读已确认设计并只更新 P0 实施证据，不宣称 P1-P4 已实现",
+        "status": "completed",
+        "result": "设计契约已标记 P0 completed、整体 implementation_status=in_progress"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-create-skill",
+        "why": "创建可复用的内部 workflow 治理 skill 并接入现有 skill 生命周期",
+        "what": "新增 wb-workflow skill、references、routing、projection 和生成索引",
+        "how": "遵循 skill 契约创建 source asset，登记 internal_skills，刷新 index 与 repository-managed projection，并运行 lint/route/projection 检查",
+        "status": "completed",
+        "result": "internal skill 已可发现且不进入 global_loadable_skills；0 error、1 个已接受命名 warning"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-runtime",
+        "why": "在授权范围内实现并验证 P0 配置和契约测试",
+        "what": "新增四份 JSON Schema、一份 Profile 配置、配置说明和六项契约测试",
+        "how": "使用最小文件补丁实现契约层，执行 JSON parse、结构/引用测试、配置/owner/write-policy doctor 与仓库 quick gate，并单独复现外部失败",
+        "status": "completed",
+        "result": "P0 专项检查全部通过；仓库 quick gate 的四项失败定位为现有 sn-cli 命令面漂移"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-finalize",
+        "why": "保存本次实质实施的脱敏语义快照",
+        "what": "记录 P0 产物、验证、工作树 Git 证据、剩余风险和 P1 门禁",
+        "how": "使用 TaskRecord V2 manager 写入 global 记录并执行 doctor",
+        "status": "completed",
+        "result": "TaskRecord 已创建并默认 closed"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "P0 契约层按确认范围完成，专项测试和治理检查通过；未进入 P1，仓库总 quick gate 受本次改动之外的已安装 sn-cli 命令面漂移影响",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "wb-workflow P0 的 skill、Schema、Profile、中央登记和契约测试均已落位并通过定向验证；没有新增 Runtime、CLI、active state、executor 或 owner 行为改造。"
+  },
+  "execution_result": {
+    "summary": "建立了 wb-workflow 的 P0 控制面契约：P00-P14 生命周期、Workflow Manifest、Atomic Stage、Stage/Workflow Result、七个标准 Profile 与迁移边界；模型 Stage 仍由 config/skill-execution.json 选择 sn-cli profile。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-workflow"
+      },
+      {
+        "kind": "artifact",
+        "ref": "config/workflow.schema.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "config/workflow-stage.schema.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "config/workflow-stage-result.schema.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "config/workflow-result.schema.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "config/workflow-profiles.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/pending/workbench-workflow-kernel.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "skills/wb-workflow/SKILL.md"
+      },
+      {
+        "path": "skills/wb-workflow/agents/openai.yaml"
+      },
+      {
+        "path": "skills/wb-workflow/references/lifecycle.md"
+      },
+      {
+        "path": "skills/wb-workflow/references/manifest-contract.md"
+      },
+      {
+        "path": "skills/wb-workflow/references/stage-contract.md"
+      },
+      {
+        "path": "skills/wb-workflow/references/result-contract.md"
+      },
+      {
+        "path": "skills/wb-workflow/references/migration-guide.md"
+      },
+      {
+        "path": "config/workflow.schema.json"
+      },
+      {
+        "path": "config/workflow-stage.schema.json"
+      },
+      {
+        "path": "config/workflow-stage-result.schema.json"
+      },
+      {
+        "path": "config/workflow-result.schema.json"
+      },
+      {
+        "path": "config/workflow-profiles.json"
+      },
+      {
+        "path": "config/skill-routing.json"
+      },
+      {
+        "path": "config/README.md"
+      },
+      {
+        "path": "skills/index.json"
+      },
+      {
+        "path": "apps/agent/tests/test_wb_workflow_contracts.py"
+      },
+      {
+        "path": "documents/designs/pending/workbench-workflow-kernel.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "五份 JSON 配置均可解析；六项 wb-workflow 契约测试通过",
+        "status": "reported"
+      },
+      {
+        "summary": "skill_index --check、route --check、skill_projection --check 均通过",
+        "status": "reported"
+      },
+      {
+        "summary": "skill_doctor lint: 0 error，1 warning；warning 为已接受的 wb-workflow 通用词命名例外",
+        "status": "reported"
+      },
+      {
+        "summary": "config-doctor、wb-design doctor、fact-owner doctor、write-policy doctor、run-journal doctor 均 ok=true",
+        "status": "reported"
+      },
+      {
+        "summary": "git diff --check 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "scripts/validate.sh --quick: 178 通过、2 警告、4 失败；失败均由已安装 sn-cli v0.1.1 缺少 native-mock/doctor/config 命令面引起，观澜 smoke 同源失败",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "P0 只有契约与结构自检；完整 JSON Schema 实例 validator、registry、dry-run 和 Runtime 属于尚未授权的 P1/P2。"
+      },
+      {
+        "summary": "仓库 quick gate 当前不是全绿：本机 installed sn-cli 与 Workbench 预期公开 CLI 存在既有漂移。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "用户确认后进入 P1，只实现只读 registry/validator/explain/dry-run，不启动 Stage、不写 active state。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "305348267714f7943f6bdecbb9232fd29afa951e",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "apps/agent/tests/test_wb_workflow_contracts.py",
+          "config/README.md",
+          "config/skill-routing.json",
+          "config/workflow-profiles.json",
+          "config/workflow-result.schema.json",
+          "config/workflow-stage-result.schema.json",
+          "config/workflow-stage.schema.json",
+          "config/workflow.schema.json",
+          "documents/designs/pending/workbench-workflow-kernel.md",
+          "skills/index.json",
+          "skills/wb-workflow"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "P0 只建立 internal 控制面契约，不直接改造现有 wb-* owner workflow",
+        "rationale": "先稳定 Manifest、Stage、Result 和 Profile 边界，可以在不改变现有执行路径的前提下为 P1 validator 和后续渐进迁移提供统一事实源",
+        "alternatives": [
+          "在创建契约的同时直接迁移全部 wb-* skill",
+          "P0 同时实现 Workflow Runtime"
+        ],
+        "evidence_refs": [
+          "documents/designs/pending/workbench-workflow-kernel.md"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "P0 不新增 wb/workflow Python package、CLI、active state、executor、blocking gate、fact owner/write policy 或现有 owner 行为改造。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/pending/workbench-workflow-kernel.md",
+        "summary": "Workbench Workflow Kernel pending 设计与 P0-P4 门禁"
+      },
+      {
+        "ref": "skills/wb-workflow/SKILL.md",
+        "summary": "wb-workflow P0 内部 skill 边界和契约入口"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据 P0 专项验证判定成功，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-24T10:47:10+08:00",
+  "finalized_at": "2026-07-24T10:47:10+08:00",
+  "updated_at": "2026-07-24T10:47:10+08:00",
+  "expectation": {
+    "summary": "按已确认设计创建 internal wb-workflow skill、统一 Workflow/Stage/Result Schema、标准 Profile、中央登记和契约测试，不进入 Runtime 或 owner workflow 迁移",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "wb-workflow P0 的 skill、Schema、Profile、中央登记和契约测试均已落位并通过定向验证；没有新增 Runtime、CLI、active state、executor 或 owner 行为改造。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

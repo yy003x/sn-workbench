@@ -1,0 +1,243 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260812-200218-5266635b",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "git",
+      "repair"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "完善 wb-git 对 ignored tracked 路径的暂存处理",
+  "goal": "修复 whole-worktree commit 在父目录被 ignore、文件仍 tracked 时 git add 返回 exit=1 的问题，并完善暂存边界与回归验证",
+  "expectation": {
+    "summary": "完成 wb-git 根因修复、契约同步和真实回归验证，不执行目标仓库 commit 或 push",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "ignored-but-tracked 修改和删除可正常提交，同时保留普通 tracked、untracked、ignored untracked 与 symlink 边界",
+        "status": "met",
+        "evidence_refs": [
+          "validation:wb-git-helper-tests",
+          "validation:skill-doctor",
+          "validation:agent-task-audit"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "wb-git 暂存算法、契约文案与回归测试"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "实现已通过 60 个 wb-git helper tests、skill lint、AgentTask audit、Python/shell 语法和 diff check"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "完成 wb-git 的修复完善。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-create-skill",
+        "why": "维护 wb-git 的可复用 skill 源资产与契约文案",
+        "what": "同步 tracked/untracked 分流、ignore 边界和 literal pathspec 契约",
+        "how": "读取 skill contract 与 validation gates 后仅修改 skills/wb-git 源资产",
+        "status": "completed",
+        "result": "SKILL.md 与两份 reference 已对齐实现"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-work",
+        "why": "落实已确认的提交失败根因修复",
+        "what": "实现 status 分类暂存并补充 ignored tracked、删除、混合路径和 pathspec magic 回归",
+        "how": "tracked 使用 literal git add -u，non-ignored untracked 使用 literal git add -A，并保留 staged 范围与 symlink 门禁",
+        "status": "completed",
+        "result": "实现与 60 个 helper tests 全部通过"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "完成 focused repair、独立只读审查与最终验证",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "原始失败路径已由端到端 fixture 复现并修复；未使用 -f，ignored untracked 不会进入提交，rename 和 symlink 既有回归保持通过"
+  },
+  "execution_result": {
+    "summary": "wb-git 现在按 tracked/untracked 分流暂存，并使用 literal pathspec 防止特殊文件名扩大范围；契约与测试已同步",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-git/scripts/auto_commit.py"
+      },
+      {
+        "kind": "artifact",
+        "ref": "apps/agent/tests/test_wb_git_helpers.py"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "skills/wb-git/scripts/auto_commit.py"
+      },
+      {
+        "path": "apps/agent/tests/test_wb_git_helpers.py"
+      },
+      {
+        "path": "skills/wb-git/SKILL.md"
+      },
+      {
+        "path": "skills/wb-git/references/commit-workflow.md"
+      },
+      {
+        "path": "skills/wb-git/references/git-boundary.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "validation_selector: passed; git diff check, Python compile, 60 wb-git helper tests",
+        "status": "reported"
+      },
+      {
+        "summary": "skill_doctor lint: 0 error, 0 warn",
+        "status": "reported"
+      },
+      {
+        "summary": "agent_task audit: ok, wb-git.commit callsite valid",
+        "status": "reported"
+      },
+      {
+        "summary": "shell syntax and staged_secret_scan Python compile: passed",
+        "status": "reported"
+      }
+    ],
+    "risks": [],
+    "next_steps": [
+      {
+        "summary": "可在原 prd-split-agent 仓库重新执行 commit；本任务未代为提交或 push"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "9be5cdbe4540fb27228eeaf912b1a2190d44d428",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "skills/wb-git/scripts/auto_commit.py",
+          "apps/agent/tests/test_wb_git_helpers.py",
+          "skills/wb-git/SKILL.md",
+          "skills/wb-git/references/commit-workflow.md",
+          "skills/wb-git/references/git-boundary.md"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "按状态拆分暂存命令并保持 ignore 边界",
+        "rationale": "git add -A 对 ignored 父目录下的 tracked 文件会部分暂存后返回 exit=1；git add -u 能更新 tracked 修改和删除，显式 git add -A 仅负责 status 可见的 non-ignored untracked，literal pathspec 防止特殊文件名被解释为 magic",
+        "alternatives": [
+          "统一使用 git add -f 会放宽 ignore 边界，未采用",
+          "删除目标仓库 ignore 规则违反其验证契约，未采用"
+        ],
+        "evidence_refs": [
+          "skills/wb-git/scripts/auto_commit.py",
+          "apps/agent/tests/test_wb_git_helpers.py"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不修改 /Users/yang/mycode/prd-split-agent，不执行真实 commit 或 push"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "skills/wb-git/SKILL.md",
+        "summary": "whole-worktree 分批暂存、精确范围校验与本地 only 契约"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "已依据本地端到端测试和契约验证判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-12T20:02:18+08:00",
+  "finalized_at": "2026-08-12T20:02:18+08:00",
+  "updated_at": "2026-08-12T20:02:18+08:00"
+}

@@ -1,0 +1,400 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260726-100332-bcdf04f4",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "governance",
+      "learning"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "完善 wb-finalize 与 wb-learning 自学习闭环",
+  "goal": "让 TaskRecord 完整记录用户预期、路由、执行与反馈，并安全规范化现有 history，不干扰 wb-learning 当前判断",
+  "expectation": {
+    "summary": "完成 wb-finalize 优化，增强 wb-learning 学习证据，并确定性修复现有 history 且不新增学习噪声",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "TaskRecord 分开记录原始输入、用户预期、路由轨迹、执行过程、结果与结构化反馈",
+        "status": "met",
+        "evidence_refs": [
+          "apps/agent/tests/test_finalize.py",
+          "apps/agent/conf/task-record/v2.schema.json"
+        ]
+      },
+      {
+        "summary": "wb-chat 路由 envelope 可持久化，近期任务上下文只消费脱敏结构化摘要",
+        "status": "met",
+        "evidence_refs": [
+          "apps/agent/tests/test_chat_router.py",
+          "apps/api/tests/test_session_context.py"
+        ]
+      },
+      {
+        "summary": "52 条现有 TaskRecord 已确定性修复且二次 repair 为零变更",
+        "status": "met",
+        "evidence_refs": [
+          "wb-finalize repair",
+          "wb-finalize doctor"
+        ]
+      },
+      {
+        "summary": "wb-learning review candidate 保持既有 2 条，没有因不可得路由或归纳预期新增噪声",
+        "status": "met",
+        "evidence_refs": [
+          "wb-learning task-review --days 30",
+          "wb-learning check"
+        ]
+      },
+      {
+        "summary": "最小验证、skill lint、路由回归、契约 doctor 与 validation selector 均通过",
+        "status": "met",
+        "evidence_refs": [
+          "validation_selector",
+          "skill_doctor",
+          "wb-design doctor"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "wb-finalize 当前 TaskRecord V2 实现与契约"
+      },
+      {
+        "summary": "规范化后的 history/tasks"
+      },
+      {
+        "summary": "wb-learning 可聚合的预期、路由与反馈证据"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "实现、52 条记录修复、幂等检查和学习无扰动检查均已通过"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "好的，我们对wb-finnalize 进行优化完成，并且配合wb-learning做更好的自我学习。 完成以后并且修复旧的history，不要对现有wb-learning造成困扰。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-design",
+        "why": "需要先对齐当前 TaskRecord 与学习契约",
+        "what": "核对预期、路由、反馈、生命周期和 learning 消费边界",
+        "how": "回读当前契约、Schema、实现与实际 history",
+        "status": "completed",
+        "result": "形成当前字段、状态机和无推断修复约束"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-chat",
+        "why": "TaskRecord 需要记录真实路由并为后续路由提供有界上下文",
+        "what": "抽取共享 route envelope 协议并扩展近期任务结构化摘要",
+        "how": "复用 WORKBENCH_ROUTE_V1 解码，记录稳定 router_source，禁止读取 original_inputs",
+        "status": "completed",
+        "result": "路由证据可持久化且上下文保持脱敏有界"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-create-skill",
+        "why": "实现变化需要同步当前 skill source 与引用契约",
+        "what": "更新 wb-finalize、wb-learning、wb-chat 的流程、边界和完成标准",
+        "how": "仅修改正文与 references，不改变 frontmatter 路由元数据",
+        "status": "completed",
+        "result": "skill lint 与 index check 通过"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-work",
+        "why": "用户明确授权实现和修复 history",
+        "what": "实现 Schema、manager、repair、统计、反馈、测试和 validation selector",
+        "how": "使用 apply_patch 修改任务文件并运行目标测试",
+        "status": "completed",
+        "result": "核心实现与自动验证通过"
+      },
+      {
+        "sequence": 5,
+        "skill": "wb-finalize",
+        "why": "现有记录需要符合当前契约并清除错误 pending",
+        "what": "预览并写入 52 条确定性规范化修复",
+        "how": "在同一锁内逐条原子写入，保留时间戳，不补造路由或反馈",
+        "status": "completed",
+        "result": "52 条已修复，11 条 success stale pending 已关闭，二次 repair 为零变更"
+      },
+      {
+        "sequence": 6,
+        "skill": "wb-learning",
+        "why": "必须确认历史修复不会污染现有自学习",
+        "what": "比较修复前后 review 聚合、候选和 doctor 状态",
+        "how": "运行 task-review、check 并隔离 unknown/unavailable 的准确率分母",
+        "status": "completed",
+        "result": "review candidate 保持 2 条，当前 learning candidates 为空，无新增噪声"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "实现、历史规范化、契约同步和联合验证一次完成",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "新版 wb-finalize 已完整记录预期、路由和路由反馈；52 条现有 TaskRecord 已安全规范化，wb-learning 聚合未受扰动"
+  },
+  "execution_result": {
+    "summary": "完成 TaskRecord V2 自学习证据闭环、wb-chat 路由持久化、确定性 repair、learning 聚合与自动验证选择器",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "apps/agent/conf/task-record/v2.schema.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "wb/agent/finalize.py"
+      },
+      {
+        "kind": "artifact",
+        "ref": "history/tasks/"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-finalize/SKILL.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "apps/agent/conf/task-record/v2.schema.json"
+      },
+      {
+        "path": "apps/agent/conf/validation-selection.yaml"
+      },
+      {
+        "path": "wb/agent/route_envelope.py"
+      },
+      {
+        "path": "wb/agent/task_history.py"
+      },
+      {
+        "path": "wb/agent/finalize.py"
+      },
+      {
+        "path": "wb/agent/chat_router.py"
+      },
+      {
+        "path": "wb/agent/skill_router.py"
+      },
+      {
+        "path": "wb/agent/validation_selector.py"
+      },
+      {
+        "path": "wb/api/workbench.py"
+      },
+      {
+        "path": "skills/wb-finalize/"
+      },
+      {
+        "path": "skills/wb-learning/"
+      },
+      {
+        "path": "skills/wb-chat/"
+      },
+      {
+        "path": "history/"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-task-history-contract-design.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-learning-profile-loop-design.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "57 个 finalize/chat/router/session 目标测试通过",
+        "status": "reported"
+      },
+      {
+        "summary": "validation selector 联合检查通过且 task-owned files 无未匹配项",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-finalize doctor、repair 幂等与 wb-learning check 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "skill lint、skill index、wb-design doctor 与 27 个路由回归用例通过",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "未生成完整 api-cc semantic predictions；本任务未改变语义路由评分逻辑，静态/已测路由评估为 PARTIAL 100%（17/45）"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "如需 Git 交付，明确调用 wb-git 进行本地 commit"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "c2ad4c3a4c37f3ff939bb80e68c607c142397325",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "apps/agent/conf/task-record/v2.schema.json",
+          "apps/agent/conf/validation-selection.yaml",
+          "apps/agent/tests/test_finalize.py",
+          "apps/agent/tests/test_chat_router.py",
+          "apps/agent/tests/test_skill_router.py",
+          "apps/agent/tests/test_validation_selector.py",
+          "wb/agent/route_envelope.py",
+          "wb/agent/task_history.py",
+          "wb/agent/finalize.py",
+          "wb/agent/chat_router.py",
+          "wb/agent/skill_router.py",
+          "wb/agent/validation_selector.py",
+          "wb/api/workbench.py",
+          "skills/wb-finalize/",
+          "skills/wb-learning/",
+          "skills/wb-chat/",
+          "history/",
+          "documents/designs/contracts/workbench-task-history-contract-design.md",
+          "documents/designs/contracts/workbench-learning-profile-loop-design.md"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "路由轨迹与执行过程分开保存",
+        "rationale": "路由表示 owner 选择证据，execution_process 只记录实际执行 skill，避免虚构 wb-chat 步骤",
+        "alternatives": [
+          "从最终执行 skill 反推路由"
+        ],
+        "evidence_refs": [
+          "skills/wb-finalize/references/closeout-contract.md"
+        ]
+      },
+      {
+        "summary": "不可得数据不进入准确率分母",
+        "rationale": "unknown/unavailable 只反映覆盖率，不能作为路由正确或错误证据",
+        "alternatives": [
+          "把不可得路由视为错误"
+        ],
+        "evidence_refs": [
+          "documents/designs/contracts/workbench-learning-profile-loop-design.md"
+        ]
+      },
+      {
+        "summary": "history 修复只做确定性规范化",
+        "rationale": "保留原时间戳和已有事实，只补当前字段并关闭 success stale pending，不补造路由、反馈或验收证据",
+        "alternatives": [
+          "根据执行步骤猜测历史路由"
+        ],
+        "evidence_refs": [
+          "history/README.md",
+          "wb/agent/finalize.py"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "未获得 Git commit 或 push 授权，交付保持 working_tree"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/workbench-task-history-contract-design.md",
+        "summary": "TaskRecord、预期、路由和反馈当前契约"
+      },
+      {
+        "ref": "documents/designs/contracts/workbench-learning-profile-loop-design.md",
+        "summary": "学习证据聚合与晋升门禁当前契约"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据目标测试、doctor、幂等修复和 learning 聚合证据判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-26T10:03:32+08:00",
+  "finalized_at": "2026-07-26T10:03:32+08:00",
+  "updated_at": "2026-07-26T10:03:32+08:00"
+}

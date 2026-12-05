@@ -1,0 +1,248 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260723-201226-9cc08018",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "release",
+      "make"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "集成本地 make publish 发布流程",
+  "goal": "提供显式版本、完整门禁、本地 annotated tag、安装与版本回读的一键本地发布入口，且不自动 commit 或 push",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "把这整个发布流程集成到 make publish 里面 你觉得怎么样",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "按照这个完成",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-design",
+        "why": "先确定 publish 的本地与远端边界",
+        "what": "定义显式 VERSION、clean main、release-check、annotated tag、install 和 no-push 契约",
+        "how": "回读 Makefile 与 GitHub release workflow 后给出一次性决策",
+        "status": "completed",
+        "result": "用户确认按推荐契约实现"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-runtime",
+        "why": "实现并验证本地发布编排",
+        "what": "新增 Make target、publish 脚本、临时仓库测试和 README",
+        "how": "apply 后运行 shell lint、故障场景测试和真实隔离端到端发布",
+        "status": "completed",
+        "result": "完整 release-check、临时 tag、临时安装和版本回读通过"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-finalize",
+        "why": "按运行流程保存脱敏完成证据",
+        "what": "记录产物、验证和未提交状态",
+        "how": "写入 TaskRecord V2，不修改目标仓库或 Git 状态",
+        "status": "completed",
+        "result": "任务按 success 闭环"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "发布流程实现与隔离端到端验证完成",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "临时仓库安全场景测试与真实隔离端到端发布均通过，真实仓库 tag 和 live 安装未改变"
+  },
+  "execution_result": {
+    "summary": "新增 make publish VERSION=vX.Y.Z 和 publish-test；完成发布门禁、annotated tag、本地安装、版本回读及 no-push 输出",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "Makefile publish/publish-test targets"
+      },
+      {
+        "kind": "artifact",
+        "ref": "scripts/publish.sh"
+      },
+      {
+        "kind": "artifact",
+        "ref": "scripts/publish-test.sh"
+      },
+      {
+        "kind": "artifact",
+        "ref": "README 本地发布说明"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "Makefile"
+      },
+      {
+        "path": "README.md"
+      },
+      {
+        "path": "scripts/publish.sh"
+      },
+      {
+        "path": "scripts/publish-test.sh"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "bash -n scripts/publish.sh scripts/publish-test.sh: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "make publish-test: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "make fmt-check and git diff --check: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "temporary clone make publish VERSION=v0.1.1 with full release-check and isolated install: passed",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "目标仓库改动尚未提交；真实 make publish 会按设计拒绝脏工作区"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "提交这四个文件后运行 make publish VERSION=<next-version>"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": "runtime",
+        "branch": "main",
+        "base_commit": "f41eb93f4fe5a6295c1de9382670f88228c8083b",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "Makefile",
+          "README.md",
+          "scripts/publish.sh",
+          "scripts/publish-test.sh"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "make publish 仅负责本地发布，不自动 commit、推断版本或 push",
+        "rationale": "避免在便捷入口中隐藏远端写入和历史变更，同时保持 tag 与安装版本可审计",
+        "alternatives": [
+          "把 push 集成到 publish",
+          "由 publish 自动递增版本"
+        ],
+        "evidence_refs": [
+          "Makefile",
+          "scripts/publish.sh"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "publish 要求 main 分支、干净工作区、显式 SemVer VERSION、目标 tag 不存在且 HEAD 未被 release tag 标记"
+      }
+    ],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据完整隔离验证判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/go/run/runtime",
+    "cwd_kind": "home_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-23T20:12:26+08:00",
+  "finalized_at": "2026-07-23T20:12:26+08:00",
+  "updated_at": "2026-07-23T20:12:26+08:00",
+  "expectation": {
+    "summary": "提供显式版本、完整门禁、本地 annotated tag、安装与版本回读的一键本地发布入口，且不自动 commit 或 push",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "临时仓库安全场景测试与真实隔离端到端发布均通过，真实仓库 tag 和 live 安装未改变"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

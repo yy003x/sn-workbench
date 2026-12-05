@@ -1,0 +1,273 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260727-115152-e175487e",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "research",
+    "tags": [
+      "learning",
+      "architecture"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "建立 Mozi、mz-cli 与 Pi 的选择性学习路线图",
+  "goal": "分析外部 Agent 项目与本机安装态，形成面向 ai-workbench 和 sn-cli 的可维护学习参考、取舍决策与长期完成度跟踪。",
+  "expectation": {
+    "summary": "产出三个来源分析和一个统一长期路线图，明确适合学习、已有等价、暂缓和不学习的能力，并可持续维护完成度。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "Mozi 桌面与资产体系、Mozi Agent 与 Runtime、Pi Agent Harness 均有当前源码和本机事实支撑的分析文档",
+        "status": "met",
+        "evidence_refs": [
+          "documents/learning/reference.mozi-desktop-assets.md",
+          "documents/learning/reference.mozi-agent-runtime.md",
+          "documents/learning/reference.pi-agent-harness.md"
+        ]
+      },
+      {
+        "summary": "统一路线图包含状态、优先级、停止条件、不学习项和完成度口径",
+        "status": "met",
+        "evidence_refs": [
+          "documents/learning/reference.agent-system-evolution-roadmap.md"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "documents/learning 下的当前参考资料与统一演进路线图"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "五个 task-owned 文档已写入或更新，精确 validation selector 与 wb-learning check 均通过。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "分析 mozi-base、mozi-desktop 并为 ai-workbench 生成学习建议；分析 mozi-agent-base、mz-cli 并为 sn-cli 生成学习优化建议；分析 Pi 并维护现有参考文档；形成不盲目照搬、可逐步跟进完成度的长期规划。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-repo",
+        "why": "需要基于源码和安装态理解多个项目的真实关系",
+        "what": "核对五个源码仓库、用户目录、应用包及 Workbench 当前集成点",
+        "how": "只读检查源码入口、配置、Git commit、installed binary 和公开命令",
+        "status": "completed",
+        "result": "明确三套架构边界、当前等价能力和不可复制部分"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-session",
+        "why": "需要验证 sn-cli 与 mz-cli 的 live namespace、profile 和 installed binary",
+        "what": "核对本机版本、profile、daemon 和命令面",
+        "how": "使用只读 version、profile validate、help 和源码对照",
+        "status": "completed",
+        "result": "识别 Workbench 与 sn-cli 的三类当前契约漂移"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-learning",
+        "why": "需要把外部能力判断落成可维护而非一次性报告",
+        "what": "按 reference 与 candidate 生命周期生成来源参考和统一账本",
+        "how": "保留当前决策、状态、验收和停止条件，不自动创建实施候选",
+        "status": "completed",
+        "result": "形成三份来源参考、一份路线图和索引入口"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "完成来源核对、边界比较、选择性决策、文档写入和精确验证",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "用户要求的项目分析、选择性学习建议、长期规划和完成度跟进均已形成当前文档；未越权实施路线图中的工程改动。"
+  },
+  "execution_result": {
+    "summary": "新增 Mozi 桌面资产、Mozi Agent Runtime、统一演进路线图三份参考，增强 Pi 参考并更新 Learning 索引；路线图以 P0 契约对齐为先，明确采用、暂缓和不学习边界。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "documents/learning/reference.mozi-desktop-assets.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "documents/learning/reference.mozi-agent-runtime.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "documents/learning/reference.pi-agent-harness.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "documents/learning/reference.agent-system-evolution-roadmap.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "documents/learning/INDEX.md"
+      },
+      {
+        "path": "documents/learning/reference.mozi-desktop-assets.md"
+      },
+      {
+        "path": "documents/learning/reference.mozi-agent-runtime.md"
+      },
+      {
+        "path": "documents/learning/reference.pi-agent-harness.md"
+      },
+      {
+        "path": "documents/learning/reference.agent-system-evolution-roadmap.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "validation_selector: exact five documentation files passed git diff checks",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-learning check: ok, no candidate or task history errors",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "来源项目持续演进，文档中的 commit 仅是 2026-07-27 证据锚点；进入实施前必须重新核对机器事实。"
+      },
+      {
+        "summary": "P0 集成债务仅记录在路线图，本轮未修改 Workbench 或 sn-cli 代码与配置。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "确认后只从 P0 F-01 至 F-04 中选择一个边界清晰的修复项进入设计。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "结论来自当前源码、live config、installed binary、本机应用包和文档验证；未复制敏感值。"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "8db2a689ea36f0414e818ba790ca713b99bf4622",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "documents/learning/INDEX.md",
+          "documents/learning/reference.mozi-desktop-assets.md",
+          "documents/learning/reference.mozi-agent-runtime.md",
+          "documents/learning/reference.pi-agent-harness.md",
+          "documents/learning/reference.agent-system-evolution-roadmap.md"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "先修复 Workbench 与 sn-cli 当前契约漂移，再逐项学习外部能力",
+        "rationale": "profile、namespace 和 override 边界尚有当前漂移；在此基础上叠加 Session 或代理功能会扩大双真相源和维护成本",
+        "alternatives": [
+          "整体复制墨子或 Pi Runtime",
+          "按外部功能数量制定完成率"
+        ],
+        "evidence_refs": [
+          "documents/learning/reference.agent-system-evolution-roadmap.md"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "Workbench 继续拥有 project、owner、authorization、artifact 和 TaskRecord；sn-cli 继续拥有 profile、Provider execution 与 Session/Run。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/learning/INDEX.md",
+        "summary": "学习目录只保留当前 reference 和未决 candidate；完成、拒绝或失效候选删除。"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据当前源码、安装态和文档验证判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [
+      "documents/learning/reference.mozi-desktop-assets.md",
+      "documents/learning/reference.mozi-agent-runtime.md",
+      "documents/learning/reference.pi-agent-harness.md",
+      "documents/learning/reference.agent-system-evolution-roadmap.md"
+    ],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-27T11:51:52+08:00",
+  "finalized_at": "2026-07-27T11:51:52+08:00",
+  "updated_at": "2026-07-27T11:51:52+08:00"
+}

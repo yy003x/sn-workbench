@@ -1,0 +1,440 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260812-222221-24bb85bf",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "wb-design",
+      "workflow-v3",
+      "global-rename"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "wb-design 五阶段命名与状态模型全局切换",
+  "goal": "将 wb-design 全面切换为 clarify/design/review/plan/align 五阶段，统一 workflow、review 和 design_state，使用 sn-cli exec cc 独立审查，并迁移当前活动 run。",
+  "expectation": {
+    "summary": "立即完成无公共兼容别名的全局硬切换：Stage 使用 clarify/design/review/plan/align；首阶段为 clarify；状态、配置、prompt、skill、contract、测试和活动运行态保持一致。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "五个 Stage、公共 CLI、artifact kind 和所有当前契约统一使用新命名，旧公共入口失效",
+        "status": "met",
+        "evidence_refs": [
+          "validation:selector",
+          "test:public-cli",
+          "scan:legacy-identifiers"
+        ]
+      },
+      {
+        "summary": "workflow schema v3、review 状态及 draft/approved/active/done 设计状态完成硬切换",
+        "status": "met",
+        "evidence_refs": [
+          "schema:wb-design-workflow-v3",
+          "validation:design-doctor"
+        ]
+      },
+      {
+        "summary": "review 独立使用 sn_cli/profile/cc，其余四个 Stage 使用 host_agent",
+        "status": "met",
+        "evidence_refs": [
+          "validation:stage-resolve",
+          "validation:profile-cc"
+        ]
+      },
+      {
+        "summary": "当前活动 run 可继续从 execute 进入 align，v3 canonical artifact、hash 与 etag 全部可回读",
+        "status": "met",
+        "evidence_refs": [
+          "run:run-20260812-194118-0b48",
+          "validation:active-run-readback"
+        ]
+      },
+      {
+        "summary": "审查意见进入下一轮 design，最多三轮 auto_passed；align revise 必须给出非空修改项",
+        "status": "met",
+        "evidence_refs": [
+          "test:design-review-loop",
+          "test:align-findings-gate"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "wb/agent/design_controller.py"
+      },
+      {
+        "summary": "apps/agent/conf/schemas/wb-design-workflow.schema.json"
+      },
+      {
+        "summary": "skills/wb-design/SKILL.md"
+      },
+      {
+        "summary": "documents/designs/contracts/wb-design-sn-cli.md"
+      },
+      {
+        "summary": "runs/global/wb-design/active/run-20260812-194118-0b48/workflow-state.json"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "控制器、schema、配置、Prompt、Skill、当前 contract、设计 frontmatter、测试和活动 run 均已切换；两轮独立审查发现的 P1 已修复并复审关闭。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "好的，对于整个工作阶段我希望这样定义：阶段一需求定义；阶段二架构设计；阶段三审查并原位完善；阶段四设计确认，最多三轮后自动通过并生成落地步骤；阶段五实现完成后对照 diff、tests 和 pending design 给出 contract 收敛建议。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "可以针对当前这些描述 对stage 重新命名么，最好是简洁 清晰的常用单词 ，并且设计状态也全部列出来，也是简洁清晰常用简单的单词来",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 3,
+      "kind": "text",
+      "text": "按照你推荐的。 全面落地，立即切换，全局替换。 这些命名我很满意。 第一个stage define 改为 clarify",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-design",
+        "why": "本任务修改 wb-design 的阶段、状态与设计生命周期契约",
+        "what": "收敛五阶段 workflow、review 循环、确认/实施/align 门禁和活动运行态",
+        "how": "基于当前 controller、schema、配置、contract 和 active run 机器事实完成 v3 hard cut",
+        "status": "completed",
+        "result": "五阶段及状态机统一，active run 可继续执行"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-naming",
+        "why": "用户要求使用简洁清晰的常用英文词",
+        "what": "确定 clarify/design/review/plan/align 与简化状态集合",
+        "how": "按职责唯一性、常用度和状态/动作边界审查命名",
+        "status": "completed",
+        "result": "命名无冲突并成为唯一当前词汇"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-create-skill",
+        "why": "本次同步修改现有 skill、prompt、引用和生成索引",
+        "what": "更新 wb-design skill 资产与 Stage prompt 契约",
+        "how": "遵循 skill contract、workflow authoring 和 validation gates，并刷新生成索引",
+        "status": "completed",
+        "result": "skill lint 与 index check 通过"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-work",
+        "why": "用户明确授权全面落地与全局替换",
+        "what": "实现 controller/schema/config/tests/docs/frontmatter 和活动 run 迁移",
+        "how": "保留无关脏改，使用 CAS/lock、派生 v3 artifact 与定向测试完成硬切换",
+        "status": "completed",
+        "result": "任务范围 selector 全绿，独立复审无 P0/P1"
+      },
+      {
+        "sequence": 5,
+        "skill": "wb-finalize",
+        "why": "实质本地实现需要持久化脱敏任务快照",
+        "what": "记录用户预期、实施结果、验证、Git working tree 与剩余边界",
+        "how": "使用 canonical TaskRecord V2 manager 写入并 doctor 回读",
+        "status": "completed",
+        "result": "TaskRecord 已创建并默认闭环"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "完成全局 hard cut、活动 run v3 迁移、两项 P1 修复和复审。",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "全局命名与状态切换已完成；selector 全部通过，活动 run 严格回读通过，独立复审无剩余 P0/P1。"
+  },
+  "execution_result": {
+    "summary": "wb-design 已全面切换为 clarify/design/review/plan/align；review 使用 sn_cli/profile/cc，其他 Stage 使用 host_agent；schema v3、design_state、公共 CLI、Prompt、Skill、contract、测试和活动 run 已同步。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "wb/agent/design_controller.py"
+      },
+      {
+        "kind": "artifact",
+        "ref": "apps/agent/conf/schemas/wb-design-workflow.schema.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-design/"
+      },
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/wb-design-sn-cli.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "runs/global/wb-design/active/run-20260812-194118-0b48/"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "wb/agent/design_controller.py"
+      },
+      {
+        "path": "wb/agent/design_manager.py"
+      },
+      {
+        "path": "wb/agent/validation_selector.py"
+      },
+      {
+        "path": "apps/agent/conf/schemas/wb-design-workflow.schema.json"
+      },
+      {
+        "path": "apps/agent/conf/skill-runtime.yaml"
+      },
+      {
+        "path": "configs/skills-execution.yaml"
+      },
+      {
+        "path": "configs/wb-design.yaml"
+      },
+      {
+        "path": "apps/agent/tests/test_design_controller.py"
+      },
+      {
+        "path": "apps/agent/tests/test_design_manager_status.py"
+      },
+      {
+        "path": "apps/agent/tests/test_skill_execution.py"
+      },
+      {
+        "path": "apps/agent/tests/test_validation_selector.py"
+      },
+      {
+        "path": "apps/agent/tests/test_wb_model_dispatch.py"
+      },
+      {
+        "path": "skills/index.json"
+      },
+      {
+        "path": "skills/wb-design/"
+      },
+      {
+        "path": "skills/wb-work/SKILL.md"
+      },
+      {
+        "path": "documents/designs/INDEX.md"
+      },
+      {
+        "path": "documents/designs/contracts/"
+      },
+      {
+        "path": "guanlan/documents/designs/pending/guanlan-market-analysis-paper-trading.md"
+      },
+      {
+        "path": "guanlan/runs/global/wb-design/intake/guanlan-plan.json"
+      },
+      {
+        "path": "runs/global/wb-design/active/run-20260812-194118-0b48/"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "validation_selector contract 级任务范围检查全部通过；wb-design 156 tests、skill control plane 147 tests、wb-finalize 31 tests 均通过",
+        "status": "reported"
+      },
+      {
+        "summary": "定向回归 100 tests 通过；git diff --check、python compile、skill index/router/lint、config doctor 全部通过",
+        "status": "reported"
+      },
+      {
+        "summary": "root wb-design doctor 25 个 contract 全绿；Guanlan doctor 1 个 active pending 全绿",
+        "status": "reported"
+      },
+      {
+        "summary": "五个 Stage resolve 为 host_agent, host_agent, sn_cli/profile/cc, host_agent, host_agent；sn-cli profile cc check 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "active run schema v3 revision 13 phase execute；四个 canonical Stage payload、8 个 artifact hash 与 pending etag 回读一致",
+        "status": "reported"
+      },
+      {
+        "summary": "独立复审无剩余 P0/P1；旧公共 CLI 均 non-zero，当前源残留扫描仅命中负向测试",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "仓库仍存在大量与本任务无关或先前已有的未提交改动；本次未提交、未暂存、未 push。"
+      },
+      {
+        "summary": "旧 v2 artifact 仅作为活动 run 历史执行证据保留，不进入后续 canonical align 输入。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "Guanlan 实现完成并形成 task-owned diff/tests 证据后，从当前 execute 状态调用 wb-design align，再经 apply-align 晋升 current contract。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "证据来自当前仓库文件、live Stage/profile resolve、活动 run readback、任务范围 selector 与两轮独立只读审查。"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "9be5cdbe4540fb27228eeaf912b1a2190d44d428",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "wb/agent/design_controller.py",
+          "wb/agent/design_manager.py",
+          "wb/agent/validation_selector.py",
+          "apps/agent/conf/schemas/wb-design-workflow.schema.json",
+          "apps/agent/conf/skill-runtime.yaml",
+          "configs/skills-execution.yaml",
+          "configs/wb-design.yaml",
+          "apps/agent/tests/test_design_controller.py",
+          "apps/agent/tests/test_design_manager_status.py",
+          "apps/agent/tests/test_skill_execution.py",
+          "apps/agent/tests/test_validation_selector.py",
+          "apps/agent/tests/test_wb_model_dispatch.py",
+          "skills/index.json",
+          "skills/wb-design/",
+          "skills/wb-work/SKILL.md",
+          "documents/designs/INDEX.md",
+          "documents/designs/contracts/",
+          "guanlan/documents/designs/pending/guanlan-market-analysis-paper-trading.md",
+          "guanlan/runs/global/wb-design/intake/guanlan-plan.json",
+          "runs/global/wb-design/active/run-20260812-194118-0b48/"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "采用 v3 hard cut，不保留旧公共 Stage、CLI、phase 或 frontmatter alias。",
+        "rationale": "用户明确要求立即切换和全局替换；单一词汇与单一状态源可避免 controller、schema、配置和文档继续漂移。",
+        "alternatives": [
+          "保留旧 CLI alias",
+          "让所有 Stage 都走 sn-cli",
+          "原地改写历史 v2 artifact"
+        ],
+        "evidence_refs": [
+          "wb/agent/design_controller.py",
+          "configs/skills-execution.yaml",
+          "documents/designs/contracts/wb-design-sn-cli.md"
+        ]
+      },
+      {
+        "summary": "review 使用隔离 sn-cli exec cc，其余 Stage 使用 host_agent。",
+        "rationale": "review 输入闭合且需要独立视角；clarify/design/plan/align 依赖当前对话、用户确认或实际 diff/tests 连续性。",
+        "alternatives": [
+          "review 使用 host_agent",
+          "所有 Stage 使用 Runtime Session"
+        ],
+        "evidence_refs": [
+          "configs/skills-execution.yaml",
+          "skills/wb-design/prompts/review.md"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "历史 Stage receipt 的 executor、transport、profile、effort、content_digest 和 v2 artifact 原件保持不变；canonical v3 派生产物用于后续 workflow。"
+      },
+      {
+        "summary": "未执行 Git commit 或 push；工作区原有无关未提交改动全部保留。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/wb-design-sn-cli.md",
+        "summary": "五阶段混合执行、v3 状态、三轮 review、设计生命周期与活动 artifact 契约"
+      },
+      {
+        "ref": "skills/wb-design/SKILL.md",
+        "summary": "wb-design 当前使用方式、授权边界、CLI 与完成标准"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据机器验证与独立复审判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-12T22:22:21+08:00",
+  "finalized_at": "2026-08-12T22:22:21+08:00",
+  "updated_at": "2026-08-12T22:22:21+08:00"
+}

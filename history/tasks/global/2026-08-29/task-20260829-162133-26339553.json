@@ -1,0 +1,258 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260829-162133-26339553",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "ptd-vnext",
+      "prd-split",
+      "semantic-safety"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "落地 PTD vNext 人读模板与语义安全链路",
+  "goal": "按已确认计划重构 PTD 内容模型、模板、服务拆分、恢复与确认机制，并保证核心链路不被非必要格式或版本问题阻塞",
+  "expectation": {
+    "summary": "按已确认计划重构 PTD 内容模型、模板、服务拆分、恢复与确认机制，并保证核心链路不被非必要格式或版本问题阻塞",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "PTD vNext 已落地：正文固定四个一级章节、二级标题条件化；Feature/技术现状/服务改造/语义投影结构化；仅具体代码仓库生成子 PRD；candidate、recovery、active 隔离且恢复不减损；仅重大且不可自动化解的冲突进入人工确认。核心 typecheck 与 8 组 check 均在 60 秒内通过。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "全部按推荐\n标明 ： 验收、发布 这两个可以不在PTD里面体现，你自行判断。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "按照这个生成一个计划",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 3,
+      "kind": "text",
+      "text": "按照这个计划落地",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-work",
+        "why": "完成路由给当前 owner 的用户目标",
+        "what": "按已确认计划重构 PTD 内容模型、模板、服务拆分、恢复与确认机制，并保证核心链路不被非必要格式或版本问题阻塞",
+        "how": "按照 wb-work contract 执行并回读结果",
+        "status": "completed",
+        "result": "PTD vNext 已落地：正文固定四个一级章节、二级标题条件化；Feature/技术现状/服务改造/语义投影结构化；仅具体代码仓库生成子 PRD；candidate、recovery、active 隔离且恢复不减损；仅重大且不可自动化解的冲突进入人工确认。核心 typecheck 与 8 组 check 均在 60 秒内通过。"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "PTD vNext 已落地：正文固定四个一级章节、二级标题条件化；Feature/技术现状/服务改造/语义投影结构化；仅具体代码仓库生成子 PRD；candidate、recovery、active 隔离且恢复不减损；仅重大且不可自动化解的冲突进入人工确认。核心 typecheck 与 8 组 check 均在 60 秒内通过。",
+        "step_sequences": [
+          1
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "PTD vNext 已落地：正文固定四个一级章节、二级标题条件化；Feature/技术现状/服务改造/语义投影结构化；仅具体代码仓库生成子 PRD；candidate、recovery、active 隔离且恢复不减损；仅重大且不可自动化解的冲突进入人工确认。核心 typecheck 与 8 组 check 均在 60 秒内通过。"
+  },
+  "execution_result": {
+    "summary": "PTD vNext 已落地：正文固定四个一级章节、二级标题条件化；Feature/技术现状/服务改造/语义投影结构化；仅具体代码仓库生成子 PRD；candidate、recovery、active 隔离且恢复不减损；仅重大且不可自动化解的冲突进入人工确认。核心 typecheck 与 8 组 check 均在 60 秒内通过。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "PTD template v4 and child PRD template v3"
+      },
+      {
+        "kind": "artifact",
+        "ref": "PtdDraft/v2 and SplitContract/v3"
+      },
+      {
+        "kind": "artifact",
+        "ref": "FeatureModel/v1, CurrentTechLandscape/v1 and ServiceChangeSet/v1"
+      },
+      {
+        "kind": "artifact",
+        "ref": "immutable ptd/candidates, ptd/recovery and ptd/active artifact sets"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "src/domain/ptd-semantics.ts"
+      },
+      {
+        "path": "src/domain/ptd.ts"
+      },
+      {
+        "path": "src/domain/split.ts"
+      },
+      {
+        "path": "src/domain/run.ts"
+      },
+      {
+        "path": "src/domain/requirements.ts"
+      },
+      {
+        "path": "src/workflow/controller.ts"
+      },
+      {
+        "path": "src/storage/generation-store.ts"
+      },
+      {
+        "path": "src/app/extension.ts"
+      },
+      {
+        "path": "src/app/progress.ts"
+      },
+      {
+        "path": "assets/templates/ptd-and-child-prd-template.md"
+      },
+      {
+        "path": "assets/schemas/ptd-artifacts.schema.json"
+      },
+      {
+        "path": "assets/schemas/run.schema.json"
+      },
+      {
+        "path": "documents/designs/contracts/prd-split-workflow.md"
+      },
+      {
+        "path": "documents/designs/contracts/prd-split-skills.md"
+      },
+      {
+        "path": "skills/prd-split-ptd-authoring/SKILL.md"
+      },
+      {
+        "path": "skills/prd-split-ptd-confirm/SKILL.md"
+      },
+      {
+        "path": "tests/core/local-fallback-behavior.test.mjs"
+      },
+      {
+        "path": "tests/core/local-fallback-e2e.test.mjs"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "npm run typecheck passed with CORE_TYPECHECK_VERIFIED in 2.8s",
+        "status": "reported"
+      },
+      {
+        "summary": "npm run check passed 8/8 with CORE_STATIC_VERIFIED in 39.9s; report .pi/check-runs/2026-08-29T08-18-57-018Z-62199b0e/report.json",
+        "status": "reported"
+      },
+      {
+        "summary": "normal auto flow, invalid authoring recovery, and material-conflict waiting paths passed 3/3 in 9.3s",
+        "status": "reported"
+      },
+      {
+        "summary": "JSON schemas and core manifest parsed successfully",
+        "status": "reported"
+      },
+      {
+        "summary": "git diff --check passed",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "check:full was intentionally not run because it is explicit-only"
+      },
+      {
+        "summary": "no real Pi pilot, Lark mutation, publish, or remote readback was executed"
+      },
+      {
+        "summary": "working tree remains uncommitted and includes the authorized implementation set"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "Run check:full only through a separate explicit validation request"
+      },
+      {
+        "summary": "Use a new workflow-identity Run for any real end-to-end pilot"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "owner result receipt records verified success",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/tmp/pi-prd-split",
+    "cwd_kind": "home_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-29T16:21:33+08:00",
+  "finalized_at": "2026-08-29T16:21:33+08:00",
+  "updated_at": "2026-08-29T16:21:33+08:00"
+}

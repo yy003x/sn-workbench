@@ -1,0 +1,327 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260727-000212-9d02ba00",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "migration",
+    "tags": [
+      "codex",
+      "history-data"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "迁移 codex-aip 历史数据到默认 Codex home",
+  "goal": "在不覆盖目标现有数据的前提下，将 ~/.codex-aip 的历史会话、执行记录、索引和相关历史产物完整迁移到 ~/.codex，并排除配置、认证、运行态和日志",
+  "expectation": {
+    "summary": "历史与执行数据完整迁移；目标既有历史保留；配置、登录信息、运行态和日志不迁移",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "源历史记录和目标既有记录无覆盖合并，迁移文件与元数据校验一致",
+        "status": "met",
+        "evidence_refs": [
+          "validation:artifact-sha256",
+          "validation:sqlite-integrity",
+          "validation:jsonl-parse"
+        ]
+      },
+      {
+        "summary": "配置、认证、运行态与日志不在迁移清单中",
+        "status": "met",
+        "evidence_refs": [
+          "artifact:source-added-files"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "~/.codex 下可识别的合并后会话历史与 thread 元数据"
+      },
+      {
+        "summary": "~/.codex-migration-backups 下的可回滚备份与验证摘要"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "截至 2026-07-26T23:57:42+0800 的源历史已完整并入目标，目标原 18 个 thread 全部保留，校验无差异"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "现在需要把~/.codex-aip 目录下面的历史对话记录，完整迁移到~/.codex 目录下面。所有的执行记录和对话记录，历史数据。所有数据。 除了配置，登录信息，运行态，日志。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "recorded",
+    "entries": [
+      {
+        "sequence": 1,
+        "decision": "chat",
+        "target": {
+          "skill": "wb-chat",
+          "mode": "triage",
+          "workflow": null
+        },
+        "route_id": null,
+        "match_type": "fallback",
+        "router_source": "deterministic",
+        "confidence": null,
+        "margin": null,
+        "complexity": null,
+        "interaction_mode": null,
+        "active_owner": null,
+        "pending_handoff": null,
+        "clarification_question": null,
+        "missing_context": [],
+        "reason_codes": []
+      }
+    ],
+    "final_owner": {
+      "skill": "wb-chat",
+      "mode": "triage",
+      "workflow": null
+    }
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-chat",
+        "why": "按仓库路由约定判定本地 Codex 数据迁移的 owner 边界",
+        "what": "执行确定性路由并确认未命中专用 owner",
+        "how": "使用 skills route 对用户原始输入做完整短语判定",
+        "status": "completed",
+        "result": "返回 wb-chat triage fallback，由当前 agent 在明确本地写授权后继续处理"
+      },
+      {
+        "sequence": 2,
+        "skill": "openai-docs",
+        "why": "Codex 本地状态结构需要依据当前官方说明与本机事实核对",
+        "what": "确认 CODEX_HOME、history.jsonl、sessions 和 archived_sessions 的事实边界，并检查本机 SQLite schema",
+        "how": "获取当前 Codex manual，结合本机 0.145.0 目录、JSONL 与 SQLite 只读审计制定无覆盖迁移策略",
+        "status": "completed",
+        "result": "确认 transcript、prompt history 和 thread 元数据事实源，排除 config、auth、runtime、cache 与 logs"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-finalize",
+        "why": "实质执行任务需保存脱敏语义快照并检查完成证据",
+        "what": "记录迁移结果、授权边界、验证和剩余风险",
+        "how": "通过 wb-finalize manager 写入 TaskRecord V2，随后执行 doctor 与最小验证",
+        "status": "completed",
+        "result": "成功任务按约定闭环，不保存对话正文、文件内容或命令日志"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "采用目标在线备份、源固定快照、纯新增文件复制、JSONL 去重追加和 SQLite 事务合并完成迁移；首次 backup 校验命令因参数引号兼容性失败，未修改目标，修正后成功",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "逐文件 SHA-256、JSONL 解析、SQLite 完整性与全字段元数据对比全部通过；目标原有 thread 均保留，迁移后实时 delta 为 0"
+  },
+  "execution_result": {
+    "summary": "新增 11 个 thread 和 11 份 transcript，追加 43 条 prompt history 与 2 条 session index，复制 1 个 generated image，并无覆盖归档 3 个 memory 派生文件；配置、认证、运行态、缓存和日志未迁移",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "~/.codex/sessions（新增 11 份 transcript）"
+      },
+      {
+        "kind": "artifact",
+        "ref": "~/.codex/history.jsonl（追加 43 条）"
+      },
+      {
+        "kind": "artifact",
+        "ref": "~/.codex/session_index.jsonl（追加 2 条）"
+      },
+      {
+        "kind": "artifact",
+        "ref": "~/.codex/state_5.sqlite（新增 11 个 thread）"
+      },
+      {
+        "kind": "artifact",
+        "ref": "~/.codex/generated_images（新增 1 个历史产物）"
+      },
+      {
+        "kind": "artifact",
+        "ref": "~/.codex/imported_data/codex-aip-20260726/memories（3 个派生 memory 文件的无覆盖归档）"
+      },
+      {
+        "kind": "artifact",
+        "ref": "~/.codex-migration-backups/20260726-codex-aip-to-codex.BmMz1N（迁移前索引与数据库备份、清单、校验摘要）"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "~/.codex/sessions/"
+      },
+      {
+        "path": "~/.codex/history.jsonl"
+      },
+      {
+        "path": "~/.codex/session_index.jsonl"
+      },
+      {
+        "path": "~/.codex/state_5.sqlite"
+      },
+      {
+        "path": "~/.codex/generated_images/"
+      },
+      {
+        "path": "~/.codex/imported_data/codex-aip-20260726/memories/"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "11 份迁移 transcript 与全部目标 transcript 均通过 jq JSONL 解析",
+        "status": "reported"
+      },
+      {
+        "summary": "迁移 transcript 和 generated image 的逐文件 SHA-256 差异数为 0",
+        "status": "reported"
+      },
+      {
+        "summary": "目标 state_5.sqlite integrity_check=ok，迁移 metadata_mismatches=0，旧 rollout_path=0",
+        "status": "reported"
+      },
+      {
+        "summary": "目标原有 18 个 thread 全部保留，新增 11 个，目标总数 29",
+        "status": "reported"
+      },
+      {
+        "summary": "源 history 与 session_index 在目标中的缺失数均为 0，最终 live delta 全部为 0",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "源端仍有 Codex 进程打开；本次结果是截至 2026-07-26T23:57:42+0800 的一致快照，之后继续使用 ~/.codex-aip 产生的新数据不会自动同步"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "后续使用 ~/.codex 作为 Codex home；如需删除 ~/.codex-aip，需另行确认并先复核无新增 delta"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "证据来自本机文件数量、SHA-256、JSONL 解析、SQLite 在线快照与全字段查询；未读取或保存对话正文和凭据内容"
+    ]
+  },
+  "git_evidence": {
+    "status": "not_applicable",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "采用非破坏性合并迁移并保留源目录与目标备份",
+        "rationale": "目标已有 18 个 thread 且两端进程在线；纯新增复制、JSONL 去重追加与 SQLite 事务合并可避免覆盖或终止活跃会话",
+        "alternatives": [
+          "直接覆盖整个 ~/.codex 被排除，因为会覆盖配置、认证、运行态、日志和目标既有历史",
+          "删除源目录被排除，因为用户未授权删除且源端仍有进程打开"
+        ],
+        "evidence_refs": [
+          "validation:id-overlap-zero",
+          "validation:sqlite-integrity",
+          "artifact:backup"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不删除源目录，不终止 Codex 进程，不迁移配置、认证、运行态、缓存和日志"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "skills/wb-finalize/references/closeout-contract.md",
+        "summary": "仅保存脱敏任务语义快照，不复制 Provider transcript、文件内容或完整命令日志"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据文件与数据库验证证据判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {
+    "wb_learning": {
+      "schema_version": 1,
+      "resolutions": [
+        {
+          "fingerprint": "sha256:1c9d2b62f328f0d77b5b430d412baa2f11dea8332b91acd59b9022383f9af41b",
+          "candidate_id": "lc-20260812-12b7570bd14e",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-08-21T11:56:00+08:00"
+        },
+        {
+          "fingerprint": "sha256:66e3bd724d48392d3b20429de7892787d353517b83011206567ae4d4ec2779b0",
+          "candidate_id": "lc-20260727-0a42e3af93e0",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-07-27T15:45:14+08:00"
+        }
+      ]
+    }
+  },
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-27T00:02:12+08:00",
+  "finalized_at": "2026-07-27T00:02:12+08:00",
+  "updated_at": "2026-08-21T11:56:00+08:00"
+}

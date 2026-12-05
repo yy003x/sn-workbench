@@ -1,0 +1,268 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260723-192310-54a5b6fd",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "governance",
+      "skill-execution"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "统一 Workbench skill stage 模型执行配置",
+  "goal": "把各业务 skill 的模型执行收口到全局 stage 到 sn-cli profile 策略，并迁移 wb-runtime、wb-doctor、wb-git 等现有调用方",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "你看下 wb-design wb-runtime 这两个skill， 是不是一个设计，一个执行？ 还有哪些配合一起使用的skill嘛， 我现在希望做一个调整。 就是在不同阶段使用不同的模型， 也就是runtime的时刻可以自定义，在skill里面去掉用， 这个可以通过一个全局配置，目前 wb-git使用到了 sn-cli commit 的命令，我希望所有skill里面执行调用的过程可控， 可配置，配置可以沉淀到configs下面。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "可以  最后调用 sn-cli xxx 的入口在哪里，谁控制",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 3,
+      "kind": "text",
+      "text": "好的， 我们就按照这来吧 stage对应sn-cli profile 的配置应该叫什么，放在那里，这个确认了之后就可以开始执行了",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-create-skill",
+        "why": "任务修改多个 Workbench skill 的执行契约、脚本与元数据",
+        "what": "建立统一 stage execution 契约并迁移 skill 文案与入口",
+        "how": "读取 skill contract 和 validation gates，保持业务 owner 与模型 transport 分层，刷新 skills/index.json",
+        "status": "completed",
+        "result": "wb-model 成为统一 stage 网关，旧 skill-local dispatch 配置已移除"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-runtime",
+        "why": "用户已明确授权实施与验证",
+        "what": "新增全局配置、schema、解析器并迁移现有模型调用方",
+        "how": "使用最小范围补丁修改 wb-runtime、wb-doctor、wb-git、wb-chat 与共享验证入口，运行定向测试和只读 profile 验证",
+        "status": "completed",
+        "result": "17 个 stage 可统一解析；61 个定向测试、skill lint、root layout 和三个 live profile 校验通过"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-finalize",
+        "why": "实质实现任务已到收尾阶段",
+        "what": "记录脱敏任务快照和验证边界",
+        "how": "依据当前对话、Git working tree 与真实命令结果写入 TaskRecord V2",
+        "status": "completed",
+        "result": "任务结果与剩余 quick gate 风险已记录"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "统一执行策略与调用方迁移完成，作用域内验证全部通过；仓库 quick gate 的四项失败定位到未修改的 native-mock/live Runtime 兼容面",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "全局策略、统一网关与现有显式模型调用方迁移完成；61 个定向测试、skill lint、root layout、语法和 cx-spark/cx/commit live profile 校验通过"
+  },
+  "execution_result": {
+    "summary": "Workbench 模型调用现由业务 stage 驱动并最终统一执行 sn-cli profile exec；wb-git 不再直接调用 sn-cli commit",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "config/skill-execution.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "config/skill-execution.schema.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "wb/agent/skill_execution.py"
+      }
+    ],
+    "changed_files": [],
+    "validations": [
+      {
+        "summary": "61 个定向 unittest 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "skill execution validate：17 stages",
+        "status": "reported"
+      },
+      {
+        "summary": "skill doctor lint：0 error / 0 warn",
+        "status": "reported"
+      },
+      {
+        "summary": "root layout、bash -n、py_compile、json.tool、git diff --check 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "sn-cli profile validate cx-spark/cx/commit 通过，wb-git.plan print-command 解析为 commit profile",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "仓库 quick gate 为 180 通过、4 失败：native-mock profile 缺失，SnCLIClient 仍调用旧 doctor 命令，关联的观澜 mock 与 native-mock 集成失败；涉及文件未在本任务修改"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "另起任务同步 Workbench Runtime compatibility 到当前 sn-cli system doctor 命令面，并决定 native-mock 的安装或测试夹具来源"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "仅记录当前任务相关输入、文件与验证摘要，不含 Provider transcript 或完整命令输出"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "34372c302ffa73607072e69780892a04f66ca985",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "config/skill-execution.json",
+          "config/skill-execution.schema.json",
+          "wb/agent/skill_execution.py",
+          "skills/wb-model/scripts/dispatch.py",
+          "skills/wb-model/SKILL.md",
+          "skills/wb-model/agents/openai.yaml",
+          "skills/wb-model/conf/dispatch.json",
+          "skills/wb-runtime/scripts/inspect.sh",
+          "skills/wb-runtime/scripts/understand.py",
+          "skills/wb-runtime/conf/understand.json",
+          "wb/agent/doctor_scan.py",
+          "skills/wb-git/scripts/auto_commit.py",
+          "skills/wb-chat/SKILL.md",
+          "skills/wb-doctor/SKILL.md",
+          "skills/wb-runtime/SKILL.md",
+          "skills/wb-git/SKILL.md",
+          "skills/wb-session/SKILL.md",
+          "skills/index.json",
+          "scripts/validate.sh",
+          "apps/agent/tests/test_skill_execution.py",
+          "apps/agent/tests/test_wb_model_dispatch.py",
+          "apps/agent/tests/test_wb_runtime_understand.py",
+          "apps/agent/tests/test_doctor_scan.py",
+          "apps/agent/tests/test_wb_git_helpers.py"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "采用 config/skill-execution.json 作为 stage 到 sn-cli profile 的唯一 Workbench 事实源",
+        "rationale": "业务 skill 只选择稳定 stage；wb-model 统一解析 profile、fallback、timeout 和 progress；model、provider、reasoning、sandbox、approval 与凭证继续由 sn-cli profile 持有",
+        "alternatives": [
+          "继续在各 skill 内硬编码 profile",
+          "把 Provider argv 复制进 Workbench 配置"
+        ],
+        "evidence_refs": [
+          "config/skill-execution.json",
+          "skills/wb-model/scripts/dispatch.py"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不修改 ~/.sn live profile，不执行真实模型任务，不提交或 push"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "config/skill-execution.schema.json",
+        "summary": "stage execution 配置结构与 fail-closed 校验契约"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据作用域内验证证据判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-23T19:23:10+08:00",
+  "finalized_at": "2026-07-23T19:23:10+08:00",
+  "updated_at": "2026-07-23T19:23:10+08:00",
+  "expectation": {
+    "summary": "把各业务 skill 的模型执行收口到全局 stage 到 sn-cli profile 策略，并迁移 wb-runtime、wb-doctor、wb-git 等现有调用方",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "全局策略、统一网关与现有显式模型调用方迁移完成；61 个定向测试、skill lint、root layout、语法和 cx-spark/cx/commit live profile 校验通过"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

@@ -1,0 +1,392 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260728-175949-119ef8b9",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "runtime",
+      "governance",
+      "learning"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "落地工程偏好并完成 Runtime CLI 输出契约",
+  "goal": "将 repo 级稳定工程偏好写入 Workbench，并把已确认的 Runtime server namespace、human/JSON/NDJSON 与 Make 输出设计实现、验证并晋升为 contract",
+  "expectation": {
+    "summary": "repo 级偏好有稳定事实源；Runtime 已确认设计完成实现、双仓验证和 contract 晋升，不安装 active Runtime、不执行 Git 交付",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "稳定工程偏好写入 repo memory 并可由启动摘要发现",
+        "status": "met",
+        "evidence_refs": [
+          "memory/preferences.md",
+          "validation:wb-learning-doctor"
+        ]
+      },
+      {
+        "summary": "Runtime server namespace 与输出契约按确认设计实现并晋升 contract",
+        "status": "met",
+        "evidence_refs": [
+          "documents/designs/contracts/runtime-cli-server-namespace.md",
+          "validation:runtime-release-check"
+        ]
+      },
+      {
+        "summary": "保留 CLI shortcut 原生行为，严格 JSON/NDJSON 与 Make 输出经真实门禁验证",
+        "status": "met",
+        "evidence_refs": [
+          "validation:runtime-targeted",
+          "validation:independent-review"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "memory/preferences.md"
+      },
+      {
+        "summary": "documents/designs/contracts/runtime-cli-server-namespace.md"
+      },
+      {
+        "summary": "~/go/run/runtime 的 Runtime CLI/Make 实现与契约"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "两项用户确认均已落地；Runtime 与 Workbench 定向门禁、完整 release gate 和独立复核均通过"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "工程取向了：默认简洁好用，机器契约明确；不为兼容制造包袱，也不为了“高级”而复杂化。这个是否可以记录下，你觉得沉淀在哪里比较好",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "确认两件事：1 完成repo 级稳定偏好的落地；2 完成 ready_for_design：下一步的确认落地执行",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-learning",
+        "why": "稳定工程取向属于 repo 级偏好资产",
+        "what": "新增偏好事实源并在启动摘要建立指针",
+        "how": "按 learning memory owner 边界写入并运行 doctor 和 effective config 回读",
+        "status": "completed",
+        "result": "memory/preferences.md 已落地且 learning 健康检查通过"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-design",
+        "why": "用户确认执行 ready_for_design 后的正式设计流程",
+        "what": "完成 architecture、critic、implementation handoff、实现 reconcile 和 contract 晋升",
+        "how": "通过设计 manager 和 current-only contract 门禁管理状态",
+        "status": "completed",
+        "result": "runtime-cli-server-namespace 已成为 checked+implemented contract"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-model",
+        "why": "为重要 Runtime 接口设计提供注册 Stage 的架构与 critic 证据",
+        "what": "执行 architecture、critic 与 implementation plan",
+        "how": "使用注册 profile，遇到交互 profile 不适配时在中性 cwd 使用已注册 fallback，不修改配置",
+        "status": "completed",
+        "result": "设计无 blocker，critic 修订后通过并形成实现交接"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-work",
+        "why": "用户已明确授权本地实现",
+        "what": "实现 server 硬切换、human/JSON/NDJSON、shortcut 透明桥接、Workbench 必要调用迁移和 Make 输出加固",
+        "how": "保持领域 owner 边界，补单元、golden、stream 实链、注入、dev 和 release smoke",
+        "status": "completed",
+        "result": "双仓实现完成，完整 Runtime release gate 与 Workbench 定向验证通过"
+      },
+      {
+        "sequence": 5,
+        "skill": "wb-finalize",
+        "why": "实质任务需要脱敏语义收尾",
+        "what": "记录目标、决策、working tree 与验证摘要",
+        "how": "使用 canonical manager，不复制 transcript、代码或 diff",
+        "status": "completed",
+        "result": "TaskRecord 写入并按 success 默认闭环"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "设计、实现、独立 review 和完整门禁闭环；过程中发现的 Make 递归变量污染和 macOS PID identity 瞬态问题已修复并重验",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "用户授权范围内的偏好、设计、实现、验证和 contract 状态均已完成；未安装 active Runtime，未执行 Git commit/push"
+  },
+  "execution_result": {
+    "summary": "Workbench 已建立 repo 级工程偏好事实源；Runtime CLI 使用 server、默认 human、leading JSON 与严格 NDJSON，shortcut 保持原生；Make 输出与 dev 生命周期已加固；设计已晋升 implemented contract。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "memory/preferences.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/runtime-cli-server-namespace.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/runtime-vnext.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "~/go/run/runtime/docs/runtime-vnext-contract.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "memory/preferences.md"
+      },
+      {
+        "path": "memory/summary.md"
+      },
+      {
+        "path": "documents/designs/contracts/runtime-cli-server-namespace.md"
+      },
+      {
+        "path": "documents/designs/contracts/runtime-vnext.md"
+      },
+      {
+        "path": "wb/task/sn_cli.py"
+      },
+      {
+        "path": "skills/wb-session/SKILL.md"
+      },
+      {
+        "path": "~/go/run/runtime/internal/cli/"
+      },
+      {
+        "path": "~/go/run/runtime/profile/subcommand.go"
+      },
+      {
+        "path": "~/go/run/runtime/Makefile"
+      },
+      {
+        "path": "~/go/run/runtime/scripts/"
+      },
+      {
+        "path": "~/go/run/runtime/docs/"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "Workbench validation selector：114 tests、skill index/router/lint、shell syntax 全部通过",
+        "status": "reported"
+      },
+      {
+        "summary": "Workbench sn-cli client 与日报路径定向测试：29 tests 通过；wb-learning doctor/config 与 wb-design doctor 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "Runtime：make fmt-check、test-serial、test-race、go vet ./...、make-step contract、targeted/golden tests 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "Runtime：make release-check SN_CLI_VERSION=v0.0.0-output 完整通过，独立 CLI/Make review 均为 no blocker",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "Workbench 旧 Runtime compatibility 仍只接受 contract v1，面对 Runtime v2 会准确报告 incompatible；本轮未伪造旧 capability"
+      },
+      {
+        "summary": "两个 worktree 原本存在其它未提交改动，本轮未暂存、提交、回滚或覆盖它们"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "如需让本机 active sn-cli 使用新实现，由用户另行显式执行安装；如需 Workbench 接受 contract v2，作为独立设计处理"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "记录只引用 task-owned 产物和实际验证；未把整个脏工作区归入当前任务"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": "~/ai-workbench",
+        "branch": "main",
+        "base_commit": "f6fa40c12c968e7b48d0a5d084751ee35f6c8d52",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "memory/preferences.md",
+          "memory/summary.md",
+          "documents/designs/contracts/runtime-cli-server-namespace.md",
+          "documents/designs/contracts/runtime-vnext.md",
+          "wb/task/sn_cli.py",
+          "apps/api/tests/test_sn_cli_client.py",
+          "scripts/bootstrap.sh",
+          "scripts/validate.sh",
+          "skills/wb-session",
+          "skills/index.json",
+          "wb/lark/workflow_daily_report.py",
+          "apps/lark/tests/test_daily_report_paths.py",
+          "history/tasks/global"
+        ]
+      },
+      {
+        "repository": "~/go/run/runtime",
+        "branch": "main",
+        "base_commit": "3ea8726dfe57e73a01fc99f1f6a5b20cb7519ffb",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "Makefile",
+          "README.md",
+          "cmd/sn-server",
+          "internal/cli",
+          "profile/subcommand.go",
+          "profile/catalog_test.go",
+          "runtimetest/commandgolden",
+          "scripts",
+          "docs",
+          "install.sh",
+          "internal/layout"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "稳定工程取向落在 repo memory 而不是全局硬规则",
+        "rationale": "它是跨任务稳定偏好，但不应把每个具体实现选择升级为强制规则",
+        "alternatives": [
+          "写入 AGENTS 硬约束",
+          "只保留在当前对话"
+        ],
+        "evidence_refs": [
+          "memory/preferences.md"
+        ]
+      },
+      {
+        "summary": "Runtime 采用 server 硬切换和 contract v2，不保留 system alias 或伪造旧 capability",
+        "rationale": "用户明确不为兼容制造永久双栈，机器调用通过 leading JSON 获得稳定契约",
+        "alternatives": [
+          "保留 system alias",
+          "继续默认 pretty JSON"
+        ],
+        "evidence_refs": [
+          "documents/designs/contracts/runtime-cli-server-namespace.md"
+        ]
+      },
+      {
+        "summary": "TTY CLI Profile 与 shortcut 保持原生进程边界",
+        "rationale": "全局 JSON 只包装 Runtime 自己拥有输出的 action，不能破坏 cx、cc、cx-* 的 argv、stdio 和 exit code",
+        "alternatives": [
+          "统一包装所有输出"
+        ],
+        "evidence_refs": [
+          "~/go/run/runtime/docs/cli-routing-contract.md"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不安装或覆盖 active ~/.sn，不执行 release/publish，不执行 Git commit/push"
+      },
+      {
+        "summary": "保留两个 worktree 中与当前任务无关的未提交改动"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/runtime-cli-server-namespace.md",
+        "summary": "server namespace、human/JSON/NDJSON、shortcut 与 Make 输出的 implemented contract"
+      },
+      {
+        "ref": "documents/designs/contracts/runtime-vnext.md",
+        "summary": "Workbench 侧 Runtime vNext 总契约已按当前实现 reconcile"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据双仓验证和独立 review 判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-28T17:59:49+08:00",
+  "finalized_at": "2026-07-28T17:59:49+08:00",
+  "updated_at": "2026-07-28T17:59:49+08:00"
+}

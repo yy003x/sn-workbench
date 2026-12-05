@@ -1,0 +1,335 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260727-195220-1481ebb9",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "runtime-vnext",
+      "command-bridge"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "完成 Runtime vNext 第三阶段 Command Bridge",
+  "goal": "按已确认设计实现透明 Command Bridge，保证 sn-cli cx、cc、cx-* 行为并移除旧 configs 动态顶层 fallback",
+  "expectation": {
+    "summary": "完成 Runtime vNext 步骤 3：动态顶层只读 active commands，保持六个 command 的 argv/env/TTY/stdin/signal/exit，且不接真实 Provider、Agent Kernel、SQLite Harness 或本机安装态。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "六个 command profile 的 PTY 行为保持 golden",
+        "status": "met",
+        "evidence_refs": [
+          "validation:command-golden"
+        ]
+      },
+      {
+        "summary": "动态顶层只读取 ${SN_CLI_HOME}/commands 且无旧 configs fallback",
+        "status": "met",
+        "evidence_refs": [
+          "validation:cli-unit",
+          "contract:runtime-vnext"
+        ]
+      },
+      {
+        "summary": "安装、update、release 与文档同步且不触碰本机 ~/.sn",
+        "status": "met",
+        "evidence_refs": [
+          "validation:temp-install",
+          "contract:runtime-vnext"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "Runtime Command Bridge 源码、command templates、golden、安装与路由契约"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "本阶段范围内实现与验证均完成，未进入后续 vNext 阶段。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "确认执行",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-chat",
+        "why": "恢复确认执行的 active owner 连续性",
+        "what": "把当前请求转交已确认设计的实现 owner",
+        "how": "确定性路由 fallback 与上下文门禁",
+        "status": "completed",
+        "result": "唯一 owner 为 wb-work implement，wb-design 负责 handoff/reconcile"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-design",
+        "why": "维护已确认 pending 的阶段 handoff 与实现回收",
+        "what": "写入第三阶段 handoff 和实现证据",
+        "how": "implementation-plan Stage、doctor 与设计 selector",
+        "status": "completed",
+        "result": "runtime-vnext 保持 pending+checked+in_progress，步骤 3 标为完成"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-model",
+        "why": "执行 wb-design.implementation_plan 的只读模型分发",
+        "what": "生成第三阶段紧凑 handoff",
+        "how": "primary cx-deep，无 fallback",
+        "status": "completed",
+        "result": "输出文件范围、验证和停止条件，未修改文件"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-work",
+        "why": "落实用户已授权的本地实现",
+        "what": "实现 Command Bridge、active 路由、模板、golden、安装/update/release 与文档",
+        "how": "apply_patch、Runtime 原生测试、临时 home smoke",
+        "status": "completed",
+        "result": "本阶段实现和最小必要验证完成"
+      },
+      {
+        "sequence": 5,
+        "skill": "wb-repo",
+        "why": "对高回归风险路由与进程替换做独立复核",
+        "what": "审查无 fallback、syscall.Exec、安装映射和依赖边界",
+        "how": "模型 subprocess 无输出后中断，改用源码、diff、dependency graph 与真实验证做确定性复核",
+        "status": "completed",
+        "result": "未发现阻塞性偏差；模型 review 本身未产出结论"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "Command Bridge 第三阶段实现与验证完成；一次既有 tmux capture 抖动经定向三轮和串行全量复验通过。",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "六个 PTY golden、全量串行测试、CLI gate、fmt、vet、build、跨平台 build、focused race、临时 install/update smoke 与 diff check 支撑本阶段 success。"
+  },
+  "execution_result": {
+    "summary": "Runtime vNext Command Bridge 已接入生产 sn-cli 顶层路由；active commands 独立、无 legacy fallback，安装和契约同步完成。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/pending/runtime-vnext.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "~/go/run/runtime/command/"
+      },
+      {
+        "kind": "artifact",
+        "ref": "~/go/run/runtime/configs/commands/"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "documents/designs/pending/runtime-vnext.md"
+      },
+      {
+        "path": "~/go/run/runtime/command/"
+      },
+      {
+        "path": "~/go/run/runtime/configs/commands/"
+      },
+      {
+        "path": "~/go/run/runtime/internal/cli/"
+      },
+      {
+        "path": "~/go/run/runtime/internal/layout/"
+      },
+      {
+        "path": "~/go/run/runtime/internal/cli/update/"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "go test -p 1 ./... -count=1: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "make sn-cli-test: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "make fmt-check; go vet ./...; go build ./...: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "Darwin amd64/Linux amd64 cross-build: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "focused race command/internal-cli/commandgolden: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "temporary home install and update smoke: passed; ~/.sn untouched",
+        "status": "reported"
+      },
+      {
+        "summary": "Workbench design doctor and design selector: passed",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "Workbench Runtime-repo validation selector cannot start because the external repo lacks its schema; Runtime native validation was used."
+      },
+      {
+        "summary": "wb-repo model review was interrupted after prolonged no-output; deterministic review and real tests found no blocker."
+      },
+      {
+        "summary": "Runtime vNext steps 4-8 remain unimplemented by design."
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "等待用户确认后再进入步骤 4 Model Core/API Driver；本轮不自动继续。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": "~/go/run/runtime",
+        "branch": "main",
+        "base_commit": "99c5aac6c9a64bcba624ba946c3b0bc006c2fa1c",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "command/",
+          "configs/commands/",
+          "internal/cli/",
+          "internal/layout/",
+          "internal/provider/",
+          "runtimetest/commandgolden/",
+          "internal/cli/update/",
+          "Makefile",
+          "install.sh",
+          "install-source.sh",
+          "scripts/release-check.sh",
+          "README.md",
+          "docs/"
+        ]
+      },
+      {
+        "repository": "~/ai-workbench",
+        "branch": "main",
+        "base_commit": "8db2a689ea36f0414e818ba790ca713b99bf4622",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "documents/designs/pending/runtime-vnext.md"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "动态顶层 command 与旧 Provider 显式 namespace 分离",
+        "rationale": "Command Bridge 只承载原生进程语义，旧 Provider 保留仅为后续 cutover 前的显式入口，不形成 fallback 或 union。",
+        "alternatives": [
+          "从旧 configs fallback",
+          "command/model profile union"
+        ],
+        "evidence_refs": [
+          "contract:runtime-vnext",
+          "validation:command-golden"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不安装到 ~/.sn，不接真实 Model/API Driver、Agent Kernel、SQLite Harness 或 Workbench 正式入口，不提交或 push Git。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/pending/runtime-vnext.md",
+        "summary": "步骤 3 已实现并核验；整体仍为 pending+checked+in_progress。"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据真实验证判定本阶段 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-27T19:52:20+08:00",
+  "finalized_at": "2026-07-27T19:52:20+08:00",
+  "updated_at": "2026-07-27T19:52:20+08:00"
+}

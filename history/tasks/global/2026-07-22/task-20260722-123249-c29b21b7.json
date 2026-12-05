@@ -1,0 +1,364 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260722-123249-c29b21b7",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "config",
+      "runtime"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "精简 sn-cli profile 配置并迁移 schema",
+  "goal": "把 provider 配置收口为一文件一 profile，简化 CLI/API 字段，移除 label 和 embedded presets，并同步解析器、迁移器、schema、模板与文档。",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "text": "看下configs下面的配置，配置文件的字段都是什么意思。presets 这个下面的，还有label是否可以去掉，我希望的配置是简洁 高可用的，理论上api只需要配置 base_url api_key model；cli的只需要配置 模型 推理等级这两个即可，最多增加一个 exec -p 和 runtime的执行 tmux 等，看看配置是否能够优化简洁一下",
+      "redaction_applied": false,
+      "kind": "text"
+    },
+    {
+      "sequence": 2,
+      "text": "使用tmux打开是不是 类似于这样子 sn-cli cx tmux 关键字？一定要有 open子命令是吗？",
+      "redaction_applied": false,
+      "kind": "text"
+    },
+    {
+      "sequence": 3,
+      "text": "好的，我们按照这个精简配置来实现，先完成对应配置文件解析的改造，在完成配置文件schema和配置文件自身的修改。",
+      "redaction_applied": false,
+      "kind": "text"
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-execute",
+        "why": "用户明确授权按已确认的精简配置方案实施。",
+        "what": "重构 provider 解析、默认参数、迁移、runtime deadline、配置模板、schema、文档和测试。",
+        "how": "严格解码一文件一 profile；Codex/Claude driver 注入 binary 与 managed_args 默认值；旧 schema 仅经显式 migrator 转换；使用隔离 home 验证。",
+        "status": "completed",
+        "result": "实现完成，18 个发行 profile 全部严格加载，旧 presets 可拆分迁移。"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-spark",
+        "why": "执行契约要求对较大 diff 请求快速只读审查。",
+        "what": "对配置精简相关 diff 做独立只读审查。",
+        "how": "使用当前源码构建的隔离 sn-cli 启动 review-diff。",
+        "status": "failed",
+        "result": "审查进程在输出完整结论前超时；未修改文件，也没有可采纳的完整审查结论。"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-finalize",
+        "why": "实质实现与验证完成后需要核对证据并写入脱敏 TaskRecord。",
+        "what": "记录目标、实施轨迹、验证、风险和待用户反馈状态。",
+        "how": "仅使用当前对话与实际门禁结果，不复制工具日志或凭据。",
+        "status": "completed",
+        "result": "已形成完成性评估并请求用户验收。"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "解析器、schema、配置、迁移和文档均完成；全量门禁与隔离 smoke 通过。独立 diff 审查超时但未构成实施阻塞。",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "请求范围内的解析改造、schema 和配置文件精简均已完成；全量 Go 测试、vet、CLI 契约测试、格式/语法检查及隔离命令 smoke 均通过。"
+  },
+  "execution_result": {
+    "summary": "配置改为一文件一 profile，移除 label/presets 和 CLI command/runtime 嵌套；新增 driver 默认值、全局 deadline、幂等旧配置迁移及字段文档。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "一文件一 profile 的严格 provider loader 与显式 legacy migrator"
+      },
+      {
+        "kind": "artifact",
+        "ref": "Provider JSON Schema、runtime.yaml Schema 与配置字段说明"
+      },
+      {
+        "kind": "artifact",
+        "ref": "18 个精简后的发行 profile 模板及独立 cx/cc 变体"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "README.md"
+      },
+      {
+        "path": "configs/api-anthropic-agent.json"
+      },
+      {
+        "path": "configs/api-openai-agent.json"
+      },
+      {
+        "path": "configs/ba.json"
+      },
+      {
+        "path": "configs/bo.json"
+      },
+      {
+        "path": "configs/cc.json"
+      },
+      {
+        "path": "configs/cx.json"
+      },
+      {
+        "path": "configs/mcc.json"
+      },
+      {
+        "path": "configs/mcx.json"
+      },
+      {
+        "path": "configs/native-agent.json"
+      },
+      {
+        "path": "configs/native-mock.json"
+      },
+      {
+        "path": "configs/ora.json"
+      },
+      {
+        "path": "configs/oro.json"
+      },
+      {
+        "path": "configs/runtime.yaml"
+      },
+      {
+        "path": "configs/cc-aip.json"
+      },
+      {
+        "path": "configs/cx-aip.json"
+      },
+      {
+        "path": "configs/cx-image.json"
+      },
+      {
+        "path": "configs/cx-luna.json"
+      },
+      {
+        "path": "configs/cx-spark.json"
+      },
+      {
+        "path": "configs/cx-terra.json"
+      },
+      {
+        "path": "configs/schema/provider-profile.schema.json"
+      },
+      {
+        "path": "configs/schema/runtime.schema.json"
+      },
+      {
+        "path": "docs/SESSION_HISTORY_DESIGN.md"
+      },
+      {
+        "path": "docs/cli-routing-contract.md"
+      },
+      {
+        "path": "docs/integration-arch.md"
+      },
+      {
+        "path": "docs/configuration.md"
+      },
+      {
+        "path": "install.sh"
+      },
+      {
+        "path": "internal/agentrun/command_test.go"
+      },
+      {
+        "path": "internal/agentrun/service.go"
+      },
+      {
+        "path": "internal/agentrun/service_test.go"
+      },
+      {
+        "path": "internal/agentrun/session_carrier_test.go"
+      },
+      {
+        "path": "internal/agentrun/settings.go"
+      },
+      {
+        "path": "internal/agentrun/settings_test.go"
+      },
+      {
+        "path": "internal/cli/namespaces.go"
+      },
+      {
+        "path": "internal/cli/profile_direct.go"
+      },
+      {
+        "path": "internal/cli/root.go"
+      },
+      {
+        "path": "internal/cli/root_test.go"
+      },
+      {
+        "path": "internal/cli/runtime_commands.go"
+      },
+      {
+        "path": "internal/cli/runtime_commands_test.go"
+      },
+      {
+        "path": "internal/cli/update/update.go"
+      },
+      {
+        "path": "internal/cli/update/update_test.go"
+      },
+      {
+        "path": "internal/installbundle/bundle_test.go"
+      },
+      {
+        "path": "internal/installbundle/migrate.go"
+      },
+      {
+        "path": "internal/provider/config.go"
+      },
+      {
+        "path": "internal/provider/config_test.go"
+      },
+      {
+        "path": "internal/provider/env.go"
+      },
+      {
+        "path": "internal/provider/request.go"
+      },
+      {
+        "path": "internal/provider/tmux_provider.go"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "go test ./... -count=1：通过",
+        "status": "reported"
+      },
+      {
+        "summary": "go vet ./...：通过",
+        "status": "reported"
+      },
+      {
+        "summary": "make sn-cli-test：顺序重跑通过",
+        "status": "reported"
+      },
+      {
+        "summary": "make fmt-check && git diff --check：通过",
+        "status": "reported"
+      },
+      {
+        "summary": "jq/yq/bash -n 配置与安装脚本语法检查：通过",
+        "status": "reported"
+      },
+      {
+        "summary": "隔离 smoke：18 profiles、迁移幂等、cx/cc exact argv、deadline=300 均通过",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "独立 diff 审查进程超时，未形成完整结论；本地全量门禁和隔离 smoke 已通过。"
+      },
+      {
+        "summary": "未写入 ~/.sn，live 配置和 installed binary 尚未切换到新 schema。"
+      },
+      {
+        "summary": "JSON Schema 未用独立 schema validator 执行，仅完成 JSON 解析、严格 Go loader 与模板测试。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "用户验收后再决定是否提交 Git，以及是否安装并迁移 live 配置。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据完成证据判定 success；默认闭环，用户后续补充问题时再更新有效结果。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/go/run/runtime",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2",
+    "cwd_kind": "home_relative"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-22T12:32:49+08:00",
+  "finalized_at": "2026-07-22T12:32:49+08:00",
+  "updated_at": "2026-07-22T12:32:49+08:00",
+  "expectation": {
+    "summary": "把 provider 配置收口为一文件一 profile，简化 CLI/API 字段，移除 label 和 embedded presets，并同步解析器、迁移器、schema、模板与文档。",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "请求范围内的解析改造、schema 和配置文件精简均已完成；全量 Go 测试、vet、CLI 契约测试、格式/语法检查及隔离命令 smoke 均通过。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

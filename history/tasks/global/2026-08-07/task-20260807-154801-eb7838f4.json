@@ -1,0 +1,259 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260807-154801-eb7838f4",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "content-production",
+    "tags": [
+      "sop",
+      "campaign-update"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": [
+      "task-20260804-103507-82733068"
+    ]
+  },
+  "title": "更新0814期锦鲤星期五抽奖活动SOP定稿",
+  "goal": "在上一版0814期定稿基础上更新学前和小学奖品，并新增思维机账号主体复用学前内容的执行安排，交付可直接使用的Word与PDF成品。",
+  "expectation": {
+    "summary": "沿用上一版0814定稿的结构和文案，仅替换新奖品及数量，补充思维机账号主体直接复用学前朋友圈、私信、社群内容及学前小程序，并产出排版清晰的Word和PDF成品。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "学前和小学奖品、数量与用户提供的0814奖品表一致",
+        "status": "met",
+        "evidence_refs": [
+          "validation:docx-content",
+          "validation:pdf-content"
+        ]
+      },
+      {
+        "summary": "思维机账号主体复用学前版内容及学前小程序，不新增第三个活动或奖池",
+        "status": "met",
+        "evidence_refs": [
+          "validation:docx-content",
+          "validation:pdf-content"
+        ]
+      },
+      {
+        "summary": "交付可直接使用的DOCX和PDF并完成视觉检查",
+        "status": "met",
+        "evidence_refs": [
+          "validation:visual-qa",
+          "validation:pdf-sha"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "outputs/0814期锦鲤星期五抽奖活动SOP_奖品及账号调整定稿版.docx"
+      },
+      {
+        "summary": "outputs/0814期锦鲤星期五抽奖活动SOP_奖品及账号调整定稿版.pdf"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "两份成品均已生成；奖项、名额、账号触达规则与旧内容清理均通过自动校验，PDF共19页并完成逐页视觉检查。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "这个是下周的奖品，更新了。把之前给我的0814期sop更新一下。先给我看一版朋友圈私信社群文案的",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "按照你上一版给我的0814定稿去替换简单改就行",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 3,
+      "kind": "text",
+      "text": "还有一个调整，我们下周开始要在思维机账号主体发学前的内容，内容复用学前的就行。给我出一个成品的sop吧",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 4,
+      "kind": "image_understanding",
+      "text": "0814奖品表：学前一等奖摩比爱识字任选1盒3名、二等奖摩比玩出专注力10名、三等奖同步字帖学练测30名、四等奖5折购书优惠券200名；小学一等奖小初语法漫画学练任选1盒3名、二等奖漫画课本里的历史名人10名、三等奖同步字帖学练测30名、四等奖5折购书优惠券200名。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "documents:documents",
+        "why": "用户要求可直接使用的成品SOP",
+        "what": "整理并生成0814期Word文档",
+        "how": "沿用原定稿结构，替换奖品与账号触达规则后生成DOCX并渲染检查",
+        "status": "completed",
+        "result": "生成19页DOCX成品，内容与版式均通过检查"
+      },
+      {
+        "sequence": 2,
+        "skill": "pdf:pdf",
+        "why": "用户需要便于查看和使用的PDF成品",
+        "what": "从定稿DOCX生成并验证PDF",
+        "how": "使用兼容中文字体的渲染环境生成PDF，逐页检查并核对哈希",
+        "status": "completed",
+        "result": "生成19页PDF，页面无缺字、截断、重叠或空白页"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-finalize",
+        "why": "完成实质性文档交付后的任务收尾",
+        "what": "记录输入、产物、验证和剩余风险",
+        "how": "创建脱敏TaskRecord并执行doctor检查",
+        "status": "completed",
+        "result": "任务按成功状态闭环"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "完成奖品与账号触达规则更新，并交付经过内容和视觉验证的Word、PDF成品。",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "用户要求的成品SOP已完成；新奖品、每场243名及总计486名、思维机主体复用学前版规则均准确落地，文件通过内容与视觉验证。"
+  },
+  "execution_result": {
+    "summary": "更新并交付0814期锦鲤星期五抽奖活动SOP奖品及账号调整定稿版，包含完整排期、朋友圈/私信/社群文案、奖项、数据表、FAQ和执行清单。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "outputs/0814期锦鲤星期五抽奖活动SOP_奖品及账号调整定稿版.docx"
+      },
+      {
+        "kind": "artifact",
+        "ref": "outputs/0814期锦鲤星期五抽奖活动SOP_奖品及账号调整定稿版.pdf"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "outputs/0814期锦鲤星期五抽奖活动SOP_学前小学版.md"
+      },
+      {
+        "path": "work/build_sop_docx.py"
+      },
+      {
+        "path": "work/fontconfig-macos-cjk.conf"
+      },
+      {
+        "path": "outputs/0814期锦鲤星期五抽奖活动SOP_奖品及账号调整定稿版.docx"
+      },
+      {
+        "path": "outputs/0814期锦鲤星期五抽奖活动SOP_奖品及账号调整定稿版.pdf"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "DOCX内容校验：14项新奖品、人数、思维机触达规则及待补占位均存在；9项旧奖品、旧券额及旧人数均不存在。",
+        "status": "reported"
+      },
+      {
+        "summary": "PDF文本复核：关键奖品、每场243名、合计486名、思维机复用学前版均可提取，旧奖品与旧券额无残留。",
+        "status": "reported"
+      },
+      {
+        "summary": "PDF视觉检查：19页逐页查看，中文显示正常，无空白页、裁切、重叠、表格错位或页眉页脚异常。",
+        "status": "reported"
+      },
+      {
+        "summary": "最终PDF与视觉检查版本SHA-256一致：ac007761ef0238dc7c102fc9b3c6ca8b8ceccee100ccfef9878db4d1f083c8cf。",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "黄色标注的活动配图、小程序入口、页面截图、领奖二维码、成本金额和思维机账号主体用户量仍需运营发布前补齐并实测。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "发布前补齐所有黄色占位，并分别测试学前、小学小程序参与与领奖链路；思维机主体统一使用学前入口。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "输入来自当前对话与用户上传奖品表的结构化解析；产物内容、页面和哈希均已本机验证。"
+    ]
+  },
+  "git_evidence": {
+    "status": "not_applicable",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent已依据文档内容校验和19页视觉检查判定success，默认闭环；后续仅接收问题补充。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/Documents/Codex/2026-07-20/new-chat-2",
+    "cwd_kind": "home_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-07T15:48:01+08:00",
+  "finalized_at": "2026-08-07T15:48:01+08:00",
+  "updated_at": "2026-08-07T15:48:01+08:00"
+}

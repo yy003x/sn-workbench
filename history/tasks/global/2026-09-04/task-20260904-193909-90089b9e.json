@@ -1,0 +1,258 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260904-193909-90089b9e",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "scheduler",
+      "naming",
+      "skill-governance"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "统一 scheduler job 命名",
+  "goal": "将两个周任务改为 weekly-governance-job 与 weekly-learning-job，并让全部 scheduler job 统一使用 -job 后缀。",
+  "expectation": {
+    "summary": "9 个 job identity、runtime 门禁、Skill contract、测试和 launchd label 原子迁移到统一命名。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "全部 9 个注册 job 以 -job 结尾；两个启用任务使用新名称并在 launchd 加载，旧 label/plist 已移除",
+        "status": "met",
+        "evidence_refs": [
+          "receipt:vr_c2d56738702c526e0a6ea16b",
+          "scheduler-doctor:job_count=9",
+          "skill-projection:spr_179cf09fee1bd66094476b1f"
+        ]
+      }
+    ],
+    "expected_artifacts": [],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "源码、schema、runtime、Skill source、测试、projection receipt、scheduler doctor 和 launchctl 均已回读。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "使用两个短名称，并给所有 job 增加 -job 后缀。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-work",
+        "why": "实施 scheduler identity 迁移",
+        "what": "重命名 9 个 job，并同步 bindings、runtime gates、learning config、scripts、tests 与 docs",
+        "how": "最小补丁并增加 -job schema/runtime fail-closed 校验",
+        "status": "completed",
+        "result": "9 个当前 job 全部满足后缀规则"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-create-skill",
+        "why": "同步飞书 Skill contract 中的 scheduler identity",
+        "what": "更新 lark-report-flow 的 job 引用并修复一个既有内部断链",
+        "how": "Source 修改、Compatible validator、精确 project projection sync/readback",
+        "status": "completed",
+        "result": "Compatible pass，项目 projection receipt 已刷新"
+      },
+      {
+        "sequence": 3,
+        "skill": "scheduler",
+        "why": "迁移 live launchd identity",
+        "what": "卸载旧周任务并加载 weekly-governance-job 与 weekly-learning-job",
+        "how": "reconcile --apply 后执行 doctor、launchctl 与 plist readback",
+        "status": "completed",
+        "result": "两个新 label loaded=true/last_status=0，旧 label/plist 不存在"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-finalize",
+        "why": "脱敏记录任务结果",
+        "what": "保存交付、验证和剩余非阻断风险",
+        "how": "写入 canonical TaskRecord 并 doctor/readback",
+        "status": "completed",
+        "result": "TaskRecord 已创建"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "命名迁移和 live scheduler 切换均已完成，无待执行步骤。",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "命名迁移和 live scheduler 切换均已完成，无待执行步骤。"
+  },
+  "execution_result": {
+    "summary": "两个周任务现为 weekly-governance-job 与 weekly-learning-job；其余 7 个登记任务均追加 -job，未来未带后缀的 job 会被 schema/registry 拒绝。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "configs/schedule.yaml"
+      },
+      {
+        "kind": "artifact",
+        "ref": "apps/schedule/conf/task-bindings.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "apps/schedule/registry.py"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/baigong/lark-report-flow/SKILL.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "configs/schedule.yaml"
+      },
+      {
+        "path": "apps/schedule/conf/task-bindings.json"
+      },
+      {
+        "path": "apps/schedule/conf/schema.json"
+      },
+      {
+        "path": "apps/schedule/registry.py"
+      },
+      {
+        "path": "apps/schedule/runner.py"
+      },
+      {
+        "path": "apps/schedule/tests/test_task_integration.py"
+      },
+      {
+        "path": "apps/agent/learning_config.py"
+      },
+      {
+        "path": "baigong/apps/lark_runtime/workflow_daily_report.py"
+      },
+      {
+        "path": "guanlan/apps/stock/cmd/guanlan-runtime/close_workflow_command.go"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "validation-selector receipt vr_c2d56738702c526e0a6ea16b passed",
+        "status": "reported"
+      },
+      {
+        "summary": "scheduler doctor ok: 9 jobs, all ids end in -job, only two enabled jobs loaded",
+        "status": "reported"
+      },
+      {
+        "summary": "scheduler 32 tests, Lark 42 tests, learning/governance 37 tests and Guanlan Go tests passed",
+        "status": "reported"
+      },
+      {
+        "summary": "lark-report-flow Compatible validator passed and project projection sync receipt spr_179cf09fee1bd66094476b1f read back clean",
+        "status": "reported"
+      },
+      {
+        "summary": "launchctl shows only weekly-governance-job and weekly-learning-job; old weekly labels and plists are absent",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "默认多宿主 make skill check 仍报告既有的 Claude 公共 Skill 投影缺失；本轮未扩大范围恢复它们，Codex-AIP 与 baigong project projection doctor 已通过。"
+      },
+      {
+        "summary": "lark-report-flow 的既有绝对用户路径使 Portable profile 仍失败；默认 Compatible profile 已通过，该问题不影响本轮 job rename。"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "以 current config、runtime tests、reconcile receipt 和 live launchd readback 为准。"
+    ]
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [
+      {
+        "summary": "历史 TaskRecord、历史日志与 documents/designs 历史设计不改写。"
+      },
+      {
+        "summary": "未授权 Git commit/push，本轮不执行。"
+      }
+    ],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "目标已由机器验证和 live readback验收；未推断用户满意度。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-09-04T19:39:09+08:00",
+  "finalized_at": "2026-09-04T19:39:09+08:00",
+  "updated_at": "2026-09-04T19:39:09+08:00"
+}

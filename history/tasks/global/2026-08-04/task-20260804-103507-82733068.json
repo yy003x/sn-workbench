@@ -1,0 +1,223 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260804-103507-82733068",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "content-production",
+    "tags": [
+      "sop",
+      "copy-revision"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": [
+      "task-20260803-182509-dc82f179"
+    ]
+  },
+  "title": "重写0814期锦鲤星期五触达文案",
+  "goal": "调整0814期锦鲤星期五完整SOP中的朋友圈、私信和社群文案，使每天的传播噱头与上一期明显不同，同时保持最后两天改动较轻。",
+  "expectation": {
+    "summary": "周日到周四分别采用不同传播钩子，周五周六轻调；学前与小学的私信和社群提醒同步换新，并交付可直接使用的Word和PDF。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "周日到周四朋友圈分别使用一等奖扩容、头奖揭晓、10秒参与、拖延提醒、中奖名额账等不同切入点",
+        "status": "met",
+        "evidence_refs": [
+          "outputs/0814期锦鲤星期五抽奖活动SOP_学前小学版_文案调整版.docx"
+        ]
+      },
+      {
+        "summary": "周五周六保持原有节点功能，仅做轻度口语化调整",
+        "status": "met",
+        "evidence_refs": [
+          "outputs/0814期锦鲤星期五抽奖活动SOP_学前小学版_文案调整版.pdf"
+        ]
+      },
+      {
+        "summary": "私信改为单独防遗忘提醒，社群改为10秒任务和群内报时员噱头",
+        "status": "met",
+        "evidence_refs": [
+          "outputs/0814期锦鲤星期五抽奖活动SOP_学前小学版.md"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "可直接编辑的Word版SOP与便于预览流转的PDF版SOP"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "新版话术、排版和交付文件均已完成并通过内容及视觉核对。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "我看了你给的完整版的，总感觉每天的朋友圈和之前差不多，我觉得可以换个噱头，每天的都调整一下，最后两天的可以不用大调\n\n还有社群和私信的文案和之前都是一样的噱头",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "not_applicable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "documents",
+        "why": "更新并排版可直接编辑的SOP文档",
+        "what": "生成文案调整版DOCX",
+        "how": "在既有SOP结构中替换触达话术并重新排版",
+        "status": "completed",
+        "result": "18页Word版已生成并完成逐页检查"
+      },
+      {
+        "sequence": 2,
+        "skill": "pdf",
+        "why": "提供便于预览和流转的定版文件",
+        "what": "将新版DOCX渲染为PDF",
+        "how": "使用文档渲染流程生成PDF并逐页检查",
+        "status": "completed",
+        "result": "18页PDF已生成，未发现空白页、遮挡或截断"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-finalize",
+        "why": "记录本次根据用户反馈进行的修订结果",
+        "what": "保存任务记录与验证证据",
+        "how": "建立替代上一版交付的跟进记录",
+        "status": "completed",
+        "result": "新版交付结果已归档"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "已完成朋友圈、私信和社群文案换钩子，并重新生成与验证Word/PDF。",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "用户要求的文案差异化调整已全部完成，未改变活动规则、奖品和触达安排。"
+  },
+  "execution_result": {
+    "summary": "交付0814期锦鲤星期五抽奖活动SOP文案调整版，包含全新朋友圈、私信和社群话术。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "/Users/renee/Documents/Codex/2026-07-20/new-chat-2/outputs/0814期锦鲤星期五抽奖活动SOP_学前小学版_文案调整版.docx"
+      },
+      {
+        "kind": "artifact",
+        "ref": "/Users/renee/Documents/Codex/2026-07-20/new-chat-2/outputs/0814期锦鲤星期五抽奖活动SOP_学前小学版_文案调整版.pdf"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "/Users/renee/Documents/Codex/2026-07-20/new-chat-2/outputs/0814期锦鲤星期五抽奖活动SOP_学前小学版.md"
+      },
+      {
+        "path": "/Users/renee/Documents/Codex/2026-07-20/new-chat-2/outputs/0814期锦鲤星期五抽奖活动SOP_学前小学版_文案调整版.docx"
+      },
+      {
+        "path": "/Users/renee/Documents/Codex/2026-07-20/new-chat-2/outputs/0814期锦鲤星期五抽奖活动SOP_学前小学版_文案调整版.pdf"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "DOCX与PDF均包含全部新版核心话术，且未检出上一版开场话术及旧奖品名称。",
+        "status": "reported"
+      },
+      {
+        "summary": "PDF共18页，逐页检查未发现空白页、内容截断、表格重叠或缺字。",
+        "status": "reported"
+      },
+      {
+        "summary": "最终PDF与视觉质检PDF的SHA-256一致：6e357211adc93624c8c99461e1c9144f6ff3581c78fdfb96edd5e58908e1d1e3。",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "黄色标注的活动配图、小程序入口、领奖二维码、成本等信息仍需运营在发布前补充并测试。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "用户确认新版语气后，补齐黄色待填项并完成发布前全链路测试。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_applicable",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "本次为已明确反馈后的完整修订，交付物和验证证据齐全。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/Documents/Codex/2026-07-20/new-chat-2",
+    "cwd_kind": "home_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-04T10:35:07+08:00",
+  "finalized_at": "2026-08-04T10:35:07+08:00",
+  "updated_at": "2026-08-04T10:35:07+08:00"
+}

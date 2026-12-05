@@ -1,0 +1,231 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260902-183917-1e775d9f",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "wb-chat",
+      "portable-skill",
+      "routing"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "将 wb-chat 落地为自包含通用路由 skill",
+  "goal": "按照 outputs/global/wb-plan/wb-chat-portable-router.md 完成 portable wb-chat、Workbench adapter、三 Stage control plane 与隔离验证。",
+  "expectation": {
+    "summary": "按照 outputs/global/wb-plan/wb-chat-portable-router.md 完成 portable wb-chat、Workbench adapter、三 Stage control plane 与隔离验证。",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "portable wb-chat 已落地：route、evaluate、refresh 只依赖 skill-local 资源；Workbench 通过 runpy 适配并保留 exact phrase、project scope 与 execution grant；control plane 与生成视图已同步。隔离测试、适配/API 回归、Stage 校验、catalog check、skill lint 和 index check 均通过。完整 selector 仍暴露一组既有测试与 live wb-create-skill internal 注册不一致，不属于本任务引入。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "按照 outputs/global/wb-plan/wb-chat-portable-router.md 这个来落地。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "skill-creator",
+        "why": "重写 Workbench Skill 生命周期内的合同、脚本与测试",
+        "what": "建立自包含 route、evaluate、refresh、catalog、prompt、schema 和隔离测试",
+        "how": "按 ready Plan 固定边界，使用标准库与 skill-local 路径实现并运行 quick validation",
+        "status": "completed",
+        "result": "wb-chat 可复制独立运行，旧 Stage、内部 owner 表和 rules 符号链接已移除"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-work",
+        "why": "实现 Workbench 宿主适配与 control plane 迁移",
+        "what": "收缩 chat_router、改造 evaluator、生成兼容视图并迁移回归测试",
+        "how": "用 runpy 调 skill runtime，把 grant、interaction mode、project 和 exact phrase 留在宿主层",
+        "status": "completed",
+        "result": "API envelope、授权门禁、Stage 生成与定向路由回归通过"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "portable wb-chat 已落地：route、evaluate、refresh 只依赖 skill-local 资源；Workbench 通过 runpy 适配并保留 exact phrase、project scope 与 execution grant；control plane 与生成视图已同步。隔离测试、适配/API 回归、Stage 校验、catalog check、skill lint 和 index check 均通过。完整 selector 仍暴露一组既有测试与 live wb-create-skill internal 注册不一致，不属于本任务引入。",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "portable wb-chat 已落地：route、evaluate、refresh 只依赖 skill-local 资源；Workbench 通过 runpy 适配并保留 exact phrase、project scope 与 execution grant；control plane 与生成视图已同步。隔离测试、适配/API 回归、Stage 校验、catalog check、skill lint 和 index check 均通过。完整 selector 仍暴露一组既有测试与 live wb-create-skill internal 注册不一致，不属于本任务引入。"
+  },
+  "execution_result": {
+    "summary": "portable wb-chat 已落地：route、evaluate、refresh 只依赖 skill-local 资源；Workbench 通过 runpy 适配并保留 exact phrase、project scope 与 execution grant；control plane 与生成视图已同步。隔离测试、适配/API 回归、Stage 校验、catalog check、skill lint 和 index check 均通过。完整 selector 仍暴露一组既有测试与 live wb-create-skill internal 注册不一致，不属于本任务引入。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-chat/"
+      },
+      {
+        "kind": "artifact",
+        "ref": "apps/agent/chat_router.py"
+      },
+      {
+        "kind": "artifact",
+        "ref": "configs/skills.yaml"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "skills/wb-chat/"
+      },
+      {
+        "path": "apps/agent/chat_router.py"
+      },
+      {
+        "path": "apps/agent/skill_routing_evaluate.py"
+      },
+      {
+        "path": "apps/agent/skill_routing_regression.py"
+      },
+      {
+        "path": "apps/agent/validation_selector.py"
+      },
+      {
+        "path": "configs/skills.yaml"
+      },
+      {
+        "path": "configs/skills-execution.yaml"
+      },
+      {
+        "path": "apps/agent/conf/skill-routing.yaml"
+      },
+      {
+        "path": "apps/agent/conf/skill-runtime.yaml"
+      },
+      {
+        "path": "skills/wb-subagent/config/stages.json"
+      },
+      {
+        "path": "skills/index.json"
+      },
+      {
+        "path": "documents/refactors/skill-taxonomy-current-state.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "isolated copied skill with PYTHONPATH empty: 12 tests passed and all three CLIs started",
+        "status": "reported"
+      },
+      {
+        "summary": "Workbench adapter, API, control-plane, execution, validation-selector, scaffold and subagent targeted suites: 104 tests passed",
+        "status": "reported"
+      },
+      {
+        "summary": "exact phrase and explicit routing targeted regression: 4 tests passed",
+        "status": "reported"
+      },
+      {
+        "summary": "skill_control_plane check-generated, skill_execution validate, skill_index --check, catalog --check and skill_doctor lint passed",
+        "status": "reported"
+      },
+      {
+        "summary": "skill-creator quick_validate passed",
+        "status": "reported"
+      },
+      {
+        "summary": "validation selector task-specific checks passed; aggregate selector failed only on stale wb-create-skill expectations outside this task",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "Full validation selector remains red because existing test_skill_router expects wb-create-skill to be public while live configs/skills.yaml registers it internal."
+      },
+      {
+        "summary": "The shared worktree contains unrelated concurrent wb-git/commit changes; this task did not revert, stage, commit or push them."
+      },
+      {
+        "summary": "No real provider model run or full historical 95 percent semantic prediction run was required by the Plan."
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "owner result receipt records verified success",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-09-02T18:39:17+08:00",
+  "finalized_at": "2026-09-02T18:39:17+08:00",
+  "updated_at": "2026-09-02T18:39:17+08:00"
+}

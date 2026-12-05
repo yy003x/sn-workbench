@@ -1,0 +1,298 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260801-140618-1eb4c188",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "design",
+    "tags": [
+      "wb-design-workflow",
+      "review-exhausted",
+      "high-value-prompt-followup"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [
+      "task-20260731-171938-825e4053"
+    ],
+    "supersedes_task_ids": []
+  },
+  "title": "wb-design R3 三轮累积评审终止记录",
+  "goal": "在最多三轮内，以 cc-glm 产出、cx-adv 审查的累积式 Session workflow，形成通过全部硬门禁的 wb-design 设计；通过后才允许自动交给 wb-work。",
+  "expectation": {
+    "summary": "最多3个累积式 author→critic Loop；后轮消费前轮原始产物；全部硬门禁通过后才发布和 handoff，否则 review_exhausted。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "三轮上限、累积上下文和单调比较均按约束执行",
+        "status": "met",
+        "evidence_refs": [
+          "R3-c0:62",
+          "R3-c1:82",
+          "R3-c2:89"
+        ]
+      },
+      {
+        "summary": "8项 hard gate 全部通过并形成可执行设计",
+        "status": "not_met",
+        "evidence_refs": [
+          "cumulative_round_protocol=fail",
+          "F-002=open"
+        ]
+      },
+      {
+        "summary": "未通过设计不得自动交给 wb-work",
+        "status": "met",
+        "evidence_refs": [
+          "review_exhausted=no_handoff"
+        ]
+      }
+    ],
+    "expected_artifacts": [],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "partial",
+      "summary": "累积评审和停止边界已满足；设计未通过全部硬门禁，未发布 pending design，未进入 wb-work。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "追问最多3批且每批最多3问；side question不计次并保留pending。仓库取证首次加最多2轮补证；不达标停止。旧功能硬切无兼容。确认开启设计，并允许通过门禁后自动交给wb-work。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "not_applicable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-repo",
+        "why": "以当前仓库事实约束设计",
+        "what": "核验入口、Stage 配置、Session client、RunJournal、selector 和现有 pending",
+        "how": "只读源码、配置与 CLI",
+        "status": "completed",
+        "result": "形成 ContextPack 与 EvidencePack"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-session",
+        "why": "验证 cc-glm 与 cx-adv 的真实 Session 链路",
+        "what": "运行 profile 检查并提交独立 Session",
+        "how": "每个 Stage/attempt 使用 fresh Session，后轮只通过完整 bundle 继承",
+        "status": "completed",
+        "result": "有效 author/critic Run 完成，未依赖 Provider Session history"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-design",
+        "why": "完成最多三轮累积式设计审查",
+        "what": "维护 Finding ledger 和 monotonic certificate",
+        "how": "Loop 2/3 消费全部前序原始产物并 pairwise 比较 incumbent/challenger",
+        "status": "partial",
+        "result": "62→82→89，7/8 hard gate 通过，F-002 仍为 blocker，进入 review_exhausted"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-finalize",
+        "why": "持久化脱敏终止结论",
+        "what": "创建 TaskRecord V2 并关联高价值输入",
+        "how": "只记录语义摘要、验证和下一步，不复制 Provider transcript",
+        "status": "completed",
+        "result": "记录 review_exhausted 与待确认的新 series"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "partial",
+        "summary": "Loop 1 得 62 分，识别 F-001 至 F-008。",
+        "step_sequences": [
+          3
+        ],
+        "blockers": [
+          "F-001",
+          "F-002",
+          "F-003",
+          "F-004",
+          "F-005",
+          "F-006",
+          "F-007",
+          "F-008"
+        ]
+      },
+      {
+        "sequence": 2,
+        "status": "partial",
+        "summary": "Loop 2 完整消费 Loop 1 原始产物，得 82 分并严格单调改进。",
+        "step_sequences": [
+          3
+        ],
+        "blockers": [
+          "F-002",
+          "F-006"
+        ]
+      },
+      {
+        "sequence": 3,
+        "status": "blocked",
+        "summary": "Loop 3 完整消费前两轮原始产物，得 89 分并严格单调改进；达到三轮上限。",
+        "step_sequences": [
+          3
+        ],
+        "blockers": [
+          "F-002"
+        ]
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "blocked",
+    "summary": "最终为 revise/89；7项 hard gate 通过，cumulative_round_protocol 未通过。"
+  },
+  "execution_result": {
+    "summary": "R3 按最多3轮停止；没有写 pending design、implementation plan 或触发 wb-work，R3-v2 不作为可执行设计交付。",
+    "artifacts": [],
+    "changed_files": [],
+    "validations": [
+      {
+        "summary": "Loop 1 critic：62 分，revise。",
+        "status": "reported"
+      },
+      {
+        "summary": "Loop 2 critic：82 分；author 消费10项、critic 消费13项 artifact；strict monotonic=true。",
+        "status": "reported"
+      },
+      {
+        "summary": "Loop 3 critic：89 分；author 消费17项、critic 消费20项 artifact；strict monotonic=true。",
+        "status": "reported"
+      },
+      {
+        "summary": "最终 7/8 hard gate 通过；F-002 open，其余 F-001 至 F-008 均 verified_resolved。",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "F-002：ArtifactRef 的 relative_path/path 与 sha256 前缀规范不一致，缺少 normalization。"
+      },
+      {
+        "summary": "F-002：canonical JSON 的终止 LF 未定义，声明 digest 与无 LF 计算值不一致。"
+      },
+      {
+        "summary": "F-002：Candidate instance fields 与 WorkflowState common loop-control fields 未完整列出。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "若用户允许，开启新的 wb-design series，仅修复 F-002 后重新评审；仍不得把当前候选视为已通过。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "证据来自当前仓库与本轮 sn-cli Session；不复制 Provider transcript，临时 artifact 在收尾后清理。"
+    ]
+  },
+  "git_evidence": {
+    "status": "not_applicable",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "三轮上限后停止，不发布未通过候选",
+        "rationale": "F-002 仍为 blocker，用户禁止超过3轮且不允许带假设推进",
+        "alternatives": [
+          "把 R3-v2 当作可执行设计",
+          "发起第4轮"
+        ],
+        "evidence_refs": [
+          "critic-r3:revise",
+          "cumulative_round_protocol=fail"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "clarification 最多3批，每批最多3问；side question 不计数且保留 pending。"
+      },
+      {
+        "summary": "repository evidence 为首次加最多2轮补证。"
+      },
+      {
+        "summary": "语义 Loop 最多3轮，同 bundle 格式修复不新增 Loop。"
+      },
+      {
+        "summary": "旧功能硬切，不保留兼容入口。"
+      },
+      {
+        "summary": "自动 handoff 需用户授权和设计 pass；review_exhausted 禁止 handoff。"
+      }
+    ],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "received",
+    "reason": "继续开发需要新设计 series 解决唯一 blocker；当前三轮授权已耗尽。",
+    "question": null,
+    "completion": "partial",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "用户允许将同一 R3 设计系列的总 Loop 上限从3轮增加到6轮；本次选择增加轮次，不降低评分阈值或 hard gate；通过后沿用已确认的 wb-work 自动交接授权。",
+    "responses": [
+      {
+        "completion": "partial",
+        "satisfaction": "unknown",
+        "routing_quality": "unknown",
+        "expected_skill": null,
+        "comment": "用户允许将同一 R3 设计系列的总 Loop 上限从3轮增加到6轮；本次选择增加轮次，不降低评分阈值或 hard gate；通过后沿用已确认的 wb-work 自动交接授权。",
+        "recorded_at": "2026-08-01T15:21:18+08:00"
+      }
+    ],
+    "received_at": "2026-08-01T15:21:18+08:00"
+  },
+  "learning_signal": {
+    "needs_review": true,
+    "reasons": [
+      "agent_assessment:blocked",
+      "user_completion:partial",
+      "expectation_assessment:partial",
+      "acceptance_criterion:not_met"
+    ],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-01T14:06:18+08:00",
+  "finalized_at": "2026-08-01T14:06:18+08:00",
+  "updated_at": "2026-08-01T15:21:18+08:00"
+}

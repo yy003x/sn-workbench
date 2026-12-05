@@ -1,0 +1,275 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260812-153634-2cde8241",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "governance",
+    "tags": [
+      "wb-learning",
+      "monthly-usage-review"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "复盘最近 30 天使用情况并沉淀学习候选",
+  "goal": "基于当前 Workbench 事实源复盘最近 30 天使用情况，按确定性 gate 生成可追溯 learning candidate，并完成验证与风险回读",
+  "expectation": {
+    "summary": "完成最近一个月的使用复盘，并将达到门槛的学习结论按仓库契约沉淀",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "完成 repo-wide 30 天 governance review",
+        "status": "met",
+        "evidence_refs": [
+          "outputs/wb-governance-review/2026-W33/result.json"
+        ]
+      },
+      {
+        "summary": "合格信号已写成 pending candidate 并链接 canonical TaskRecord",
+        "status": "met",
+        "evidence_refs": [
+          "baigong/documents/learning/candidate.repo.skill.validated-skills-wb-finalize-references-closeout-contract-md-cda9f36ab9.md"
+        ]
+      },
+      {
+        "summary": "owner readback 与最小必要验证通过",
+        "status": "met",
+        "evidence_refs": [
+          "validation:validation-selector",
+          "validation:wb-learning-doctor",
+          "validation:skill-contracts"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "30 天 governance report、pending learning candidate 与 TaskRecord evidence links"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "30 天窗口已完成，唯一 eligible 信号已生成 candidate 并链接 4 条 TaskRecord；全部 learning/finalize/skill 契约验证通过"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "最近一个月的使用情况学习沉淀下",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-learning",
+        "why": "该请求明确要求复盘使用情况并学习沉淀",
+        "what": "读取 effective config，执行 repo-wide 30 天治理复盘，按 deterministic gate 写入候选并回读证据链接",
+        "how": "governance-review interactive days=30 write-candidates；candidate/status/readback；TaskRecord link-learning",
+        "status": "completed",
+        "result": "104 条窗口 TaskRecord 完成复盘，1 个 eligible 信号生成 repo-scope skill candidate，4 条证据记录完成链接"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-finalize",
+        "why": "本次产生长期可追溯 learning 变更，需要任务级语义快照",
+        "what": "记录用户预期、实际产物、验证和 scheduler 剩余风险",
+        "how": "wb-finalize record + doctor/readback",
+        "status": "completed",
+        "result": "脱敏 TaskRecord 已写入并默认闭环"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "学习沉淀目标完成；governance 总状态 partial 仅来自独立 scheduler doctor 告警，不影响 candidate 写入与验证",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "已按 wb-learning 契约完成近 30 天 repo 使用复盘，唯一合格信号已持久化为 pending candidate，证据链和 owner 验证完整"
+  },
+  "execution_result": {
+    "summary": "复盘 2026-07-13 至 2026-08-12 的 104 条 TaskRecord 与全部登记学习源，生成 lc-20260812-12b7570bd14e 并链接 4 条证据；保留 scheduler last launchd status=1 风险，不越权自动晋升长期资产",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "outputs/wb-governance-review/2026-W33/report.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "outputs/wb-governance-review/2026-W33/result.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "baigong/documents/learning/candidate.repo.skill.validated-skills-wb-finalize-references-closeout-contract-md-cda9f36ab9.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "baigong/documents/learning/candidate.repo.skill.validated-skills-wb-finalize-references-closeout-contract-md-cda9f36ab9.md"
+      },
+      {
+        "path": "history/tasks/global/2026-07-22/task-20260722-160114-85eea005.json"
+      },
+      {
+        "path": "history/tasks/global/2026-07-22/task-20260722-180901-09d011fb.json"
+      },
+      {
+        "path": "history/tasks/global/2026-07-27/task-20260727-000212-9d02ba00.json"
+      },
+      {
+        "path": "history/tasks/global/2026-07-30/task-20260730-162530-321f386d.json"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "validation_selector: ok；31 wb-finalize tests + doctor + wb-learning check",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-learning doctor: ok",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-learning review interactive 30 days: ok；102/102 evidence used",
+        "status": "reported"
+      },
+      {
+        "summary": "skill_execution validate: ok；skill_doctor lint: 0 error 0 warn；skill_index check: up to date",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "scheduler doctor 报告 lark-weekly-report 与 wb-governance-review 的 last launchd status 为 1，本轮未获修复授权"
+      },
+      {
+        "summary": "新候选与既有 wb-learning hardening 候选均为 pending，未获得精确 scope 的 approve，未晋升长期资产"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "用户可单独 review/approve lc-20260812-12b7570bd14e；若确认后由 wb-create-skill owner 规划和实施"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "仅记录 canonical TaskRecord、候选、当前配置与验证结果，不保存 Provider transcript 或命令日志正文"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "eb9a44357e20fc4d225598b8c20d4c5acf289afa",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "baigong/documents/learning/candidate.repo.skill.validated-skills-wb-finalize-references-closeout-contract-md-cda9f36ab9.md",
+          "history/tasks/global/2026-07-22/task-20260722-160114-85eea005.json",
+          "history/tasks/global/2026-07-22/task-20260722-180901-09d011fb.json",
+          "history/tasks/global/2026-07-27/task-20260727-000212-9d02ba00.json",
+          "history/tasks/global/2026-07-30/task-20260730-162530-321f386d.json"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "只沉淀 pending candidate，不直接晋升长期资产",
+        "rationale": "wb-learning 要求 candidate approval 使用精确 scope，且 skill target 必须由 wb-create-skill owner 实施并回读",
+        "alternatives": [
+          "直接修改 wb-finalize skill（未获 candidate approve，未采用）"
+        ],
+        "evidence_refs": [
+          "skills/wb-learning/SKILL.md",
+          "skills/wb-learning/references/result-contract.md"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "非 TaskRecord 学习源仅用于 metadata/usage observation，不能绕过 deterministic gate 创建 candidate"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "skills/wb-learning/SKILL.md",
+        "summary": "学习候选生成、确认、owner 晋升与 resolution 契约"
+      },
+      {
+        "ref": "skills/wb-finalize/references/closeout-contract.md",
+        "summary": "TaskRecord 收尾、证据与 learning link owner 契约"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据 candidate readback 和验证证据判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [
+      "lc-20260812-12b7570bd14e"
+    ],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-12T15:36:34+08:00",
+  "finalized_at": "2026-08-12T15:36:34+08:00",
+  "updated_at": "2026-08-12T15:36:34+08:00"
+}

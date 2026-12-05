@@ -1,0 +1,359 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260821-115936-0a94e415",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "learning",
+      "governance",
+      "skill"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "优化 wb-* skill 的学习闭环与晋升恢复",
+  "goal": "基于本机 Codex 历史审计结果，以最小改动修复 wb-learning 的证据语义、组件摩擦识别、multi-project 恢复、候选清理和全项目治理诊断，并完成候选 resolution",
+  "expectation": {
+    "summary": "完成可长期复用但不过度设计的 wb-learning 核心修复、最小 skill contract 补充、真实回读和候选闭环",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "修复五个既有 hardening 缺口并补充 wb-* 子步骤摩擦信号",
+        "status": "met",
+        "evidence_refs": [
+          "apps/agent/learning_evidence.py",
+          "apps/agent/learning_promotion.py",
+          "apps/agent/governance_review.py"
+        ]
+      },
+      {
+        "summary": "只精简补充 wb-learning contract，不重写其它 wb-* skill",
+        "status": "met",
+        "evidence_refs": [
+          "skills/wb-learning/SKILL.md",
+          "skills/wb-learning/references/usage-review-loop.md",
+          "skills/wb-learning/references/result-contract.md"
+        ]
+      },
+      {
+        "summary": "定向回归、skill 门禁、真实 review/governance readback 与 learning resolution 全部完成",
+        "status": "met",
+        "evidence_refs": [
+          "apps/agent/tests/test_learning_evidence.py",
+          "apps/agent/tests/test_learning_promotion.py",
+          "apps/agent/tests/test_governance_review.py"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "apps/agent/learning_evidence.py"
+      },
+      {
+        "summary": "apps/agent/learning_promotion.py"
+      },
+      {
+        "summary": "apps/agent/governance_review.py"
+      },
+      {
+        "summary": "skills/wb-learning/SKILL.md"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "目标范围内的代码、测试、skill contract、候选晋升/拒绝和真实回读均已完成，无阻塞项"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "根据本机多个 Codex home 的运行历史，分析 wb-* skill 使用情况、判断能否通过 wb-learning 学习并提出改进建议",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "按长期最优方案落地，可优化 wb-* skill；保持精简、补关键要点，不堆积或推倒重来",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-learning",
+        "why": "用户明确要求复盘并落地长期学习优化",
+        "what": "审计候选与 TaskRecord、批准并晋升 hardening candidate、拒绝无增量候选",
+        "how": "执行 deterministic review、approve/promotion/resolution 与 readback",
+        "status": "completed",
+        "result": "hardening candidate 已 promoted；冗余 wb-finalize candidate 已 rejected；仅保留无关 insight candidate"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-repo",
+        "why": "需要先确认当前实现、测试和真实缺陷边界",
+        "what": "审查 learning evidence、promotion、governance 与历史 TaskRecord",
+        "how": "读取 canonical source、测试与实时命令结果",
+        "status": "completed",
+        "result": "确认五个既有缺口及成功任务子步骤摩擦丢失问题"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-work",
+        "why": "用户授权执行最小本地实现修复",
+        "what": "修改三个核心模块并补充回归测试",
+        "how": "最小 patch、定向测试、selector、Ruff lint 和真实 dry-run",
+        "status": "completed",
+        "result": "证据语义、可恢复晋升、拒绝清理、全项目诊断和 per-project 状态均已修复"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-create-skill",
+        "why": "实现语义需要同步 canonical skill contract",
+        "what": "精简补充 wb-learning 入口与两份直接引用",
+        "how": "只改 skills/wb-learning canonical source 并执行 lint/index/execution 门禁",
+        "status": "completed",
+        "result": "contract 与实现一致，未改 metadata 或 .codex 投影"
+      },
+      {
+        "sequence": 5,
+        "skill": "wb-finalize",
+        "why": "实质学习与代码任务需要可追溯收口",
+        "what": "写入本 TaskRecord 并回读 doctor",
+        "how": "记录脱敏预期、变更、验证、决策和剩余边界",
+        "status": "completed",
+        "result": "TaskRecord 已写入并关闭"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "最小实现、真实 review/governance readback、两个候选 resolution 与全部门禁一次闭环完成",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "目标范围内的代码、测试、skill contract、候选晋升/拒绝和真实回读均已完成，无阻塞项"
+  },
+  "execution_result": {
+    "summary": "wb-learning 现在能从成功任务中的 wb-* failed/partial 子步骤保留组件摩擦；稳定偏好不再从原始输入扩大推断；multi-project 晋升可恢复；治理覆盖全部登记项目；两个相关旧候选已完成 promoted/rejected resolution",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "apps/agent/learning_evidence.py"
+      },
+      {
+        "kind": "artifact",
+        "ref": "apps/agent/learning_promotion.py"
+      },
+      {
+        "kind": "artifact",
+        "ref": "apps/agent/governance_review.py"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-learning/SKILL.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "apps/agent/learning_evidence.py"
+      },
+      {
+        "path": "apps/agent/learning_promotion.py"
+      },
+      {
+        "path": "apps/agent/governance_review.py"
+      },
+      {
+        "path": "apps/agent/tests/test_learning_evidence.py"
+      },
+      {
+        "path": "apps/agent/tests/test_learning_promotion.py"
+      },
+      {
+        "path": "apps/agent/tests/test_governance_review.py"
+      },
+      {
+        "path": "skills/wb-learning/SKILL.md"
+      },
+      {
+        "path": "skills/wb-learning/references/usage-review-loop.md"
+      },
+      {
+        "path": "skills/wb-learning/references/result-contract.md"
+      },
+      {
+        "path": "baigong/documents/learning/candidate.repo.code.wb-learning-hardening-1f6a34652b.md"
+      },
+      {
+        "path": "baigong/documents/learning/candidate.repo.skill.validated-skills-wb-finalize-references-closeout-contract-md-cda9f36ab9.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "112 learning/finalize/governance tests: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "validation selector and git diff checks: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "skill_doctor lint, skill_execution validate, skill_index check: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "30-day review: 99 TaskRecords; wb-model failed has 3 independent eligible evidence; singletons remain insufficient",
+        "status": "reported"
+      },
+      {
+        "summary": "governance dry-run: config/root-layout/schedule and baigong/guanlan/shuheng repo-health all passed",
+        "status": "reported"
+      },
+      {
+        "summary": "learning resolutions: hardening promoted; redundant wb-finalize candidate rejected with four TaskRecord readbacks",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "Raw .codex/.codex-aip/.codex-ait session histories remain audit inputs, not canonical candidate evidence; durable automatic learning still depends on wb-finalize TaskRecords."
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "对 wb-model 的三次历史无输出失败做当前实现复核后，再决定是否生成或晋升 skill candidate；不要仅凭旧失败次数直接改 contract。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "保留任务整体 outcome，同时从 wb-* failed/partial 子步骤提取组件摩擦",
+        "rationale": "成功任务仍可能包含可复用的组件失败信号；分开记录可避免把整体成功误标为失败",
+        "alternatives": [
+          "只使用 learning_signal reasons",
+          "把整个任务改为 partial"
+        ],
+        "evidence_refs": [
+          "apps/agent/learning_evidence.py",
+          "skills/wb-learning/references/usage-review-loop.md"
+        ]
+      },
+      {
+        "summary": "拒绝仅重复现有 closeout contract、没有增量的 wb-finalize 候选",
+        "rationale": "重复成功使用证明现有 contract 有效，不证明需要继续堆叠内容",
+        "alternatives": [
+          "向 wb-finalize 追加重复规范"
+        ],
+        "evidence_refs": [
+          "skills/wb-finalize/references/closeout-contract.md",
+          "skills/wb-learning/references/result-contract.md"
+        ]
+      },
+      {
+        "summary": "不直接从原始 Codex session 生成长期候选",
+        "rationale": "canonical gate 只接受脱敏 TaskRecord/resolution，避免把会话噪声或隐私变成长期资产",
+        "alternatives": [
+          "直接扫描 session transcript 自动改 skill"
+        ],
+        "evidence_refs": [
+          "skills/wb-learning/SKILL.md",
+          "skills/wb-finalize/references/closeout-contract.md"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "未启用 auto_apply，未执行 Git commit/push，未修改无关 lark insight candidate，未从 Provider transcript 或完整会话生成长期资产"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "skills/wb-learning/SKILL.md",
+        "summary": "Workbench 学习证据、candidate、owner promotion 与 resolution 主契约"
+      },
+      {
+        "ref": "skills/wb-create-skill/SKILL.md",
+        "summary": "canonical skill source 与验证门禁"
+      },
+      {
+        "ref": "skills/wb-finalize/references/closeout-contract.md",
+        "summary": "TaskRecord 收尾与 learning namespace 契约"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "用户授权范围内的实现、验证和 readback 已完整闭环，无需额外人工决策",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-21T11:59:36+08:00",
+  "finalized_at": "2026-08-21T11:59:36+08:00",
+  "updated_at": "2026-08-21T11:59:36+08:00"
+}

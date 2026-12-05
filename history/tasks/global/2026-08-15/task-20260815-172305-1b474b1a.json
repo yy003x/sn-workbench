@@ -1,0 +1,268 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260815-172305-1b474b1a",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "refactor",
+      "governance",
+      "design-driven"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "baigong lark 域垂直迁移至 baigong/apps（Phase 0-2 + 设计闭环）",
+  "goal": "把 lark 单项目域从平台 apps/ 迁入 baigong/apps/，建立单项目域落位规则与 project-app 门禁，命令 id 稳定、行为等价",
+  "expectation": {
+    "summary": "lark 域整体迁入 baigong/apps 并保持全部门禁绿色；命令 id 稳定；owner_app 归 baigong；设计经 wb-design 三轮 review 后确认实施并 align 晋升 contract",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "Phase 0-2 三 commit 闭合；锚定残留扫描 0 命中；命令 id 冒烟与 scheduler 回读正常；设计晋升 design_state=done",
+        "status": "met",
+        "evidence_refs": [
+          "commit:e4b2e57",
+          "commit:caee41c",
+          "commit:8681ca9",
+          "commit:7eb4c8a",
+          "scan:anchored-0-hits",
+          "doctor:wb-design-ok"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "documents/designs/contracts/baigong-lark-apps.md（design_state=done）"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "授权域（本地重构+登记同步+分阶段 commit+设计收口，不 push）内全部动作已执行并回读；Phase 3 分层未在本轮范围"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "对 baigong 项目大改造：repo/apps 下所有 lark 相关全部移动到 baigong/apps；保留 lark-cli 底层、lark-assistant /agent；skills/baigong 保留 lark-workflow 与 lark-knowledge（索引 stage 调 wb-knowledge 可降级）；schedule 给建议",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "口径选 a，lark-cli 先搬家后分两期，走 wb-design 出设计吧",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 3,
+      "kind": "text",
+      "text": "确认落地",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "not_applicable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-design",
+        "why": "结构性重构需先设计后实施",
+        "what": "clarify→design→review×3→confirm(implementation+auto-handoff)→plan→align→apply-align 全流程",
+        "how": "controller run-20260815-163831-4d39 + sn-cli cc 隔离 review 三轮（7→2→0 blocking）",
+        "status": "completed",
+        "result": "documents/designs/contracts/baigong-lark-apps.md 晋升 done；5 条 important findings 记录并并入实施"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-work",
+        "why": "已确认设计的实施授权（用户确认落地）",
+        "what": "Phase 0 规则扩展→Phase 1 布局原子切换（155 文件）→Phase 2 收口回读",
+        "how": "git mv 保历史+全量改写+登记联动（含 owner_app+action.target 双约束）",
+        "status": "completed",
+        "result": "3 个实施 commit；测试/冒烟/回读全绿；残留扫描 0 命中"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "设计-实施-对齐闭环完成，无阻断",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "目标、验收与授权域全部满足：lark 域迁移完成、门禁生效、契约晋升 done、4 个本地 commit 闭合未 push"
+  },
+  "execution_result": {
+    "summary": "baigong lark 域（101+1 py、conf、tests）整体迁入 baigong/apps/；单项目域落位规则与 project-app zone 门禁生效；命令 id 稳定；设计晋升 design_state=done",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/baigong-lark-apps.md"
+      }
+    ],
+    "changed_files": [],
+    "validations": [
+      {
+        "summary": "锚定残留扫描 rg -P (?<!baigong[./])apps[./]lark 机器/agent 消费面 0 命中",
+        "status": "reported"
+      },
+      {
+        "summary": "lark 域测试 222+15 全过；agent 域 181 全过；entry_surface 21 全过",
+        "status": "reported"
+      },
+      {
+        "summary": "命令 id 冒烟 4 项正常；scheduler validate_jobs 零错误、3 个 lark 任务 owner=baigong",
+        "status": "reported"
+      },
+      {
+        "summary": "validate.sh --quick：本轮 1 项失败（stale wb/agent 测试路径）已修；剩余 6 项为轮外既有",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "Phase 3 分层（lark_cli/lark_runtime/lark_assistant 与跨域依赖收敛）未实施，方向已锁契约、需另行确认授权"
+      },
+      {
+        "summary": "轮外既有 6 项 validate.sh 失败与 skill_doctor 1 warn 保持记录"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "Phase 3 分层实施时先决未决事项：apps.agent 纯函数提升底座 vs 命令边界；task-bindings 项目侧声明"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "d74faf3",
+        "result_commits": [
+          "e4b2e57",
+          "caee41c",
+          "8681ca9",
+          "7eb4c8a"
+        ],
+        "related_commits": [],
+        "delivery": "committed",
+        "changed_paths": [
+          "baigong/apps/",
+          "apps/workspace/",
+          "apps/agent/",
+          "apps/schedule/conf/task-bindings.json",
+          "scripts/validate.sh",
+          "configs/",
+          "rules/learning-asset-matrix.json",
+          "skills/",
+          "documents/designs/",
+          "README.md"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "单项目域归 <project>/apps/<domain>（project_code_packages 3 段登记制+project-app zone+app-no-project-import 反向规则）；命令 id 稳定只换注册表指向",
+        "rationale": "lark 消费方核查为 baigong 单项目域；口径 a 的独立性机械化；49 处命令 id 调用面零改动",
+        "alternatives": [
+          "保留 apps/ 仅改命名（域归属不清晰）",
+          "skill 目录自含实现（违反共享实现唯一 owner 与 no-wrapper 决策）"
+        ],
+        "evidence_refs": [
+          "documents/designs/contracts/baigong-lark-apps.md"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不 push、不改写历史；skill 文档零语义改动；不动数据落点与 secret"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/baigong-lark-apps.md",
+        "summary": "lark 域垂直迁移与 project-app 落位契约（Phase B 分层方向已锁、另行确认）"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据验证证据判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {
+    "wb_learning": {
+      "schema_version": 1,
+      "resolutions": [
+        {
+          "fingerprint": "sha256:dfacf809b4be5996a1bf1cbd685d737bedf6dbbfe751b8c3193911cc2fdd3137",
+          "candidate_id": "lc-20260817-c9fe0c9c4cb4",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-08-21T14:33:21+08:00"
+        }
+      ]
+    }
+  },
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-15T17:23:05+08:00",
+  "finalized_at": "2026-08-15T17:23:05+08:00",
+  "updated_at": "2026-08-21T14:33:21+08:00"
+}

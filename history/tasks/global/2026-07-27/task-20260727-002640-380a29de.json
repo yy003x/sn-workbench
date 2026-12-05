@@ -1,0 +1,346 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260727-002640-380a29de",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "learning-promotion",
+    "tags": [
+      "learning",
+      "self-improvement"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "基于近 30 天证据晋升三项协作改进",
+  "goal": "按用户确认，将近一个月复盘得到的 pending 可操作性、学习分群和兼容意图门禁落地为长期能力",
+  "expectation": {
+    "summary": "完成已确认的三项自我提升，清理不可操作 pending，并以真实验证证明长期资产可用",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "历史回填和成功后续任务可关闭旧 pending，且不伪造用户反馈或覆盖原评估",
+        "status": "met",
+        "evidence_refs": [
+          "validation:wb-finalize-tests",
+          "validation:wb-finalize-doctor"
+        ]
+      },
+      {
+        "summary": "task-review 按 current_native、historical_backfill、other 分群并报告 evidence window",
+        "status": "met",
+        "evidence_refs": [
+          "validation:wb-learning-task-review"
+        ]
+      },
+      {
+        "summary": "wb-work 将明确拒绝旧版兼容视为负向验收条件，同时保留安全与数据损失门禁",
+        "status": "met",
+        "evidence_refs": [
+          "skills/wb-work/references/execution.md"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "wb-finalize pending 关闭机制与 TaskRecord V2 契约"
+      },
+      {
+        "summary": "wb-learning cohort 统计"
+      },
+      {
+        "summary": "wb-work 兼容意图门禁"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "三项确认改进均已落地；4 条旧 pending 已关闭，单测、doctor、skill lint 和 selector 均通过"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "是否能够根据最近一个月的使用，做一下$wb-learning 都学习，自我提升",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "确认",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "not_applicable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-learning",
+        "why": "用户显式要求基于近一个月使用做学习与自我提升",
+        "what": "复盘 TaskRecord、反馈和重复摩擦并形成三项候选",
+        "how": "运行 task-review、回读候选记录并区分已修复与待晋升问题",
+        "status": "completed",
+        "result": "三项候选经用户确认进入晋升"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-work",
+        "why": "确认后的 pending 状态机与分群统计需要修改实现并验证",
+        "what": "扩展 TaskRecord V2、resolve-pending manager 和 review cohort",
+        "how": "以小块补丁修改 Python、Schema 和单测，并用 manager 更新四条记录",
+        "status": "completed",
+        "result": "26 个相关测试通过，pending_count=0"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-create-skill",
+        "why": "长期流程改进需要更新 wb-finalize、wb-learning 和 wb-work skill 资产",
+        "what": "同步 skill 文案、引用契约和兼容意图门禁",
+        "how": "按 skill owner 边界更新源文件并运行 skill lint 与 execution validate",
+        "status": "completed",
+        "result": "skill lint 0 error/0 warn，execution config 有效"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-finalize",
+        "why": "学习晋升任务需要留存脱敏完成证据",
+        "what": "写入本轮 TaskRecord 并回读 doctor",
+        "how": "使用 canonical manager 记录预期、步骤、变更和验证",
+        "status": "completed",
+        "result": "TaskRecord 已写入，等待最终 doctor 回读"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "三项经确认的长期改进已全部实现，真实数据状态和最小验证均通过",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "三项经确认的长期改进已全部实现，真实数据状态和最小验证均通过"
+  },
+  "execution_result": {
+    "summary": "新增 resolve-pending 与 not_applicable resolution；关闭 4 条旧 pending；task-review 输出 evidence window 和三类 cohort；wb-work 增加显式兼容意图门禁。",
+    "artifacts": [],
+    "changed_files": [
+      {
+        "path": "apps/agent/conf/task-record/v2.schema.json"
+      },
+      {
+        "path": "apps/agent/tests/test_finalize.py"
+      },
+      {
+        "path": "wb/agent/finalize.py"
+      },
+      {
+        "path": "wb/agent/task_history.py"
+      },
+      {
+        "path": "history/README.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-task-history-contract-design.md"
+      },
+      {
+        "path": "skills/wb-finalize/SKILL.md"
+      },
+      {
+        "path": "skills/wb-finalize/references/closeout-contract.md"
+      },
+      {
+        "path": "skills/wb-learning/SKILL.md"
+      },
+      {
+        "path": "skills/wb-learning/references/usage-review-loop.md"
+      },
+      {
+        "path": "skills/wb-work/SKILL.md"
+      },
+      {
+        "path": "skills/wb-work/references/execution.md"
+      },
+      {
+        "path": "history/tasks/baigong/2026-07-26/task-20260726-152859-da66eeb1.json"
+      },
+      {
+        "path": "history/tasks/global/2026-07-22/task-20260722-113302-a4f21c4f.json"
+      },
+      {
+        "path": "history/tasks/shuheng/2026-07-21/task-20260721-171147-0ab8c989.json"
+      },
+      {
+        "path": "history/tasks/shuheng/2026-07-06/task-20260706-232735-db383593.json"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "apps.agent.tests.test_finalize + test_finalize_backfill：26 tests passed",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-finalize doctor：ok=true，pending_count=0",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-learning task-review：cohort 与 resolution 断言通过",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-learning check：ok=true",
+        "status": "reported"
+      },
+      {
+        "summary": "skill_doctor lint：0 error/0 warn",
+        "status": "reported"
+      },
+      {
+        "summary": "skill_execution validate：ok=true",
+        "status": "reported"
+      },
+      {
+        "summary": "validation_selector：matched wb-finalize-learning，ok=true",
+        "status": "reported"
+      }
+    ],
+    "risks": [],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "ec80d1152d530cb9a1b878151a813cccdc27a101",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "apps/agent/conf/task-record/v2.schema.json",
+          "apps/agent/tests/test_finalize.py",
+          "wb/agent/finalize.py",
+          "wb/agent/task_history.py",
+          "history/README.md",
+          "documents/designs/contracts/workbench-task-history-contract-design.md",
+          "skills/wb-finalize/SKILL.md",
+          "skills/wb-finalize/references/closeout-contract.md",
+          "skills/wb-learning/SKILL.md",
+          "skills/wb-learning/references/usage-review-loop.md",
+          "skills/wb-work/SKILL.md",
+          "skills/wb-work/references/execution.md",
+          "history/tasks/baigong/2026-07-26/task-20260726-152859-da66eeb1.json",
+          "history/tasks/global/2026-07-22/task-20260722-113302-a4f21c4f.json",
+          "history/tasks/shuheng/2026-07-21/task-20260721-171147-0ab8c989.json",
+          "history/tasks/shuheng/2026-07-06/task-20260706-232735-db383593.json"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "用户确认后直接晋升到目标资产，不保留 learning candidate 文件",
+        "rationale": "三项候选均已明确列出影响和验收方式并得到用户确认；wb-learning 契约要求晋升后删除候选",
+        "alternatives": [
+          "仅保留当前回复，不修改长期资产"
+        ],
+        "evidence_refs": [
+          "skills/wb-learning/SKILL.md"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不提交、不 push；保留并行存在的历史迁移和书衡改动"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "history/README.md",
+        "summary": "pending 只表示当前可操作反馈；非反馈关闭保留原评估"
+      },
+      {
+        "ref": "skills/wb-learning/references/usage-review-loop.md",
+        "summary": "当前原生与历史回填分群解释"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "三项用户确认的改进均已通过完成证据验证，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {
+    "wb_learning": {
+      "schema_version": 1,
+      "resolutions": [
+        {
+          "fingerprint": "sha256:698d4539f17d8c7786a7c6f7dc19ba7ebc7bda53014435eb5321a7c0acba8644",
+          "candidate_id": "lc-20260727-3627c280b2b3",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-07-27T15:45:14+08:00"
+        }
+      ]
+    }
+  },
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-27T00:26:40+08:00",
+  "finalized_at": "2026-07-27T00:26:40+08:00",
+  "updated_at": "2026-07-27T15:45:14+08:00"
+}

@@ -1,0 +1,370 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260803-211316-27e272cb",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "wb-design",
+      "high-value-prompt",
+      "agent-learning-input"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "wb-design 五阶段 sn-cli Session 工作流落地",
+  "goal": "按确认方案实现 wb-design 的有界澄清、累计上下文、五个固定 Session Stage、一次建议审查、明确授权 handoff 和专用 cleanup，并永久取消数字评分与自动评审回环对实施的阻塞。",
+  "expectation": {
+    "summary": "无条件按已确认设计落地；不再执行评分驱动的模型循环；保留有界追问、累计证据、显式设计/实施/自动交接与风险授权；将高价值输入以特殊标记写入 history。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "五个 wb-design Stage 使用固定 fresh Session 与指定 profile，且无 effort/fallback/recovery",
+        "status": "met",
+        "evidence_refs": [
+          "validation:stage-resolve",
+          "contract:documents/designs/contracts/wb-design-sn-cli.md"
+        ]
+      },
+      {
+        "summary": "主问题、补证和前序 artifact 累计具有确定上限与幂等行为",
+        "status": "met",
+        "evidence_refs": [
+          "validation:129-focused-tests",
+          "contract:documents/designs/contracts/wb-design-sn-cli.md"
+        ]
+      },
+      {
+        "summary": "critic 仅一次建议，不改变用户确认、implementation、auto_handoff 或 risk_grant",
+        "status": "met",
+        "evidence_refs": [
+          "validation:design-controller-tests",
+          "contract:documents/designs/contracts/wb-design-sn-cli.md"
+        ]
+      },
+      {
+        "summary": "高价值输入以 TaskRecord tag 与扩展标记持久化",
+        "status": "met",
+        "evidence_refs": [
+          "artifact:history-task-record"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "documents/designs/contracts/wb-design-sn-cli.md"
+      },
+      {
+        "summary": "history/tasks/global/<date>/<task-id>.json"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "当前 contract 已晋升；129 项 focused tests、完整 validation selector、design doctor、config doctor、skill lint/index、root layout 和两个 live profile check 均通过。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "我希望对wb-design 先进行细化， 因为设计比较重要。 我希望使用 sn-cli 连串连 wb-design 的 workflow里面的流转，你可以结合cluade codex两个agent各自擅长的领域，来对wb-design提出建设性的建议。 我自己不成熟的想法： wb-design 第一个模式提供的功能，先判断确认当前是否是一个要实现功能的需求，如果是的话，通过理解整个仓库的目录结构，代码规则，当前代码事实(wb-repo)收集repo上下文信息，再结合需求判断是否要发起追问，知道收集的信息和理解的功能，能够达到一个分数才结束追问。 第二个阶段，就是已经收集了足够上下文，通过上一轮写入到一个文件，这样就能实现通过任意模型，只要标注化的prompt配合文件，就可以理解，然后使用设计模式，完成功能的设计文档（主要是AI的执行文档）。 第三个阶段，使用另一个工具（模型）对第一 第二阶段产出进行审查，打分。如果无法达到，给出结论，再交给第二阶段补充（这个最多loop 2轮）之后以最高分的版本来交付。 第四阶段，通过判断用户输入，记录是否可以自动交由wb-work 去执行。这里面要记住，如果有非常敏感操作，要在第一阶段发起追问，如果确认之后，可以自动执行，不必因为敏感操作而阻塞。 该阶段判断的是用户是否确认要自动执行，而非安全敏感会阻塞自动执行。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "我不想再loop，这个分数是谁订的，你定的吗？ 为什么一直loop 我现在要求无条件按照设计执行落地。你有什么疑问，问题提出来，我来授权确认。包括修改这个该死的规则门禁。我要干掉他。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "not_applicable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-design",
+        "why": "用户明确要求按已确认设计落地并移除评分循环门禁",
+        "what": "收敛五阶段 Session workflow、授权语义、current-only contract 与 DesignStore 生命周期",
+        "how": "对照当前源码、配置、schema、live profile 与已确认约束实施并 reconcile",
+        "status": "completed",
+        "result": "当前 contract 已晋升"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-repo",
+        "why": "设计落地依赖当前仓库结构、loader、配置、测试和运行时事实",
+        "what": "核对 Stage、SnCLIClient、RunJournal、脏工作树与契约重叠",
+        "how": "只读检索并保护无关改动",
+        "status": "completed",
+        "result": "确定专用 cleanup B 和无需修改全局 RunJournal"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-create-skill",
+        "why": "本次大幅更新 wb-design、wb-model、wb-repo、wb-work 与作者契约",
+        "what": "同步 SKILL、prompts、references、index 和 lint 契约",
+        "how": "按 skill authoring/validation 契约更新并生成索引",
+        "status": "completed",
+        "result": "skill index 与 lint 通过"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-work",
+        "why": "用户明确授权本地实现与验证",
+        "what": "实现 controller、DesignStore、Stage transport、schema、配置、测试和 validation selector",
+        "how": "精确 task-owned 写入、focused tests 和 selector 验证",
+        "status": "completed",
+        "result": "实现与验证完成"
+      },
+      {
+        "sequence": 5,
+        "skill": "wb-finalize",
+        "why": "用户要求保存高价值输入并提供后续 prompt 思路和 Agent 学习证据",
+        "what": "写入脱敏 TaskRecord 与特殊标记",
+        "how": "记录关键原始输入、决策、产物和验证，不复制 transcript/diff",
+        "status": "completed",
+        "result": "TaskRecord 已写入"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "确认取消评分回环后一次实施完成；验证发现的两个静态契约问题已修正并全量重跑通过",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "用户授权范围内的 wb-design 实现、当前契约晋升和定向验证全部完成；未执行 Git 或远端操作。"
+  },
+  "execution_result": {
+    "summary": "wb-design 已落地为五个固定 fresh Session Stage；有界追问与补证、累计 artifact、一次 advisory critic、二段确认、risk grant、auto handoff、CAS DesignStore 和专用 cleanup 均已实现。数字评分与自动评审回环不再构成实施门禁。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/wb-design-sn-cli.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "configs/wb-design.yaml"
+      },
+      {
+        "kind": "artifact",
+        "ref": "apps/agent/conf/schemas/wb-design-workflow.schema.json"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "wb/agent/design_controller.py"
+      },
+      {
+        "path": "wb/agent/design_manager.py"
+      },
+      {
+        "path": "wb/agent/skill_execution.py"
+      },
+      {
+        "path": "configs/skills-execution.yaml"
+      },
+      {
+        "path": "skills/wb-design/SKILL.md"
+      },
+      {
+        "path": "documents/designs/contracts/wb-design-sn-cli.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "focused unittest: 129 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "validation selector exact task-owned set: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-design doctor: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "skill_execution validate: 24 stages",
+        "status": "reported"
+      },
+      {
+        "summary": "five wb-design Stage resolve contracts: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "config doctor, skill index/lint, root layout: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "sn-cli profile check cc-glm and cx-adv: passed",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "工作树包含用户并行的 Lark、workspace、learning、session 和其它 contract 改动；本任务未回滚、覆盖或纳入其验证归属。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "如需 Git 交付，另行调用 wb-git 按 task-owned 文件和现有脏改语义分批；本任务未获 Git 授权。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "证据来自当前 source/config/schema、live profile check、focused tests 和 validation selector；未保存 Provider transcript 或完整命令输出。"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "9b46df5e9151210bb8ec09417b5a3d0699f9004e",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "wb/agent/design_controller.py",
+          "wb/agent/design_manager.py",
+          "wb/agent/skill_execution.py",
+          "configs/wb-design.yaml",
+          "configs/skills-execution.yaml",
+          "skills/wb-design/",
+          "documents/designs/contracts/wb-design-sn-cli.md",
+          "apps/agent/tests/test_design_controller.py"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "取消数字评分与自动 author/critic 回环；critic 固定最多一次且仅建议",
+        "rationale": "执行权限来自用户显式确认，质量建议不能覆盖授权；确定性事实不足才阻塞",
+        "alternatives": [
+          "保留分数阈值并增加轮次",
+          "降低阈值"
+        ],
+        "evidence_refs": [
+          "documents/designs/contracts/wb-design-sn-cli.md"
+        ]
+      },
+      {
+        "summary": "采用 wb-design 专用 cleanup B",
+        "rationale": "只处理精确 active run 和 marker，不扩大全局 RunJournal 变更面",
+        "alternatives": [
+          "升级全局 RunJournal/jsonio"
+        ],
+        "evidence_refs": [
+          "wb/agent/design_controller.py",
+          "apps/agent/tests/test_design_controller.py"
+        ]
+      },
+      {
+        "summary": "五个 Stage 使用固定 owner-managed fresh Session 和累计 artifact bundle",
+        "rationale": "跨模型仍能消费前序确定性产物，receipt 未知只对账原 Run，不靠概率重提",
+        "alternatives": [
+          "独立 profile one-shot",
+          "复用单一长 Session"
+        ],
+        "evidence_refs": [
+          "configs/skills-execution.yaml",
+          "skills/wb-design/references/context-pack-contract.md"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不修改全局 RunJournal/jsonio/rules；不覆盖无关脏改；不执行 Git commit/push、远端写入、发布或权限扩大。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/wb-design-sn-cli.md",
+        "summary": "wb-design 五阶段 Session、readiness、artifact、授权、DesignStore 与 cleanup 当前契约"
+      },
+      {
+        "ref": "documents/designs/contracts/workbench-model-stage-contract.md",
+        "summary": "profile/session transport 与 owner 边界"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据实现产物和完整定向验证判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {
+    "high_value_input": {
+      "schema_version": 1,
+      "marker": "high-value-prompt",
+      "kind": "workflow-design-specification",
+      "reuse_intent": [
+        "prompt-ideation",
+        "agent-learning"
+      ],
+      "reason": "输入同时给出阶段分工、跨模型上下文传递、质量审查、自动执行和敏感授权边界"
+    }
+  },
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-03T21:13:16+08:00",
+  "finalized_at": "2026-08-03T21:13:16+08:00",
+  "updated_at": "2026-08-03T21:13:16+08:00"
+}

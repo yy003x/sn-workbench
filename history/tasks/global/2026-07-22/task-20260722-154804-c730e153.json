@@ -1,0 +1,313 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260722-154804-c730e153",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "routing",
+      "skill-governance"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "重构 Workbench 路由与模型分发入口",
+  "goal": "消除 wb skill 职责冲突，将本地执行、session 运维与模型 profile 分发拆成稳定层，并让常用短指令确定性直达正确 owner",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "好的，所有问题都已经澄清。接下来是我们按照这个来实现了。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "两次都使用 cx-spark 来完成，提供配置让我配置，fallback 统一 cx。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 3,
+      "kind": "text",
+      "text": "确认整个 skill 的工作流完整，确认 wb-chat router 分流准确，避免 wb-* skill 判断冲突。",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-create-skill",
+        "why": "用户明确要求合并冲突模式并重构 skill 边界",
+        "what": "建立 wb-runtime、wb-session、wb-model 三层职责并迁移业务 prompt、脚本与文档",
+        "how": "按 skill 契约改名和拆分源资产，刷新索引并同步 Codex/Claude 投影",
+        "status": "completed",
+        "result": "旧入口已移除，新 skill 投影与索引一致"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-runtime",
+        "why": "需要实现可执行的两阶段理解、统一模型分发和确定性路由",
+        "what": "实现 understand 两阶段配置、wb-model dispatcher、全局短语映射与 skill router",
+        "how": "修改 Python、Shell、JSON、rules 和 owner 配置，补充单元与路由回归测试",
+        "status": "completed",
+        "result": "82 个唯一短语映射到 33 条路由，用户可见 skill 全覆盖；understand 正常两次 cx-spark，fallback cx"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-finalize",
+        "why": "实质性治理任务需要保留脱敏完成证据",
+        "what": "核对产物、验证与剩余风险并写入 TaskRecord",
+        "how": "使用 wb-finalize manager 记录 working tree 证据和验证结果",
+        "status": "completed",
+        "result": "TaskRecord 已写入"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "路由、skill、模型分发、投影和局部测试一次收口；仓库总门禁仅受已知旧 sn-cli 阻断",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "本轮范围内的 skill lint、索引、投影、路由、单元测试、owner/write-policy/rules/root-layout 门禁均通过；未真实调用模型，仓库总验证的剩余失败均来自用户已要求暂时忽略的旧 sn-cli 命令面。"
+  },
+  "execution_result": {
+    "summary": "完成 wb-runtime/wb-session/wb-model 分层、summary/understand/代码解释/文档读取归并、doctor/git 模式归并、全局唯一短语 fast route 与 wb-chat 兜底，并同步系统 skill 投影。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-runtime/"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-session/"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-model/"
+      },
+      {
+        "kind": "artifact",
+        "ref": "config/skill-routing.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "rules/core-routing.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "rules/routing-policy.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "skills/wb-runtime/"
+      },
+      {
+        "path": "skills/wb-session/"
+      },
+      {
+        "path": "skills/wb-model/"
+      },
+      {
+        "path": "skills/wb-chat/"
+      },
+      {
+        "path": "skills/wb-doctor/"
+      },
+      {
+        "path": "skills/wb-git/"
+      },
+      {
+        "path": "config/skill-routing.json"
+      },
+      {
+        "path": "wb/agent/skill_router.py"
+      },
+      {
+        "path": "rules/core-routing.md"
+      },
+      {
+        "path": "rules/routing-policy.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "Agent tests: 102 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "Workspace tests: 13 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "Deterministic router: 82 unique exact phrases, 33 routes; 9 tests passed",
+        "status": "reported"
+      },
+      {
+        "summary": "Routing contract regression: 28/28 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "Skill lint: 0 error, 0 warning; skill projection check passed",
+        "status": "reported"
+      },
+      {
+        "summary": "write-policy, fact-owner, workspace-path, wb-rules and root-layout doctors passed",
+        "status": "reported"
+      },
+      {
+        "summary": "scripts/validate.sh: 172 passed, 2 optional warnings, 6 failures caused by installed sn-cli lacking profiles/config commands",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "Combined semantic wb-chat top-1 accuracy target is >=95%, but live semantic accuracy was not measured while sn-cli is unavailable; deterministic exact layer is fully tested."
+      },
+      {
+        "summary": "Changes remain in the working tree and were not committed; unrelated pre-existing changes were preserved."
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "After repairing the installed sn-cli, rerun scripts/validate.sh and a labeled live wb-chat semantic routing evaluation."
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "partial",
+    "validation": "recorded",
+    "notes": [
+      "只保留定义目标的代表性原始输入；未复制整段讨论或 provider transcript。"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "4691d5f7f1c8411d6e04be5f3ebd058a65b62e27",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "skills/wb-runtime",
+          "skills/wb-session",
+          "skills/wb-model",
+          "skills/wb-chat",
+          "skills/wb-doctor",
+          "skills/wb-git",
+          "config/skill-routing.json",
+          "wb/agent/skill_router.py",
+          "rules/core-routing.md",
+          "rules/routing-policy.md"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "采用领域 owner 加唯一模型 transport 的三层结构，并以完整短语 fast route 加 wb-chat 兜底",
+        "rationale": "业务 prompt 和证据回读留在领域 skill，wb-model 只处理 profile/fallback；完整匹配消除短输入的额外模型调用并避免子串误路由",
+        "alternatives": [
+          "保留旧入口别名",
+          "按输入长度直接分流",
+          "让模型 transport 同时持有业务 mode"
+        ],
+        "evidence_refs": [
+          "rules/routing-policy.md",
+          "config/skill-routing.json"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不真实调用 sn-cli cx-spark；暂时忽略当前安装 sn-cli 的已知问题。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/workbench-agent-routing-lifecycle-design.md",
+        "summary": "Workbench 当前路由与生命周期职责契约"
+      },
+      {
+        "ref": "rules/routing-policy.md",
+        "summary": "确定性 fast route、wb-chat 兜底和 canonical owner 映射"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据完成证据判定 success；默认闭环，用户后续补充问题时再更新有效结果。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-22T15:48:04+08:00",
+  "finalized_at": "2026-07-22T15:48:04+08:00",
+  "updated_at": "2026-07-22T15:48:04+08:00",
+  "expectation": {
+    "summary": "消除 wb skill 职责冲突，将本地执行、session 运维与模型 profile 分发拆成稳定层，并让常用短指令确定性直达正确 owner",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "本轮范围内的 skill lint、索引、投影、路由、单元测试、owner/write-policy/rules/root-layout 门禁均通过；未真实调用模型，仓库总验证的剩余失败均来自用户已要求暂时忽略的旧 sn-cli 命令面。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

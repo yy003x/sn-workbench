@@ -1,0 +1,220 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260901-113338-d0fa7e26",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "prd-split",
+      "learning",
+      "concurrency"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "落地 Learn 单活动并发准入",
+  "goal": "实现同一主会话中同 run-id 返回 IN_PROGRESS、不同 run-id 返回 BUSY，且不重复读取、派发、创建 pending/lock 或自动排队",
+  "expectation": {
+    "summary": "实现同一主会话中同 run-id 返回 IN_PROGRESS、不同 run-id 返回 BUSY，且不重复读取、派发、创建 pending/lock 或自动排队",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "已实现单 Pi 主会话活动 Learn 准入、阶段展示、主对话 idle 门禁、派发失败回滚与一次有界恢复；同/不同 run-id 短路行为及既有 settlement/UNKNOWN 复用语义均由定向测试验证。仓库核心 check 的 7 个组通过，未改动的七节点 smoke 因现有 54 秒预算超时；同一 smoke 集合脱离 runner 后 34/34 通过。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "目标：同一个 run-id 返回 IN_PROGRESS；展示当前 output_ref 和阶段，不重新读取 evidence、不重新计算 fingerprint、不再次注入 Skill、不创建 pending/lock。不同 run-id 返回 BUSY；提示当前正在学习的 run-id，要求完成后重试。不创建第二个 pending/lock，也不自动排队。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "按照这个执行落地",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-work",
+        "why": "用户已确认方案并明确授权本地实现",
+        "what": "修改 Learn service、Pi 命令接入、测试与正式契约",
+        "how": "以单活动瞬态状态在 evidence discovery 前准入，使用 agent_settled 收口无 intent turn，并运行 task-specific 与仓库原生验证",
+        "status": "completed",
+        "result": "目标并发语义已落地且定向验证通过"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "已实现单 Pi 主会话活动 Learn 准入、阶段展示、主对话 idle 门禁、派发失败回滚与一次有界恢复；同/不同 run-id 短路行为及既有 settlement/UNKNOWN 复用语义均由定向测试验证。仓库核心 check 的 7 个组通过，未改动的七节点 smoke 因现有 54 秒预算超时；同一 smoke 集合脱离 runner 后 34/34 通过。",
+        "step_sequences": [
+          1
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "已实现单 Pi 主会话活动 Learn 准入、阶段展示、主对话 idle 门禁、派发失败回滚与一次有界恢复；同/不同 run-id 短路行为及既有 settlement/UNKNOWN 复用语义均由定向测试验证。仓库核心 check 的 7 个组通过，未改动的七节点 smoke 因现有 54 秒预算超时；同一 smoke 集合脱离 runner 后 34/34 通过。"
+  },
+  "execution_result": {
+    "summary": "已实现单 Pi 主会话活动 Learn 准入、阶段展示、主对话 idle 门禁、派发失败回滚与一次有界恢复；同/不同 run-id 短路行为及既有 settlement/UNKNOWN 复用语义均由定向测试验证。仓库核心 check 的 7 个组通过，未改动的七节点 smoke 因现有 54 秒预算超时；同一 smoke 集合脱离 runner 后 34/34 通过。",
+    "artifacts": [],
+    "changed_files": [
+      {
+        "path": "src/app/learning.ts"
+      },
+      {
+        "path": "src/app/extension.ts"
+      },
+      {
+        "path": "tests/unit/learning-workflow.test.mjs"
+      },
+      {
+        "path": "tests/core/learning-closure.test.mjs"
+      },
+      {
+        "path": "tests/core/progress-panel.test.mjs"
+      },
+      {
+        "path": "README.md"
+      },
+      {
+        "path": "skills/prd-split-learning/SKILL.md"
+      },
+      {
+        "path": "documents/designs/contracts/prd-split-skills.md"
+      },
+      {
+        "path": "documents/designs/contracts/prd-split-workflow.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "定向 Node tests：23/23 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "npm run typecheck：CORE_TYPECHECK_VERIFIED",
+        "status": "reported"
+      },
+      {
+        "summary": "git diff --check：passed",
+        "status": "reported"
+      },
+      {
+        "summary": "npm run check：7/8 groups passed；local-split-seven-node-smoke 被 54 秒预算截断",
+        "status": "reported"
+      },
+      {
+        "summary": "manifest 同集合 smoke 独立运行：34/34 passed，76.3s",
+        "status": "reported"
+      },
+      {
+        "summary": "Workbench validation selector：目标仓库没有 Workbench validation-selection schema，无法适用",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "当前环境下 npm run check 仍返回 CHECK_TIME_BUDGET_EXCEEDED；失败组与本轮 Learn 路径无直接调用关系，功能集合独立运行全绿"
+      },
+      {
+        "summary": "单活动状态是 Pi Extension session 内存状态；多进程之间仍只保留既有同 fingerprint lock，不提供不同 run-id 全局队列"
+      },
+      {
+        "summary": "回读时出现本轮未创建的未跟踪 src/workflow/target-mutex.ts，已保持原样并排除出本任务变更"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "如需核心门禁全绿，另行定位并压缩 local-split-seven-node-smoke 的 54 秒预算"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "received",
+    "reason": "owner result receipt records verified success",
+    "question": null,
+    "completion": "partial",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "用户实测发现：首次 Learn agent turn 被中断并发生 Extension reload 后，内存中的 active/pending 丢失；两字段 fingerprint lock 无法恢复 output_ref/phase，重复命令退化为通用正在执行错误，未达到跨 reload 的目标语义。",
+    "responses": [
+      {
+        "completion": "partial",
+        "satisfaction": "unknown",
+        "routing_quality": "unknown",
+        "expected_skill": null,
+        "comment": "用户实测发现：首次 Learn agent turn 被中断并发生 Extension reload 后，内存中的 active/pending 丢失；两字段 fingerprint lock 无法恢复 output_ref/phase，重复命令退化为通用正在执行错误，未达到跨 reload 的目标语义。",
+        "recorded_at": "2026-09-01T12:18:39+08:00"
+      }
+    ],
+    "received_at": "2026-09-01T12:18:39+08:00"
+  },
+  "learning_signal": {
+    "needs_review": true,
+    "reasons": [
+      "user_completion:partial"
+    ],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/tmp/pi-prd-split",
+    "cwd_kind": "home_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-09-01T11:33:38+08:00",
+  "finalized_at": "2026-09-01T11:33:38+08:00",
+  "updated_at": "2026-09-01T12:18:39+08:00"
+}

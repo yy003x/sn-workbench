@@ -1,0 +1,354 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260726-030300-8f052a41",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "governance",
+      "design-contract"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "审查并收口 Workbench 当前设计契约",
+  "goal": "按当前 Workflow 标准核对 documents/designs/contracts 与真实功能的一致性、合理性、当前性和偏离项，并把可复用门禁落入 wb-design",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "我希望使用当前workflow的契约标准，来验证一下当前documents/designs/contracts下面契约完成一下事情：1.是否都和功能一致， 2.评估契约是否合理，有没有优化空间 3.契约里面不要写关于旧历史的约定，只写当前，所有旧历史都在git体现，不在文档体现。4.契约不要做特殊描述，如果有特殊描述，列出来评估。你按这个来补充",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-repo",
+        "why": "契约一致性必须依据当前机器事实而不是文档互证",
+        "what": "盘点14份contract并核对source、loader、schema、配置、公开入口和测试",
+        "how": "读取路由、API、project scope、skill access、Stage、TaskRecord、UI和root layout事实源",
+        "status": "completed",
+        "result": "建立全量事实矩阵并定位文档漂移与偏离项"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-design",
+        "why": "定义当前contract质量门禁并修正文档语义",
+        "what": "新增contract-audit流程，修正13份contract并确认另1份无需修改",
+        "how": "按功能一致、机制合理、只写当前、无偏离叙事四项门禁逐份reconcile",
+        "status": "completed",
+        "result": "14份contract均通过当前语义与结构审查"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-create-skill",
+        "why": "把一次性审查沉淀为可复用wb-design能力",
+        "what": "扩展wb-design模式、reference和manager内容门禁",
+        "how": "新增contract-audit reference，并让doctor/promote拒绝非当前contract内容",
+        "status": "completed",
+        "result": "审查标准和确定性门禁已落地"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-work",
+        "why": "实施并验证已确认的契约与manager改动",
+        "what": "修改task-owned文件并执行单测、doctor、API、配置、owner、Stage、UI和scoped validation",
+        "how": "使用apply_patch最小修改，运行18项design manager测试及相关确定性检查",
+        "status": "completed",
+        "result": "全部确定性验证通过"
+      },
+      {
+        "sequence": 5,
+        "skill": "wb-model",
+        "why": "重要contract变更按Workflow尝试独立只读critic",
+        "what": "调用wb-design.critic检查门禁自洽性和遗漏",
+        "how": "通过注册Stage调用当前profile，持续无输出后主动中断",
+        "status": "failed",
+        "result": "未获得模型输出；未把该调用作为验收事实"
+      },
+      {
+        "sequence": 6,
+        "skill": "wb-finalize",
+        "why": "保存本次实质任务的脱敏语义与验证证据",
+        "what": "写入TaskRecord并回读doctor",
+        "how": "通过wb-finalize record/doctor使用V2 schema收口",
+        "status": "completed",
+        "result": "任务记录已生成"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "完成14份当前契约审查、13份修正和可复用contract-audit门禁；独立critic未完成但不影响确定性验收",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "blockers": [
+          "wb-design.critic持续无输出后被中断，未形成review结论"
+        ]
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "14份contract均已对照当前机器事实审查；13份按当前功能修正，1份保持不变；新增doctor/promote门禁及测试全部通过。"
+  },
+  "execution_result": {
+    "summary": "Workbench当前契约已收敛为只描述已实现的通用约束，历史演进和偏离项不写回contracts；wb-design具备可复用contract-audit流程与确定性current-only门禁。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-design/references/contract-audit.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/workbench-workflow-contract.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "apps/agent/tests/test_design_manager_status.py"
+      },
+      {
+        "path": "documents/designs/contracts/ai-workbench-architecture.md"
+      },
+      {
+        "path": "documents/designs/contracts/wb-design-discussion-preparation-handoff.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-api-contract-design.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-configuration-layering-contract.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-information-architecture-design.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-learning-profile-loop-design.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-model-stage-contract.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-project-data-contract-design.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-skeleton-contract-design.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-skill-role-contract.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-task-history-contract-design.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-ui-design-prototype-contract.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-workflow-contract.md"
+      },
+      {
+        "path": "skills/wb-design/SKILL.md"
+      },
+      {
+        "path": "skills/wb-design/references/contract-audit.md"
+      },
+      {
+        "path": "wb/agent/design_manager.py"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "wb-design doctor: 14 contracts + 3 pending, 0 error, 0 warning",
+        "status": "reported"
+      },
+      {
+        "summary": "apps.agent.tests.test_design_manager_status: 18 tests passed",
+        "status": "reported"
+      },
+      {
+        "summary": "API project/runtime/session tests: 10 tests passed",
+        "status": "reported"
+      },
+      {
+        "summary": "skill index/lint and Model Stage policy: passed, 19 stages",
+        "status": "reported"
+      },
+      {
+        "summary": "config-doctor, write-policy, fact-owner and root-layout: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "UI npm run typecheck: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "validation_selector scoped git diff checks: passed",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "wb-design.critic模型调用持续无输出后被中断；本次结论只依赖已通过的机器事实和确定性验证"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "如需清理API兼容别名、UI provider_env输入或TaskRecord兼容枚举，需作为功能改动单独确认"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "c2ad4c3a4c37f3ff939bb80e68c607c142397325",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "apps/agent/tests/test_design_manager_status.py",
+          "documents/designs/contracts",
+          "skills/wb-design/SKILL.md",
+          "skills/wb-design/references/contract-audit.md",
+          "wb/agent/design_manager.py"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "contract正文只保存当前已实现的通用约束",
+        "rationale": "演进事实由Git表达，任务结果由TaskRecord表达，避免contract同时承担历史和计划",
+        "alternatives": [
+          "在每份contract保留迁移与兼容说明"
+        ],
+        "evidence_refs": [
+          "documents/designs/contracts/workbench-workflow-contract.md",
+          "skills/wb-design/references/contract-audit.md"
+        ]
+      },
+      {
+        "summary": "确定性doctor只负责可机械判断的内容门禁",
+        "rationale": "功能一致性仍必须由contract-audit对照机器事实语义审查，避免关键词扫描冒充事实验证",
+        "alternatives": [
+          "只做关键词lint",
+          "完全依赖人工记忆"
+        ],
+        "evidence_refs": [
+          "wb/agent/design_manager.py",
+          "apps/agent/tests/test_design_manager_status.py"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "本轮不修改API、UI或TaskRecord schema中的兼容实现，只在审查结果中列为后续功能决策项。"
+      },
+      {
+        "summary": "本轮不执行Git commit或push。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/workbench-workflow-contract.md",
+        "summary": "当前Contract质量门禁"
+      },
+      {
+        "ref": "skills/wb-design/references/contract-audit.md",
+        "summary": "功能一致、机制合理、只写当前、无偏离叙事审查流程"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent已依据source、schema、doctor和测试证据判定success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {
+    "wb_learning": {
+      "schema_version": 1,
+      "resolutions": [
+        {
+          "fingerprint": "sha256:b6a567c3ca5a6b0f2b43d08c5f398a5b7c73c51e57db889622fd07a6bf90842b",
+          "candidate_id": "lc-20260727-a458ba28415a",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-07-27T15:45:14+08:00"
+        }
+      ]
+    }
+  },
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-26T03:03:00+08:00",
+  "finalized_at": "2026-07-26T03:03:00+08:00",
+  "updated_at": "2026-07-27T15:45:14+08:00",
+  "expectation": {
+    "summary": "按当前 Workflow 标准核对 documents/designs/contracts 与真实功能的一致性、合理性、当前性和偏离项，并把可复用门禁落入 wb-design",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "14份contract均已对照当前机器事实审查；13份按当前功能修正，1份保持不变；新增doctor/promote门禁及测试全部通过。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

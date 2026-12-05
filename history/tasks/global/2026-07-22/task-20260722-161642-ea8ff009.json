@@ -1,0 +1,278 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260722-161642-ea8ff009",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "config",
+      "runtime"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "新增 cc-glm 发行 profile",
+  "goal": "把 live mz-cli cc-glm 配置无损迁移到 sn-cli 新 schema，并固定 Claude 账号目录",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "你根据/Users/yang/.mz-cli/configs/cc-glm.json 实现cc-glm.json 的配置。  并且加入 CLAUDE_CONFIG_DIR=$HOME/.claude-aip 的配置",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-runtime",
+        "why": "用户明确要求实现配置，需要按 installed binary 和 live overlay 追溯真实继承后修改并验证",
+        "what": "展平 mz-cli 的 _cc 到 cc 再到 cc-glm 三层配置，新增 sn-cli profile、测试、发行清单和文档",
+        "how": "对照 installed commit 8934c9b 与 live overlay，使用 apply_patch 写入，凭证改为环境变量引用，运行真实 profile 命令和发行门禁",
+        "status": "completed",
+        "result": "cc-glm 以十一号基础 profile 加入，模型、effort、安全参数及全部环境变量键保留，CLAUDE_CONFIG_DIR 正确展开"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-finalize",
+        "why": "实质配置迁移与发行验证已完成，需要保存脱敏任务事实",
+        "what": "记录来源、映射决策、working tree 状态、验证和安全边界",
+        "how": "写入 TaskRecord V2，不记录源文件中的明文凭证",
+        "status": "completed",
+        "result": "任务按 success 闭环"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "failed",
+        "summary": "首次临时 smoke 因清理 trap 含递归删除被安全门禁在启动前拒绝，未执行命令也未改文件",
+        "step_sequences": [
+          1
+        ],
+        "blockers": [
+          "destructive cleanup guard"
+        ]
+      },
+      {
+        "sequence": 2,
+        "status": "success",
+        "summary": "改用唯一临时目录后，profile validate、resolved argv、目标测试、CLI 测试及完整 release-check 全部通过",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "cc-glm 的父配置、模型、安全参数和全部环境变量键完成展平；真实 validate/command、sn-cli-test 与完整 release-check 均通过"
+  },
+  "execution_result": {
+    "summary": "新增 cc-glm 发行 profile，使用 opus alias 映射 GLM、effort max、OpenRouter 环境注入和独立 Claude 配置目录",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "configs/cc-glm.json"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "configs/cc-glm.json"
+      },
+      {
+        "path": "internal/provider/config_test.go"
+      },
+      {
+        "path": "scripts/release-check.sh"
+      },
+      {
+        "path": "README.md"
+      },
+      {
+        "path": "docs/configuration.md"
+      },
+      {
+        "path": "docs/integration-arch.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "源配置三层继承的环境变量键集合与新配置完全一致，并仅新增 CLAUDE_CONFIG_DIR",
+        "status": "reported"
+      },
+      {
+        "summary": "临时 SN_CLI_HOME 下 profile validate cc-glm 通过，只有 ANTHROPIC_API_KEY 认证生效，CLAUDE_CONFIG_DIR 展开正确",
+        "status": "reported"
+      },
+      {
+        "summary": "profile command cc-glm --json 输出预期 claude argv",
+        "status": "reported"
+      },
+      {
+        "summary": "make sn-cli-test 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "make release-check 通过，发行安装日志包含 cc-glm.json",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "OPENROUTER_API_KEY 必须由启动 sn-cli 的外部环境提供；仓库不会保存旧明文凭证"
+      },
+      {
+        "summary": "当前改动仍在 working tree，尚未形成 Git commit，也未同步到 ~/.sn/configs"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "需要 live 生效时再执行受控安装或复制到 ~/.sn/configs"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": "~/go/run/runtime",
+        "branch": "main",
+        "base_commit": "b27cef1c182c61994152858dcc8def8e8028e754",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "configs/cc-glm.json",
+          "internal/provider/config_test.go",
+          "scripts/release-check.sh",
+          "README.md",
+          "docs/configuration.md",
+          "docs/integration-arch.md"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "以 installed mz-cli commit 的 embedded _cc 和 cc 为继承基线",
+        "rationale": "当前 mz-cli checkout 与 PATH binary commit 不一致，installed binary 才是 live cc-glm 的真实父配置",
+        "alternatives": [
+          "仅读取当前 checkout",
+          "只迁移用户 overlay 而忽略父配置"
+        ],
+        "evidence_refs": [
+          "mz-cli@8934c9b",
+          "~/.mz-cli/configs/cc-glm.json"
+        ]
+      },
+      {
+        "summary": "明文 OpenRouter key 改为 OPENROUTER_API_KEY 引用",
+        "rationale": "完整保留 ANTHROPIC_API_KEY 子进程变量语义，同时禁止凭证进入仓库和任务记录",
+        "alternatives": [
+          "复制明文 key",
+          "省略 API key 环境变量"
+        ],
+        "evidence_refs": [
+          "configs/cc-glm.json",
+          "configs/api-cx.json"
+        ]
+      },
+      {
+        "summary": "旧 model 和 effort 转为 typed 字段并保留兼容环境映射",
+        "rationale": "新 schema 由 cli.model 和 cli.effort 负责参数生成，GLM alias 与其他 Claude 环境变量继续原值注入",
+        "alternatives": [
+          "继续把 model 放在 cli.args",
+          "只保留环境变量而不声明 effort"
+        ],
+        "evidence_refs": [
+          "configs/cc-glm.json",
+          "internal/provider/config_test.go"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不输出或写入 live cc-glm 中的明文 API key"
+      },
+      {
+        "summary": "不直接修改 ~/.sn，不执行 Git staging、commit 或 push"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "docs/configuration.md",
+        "summary": "一个 JSON 对应一个 profile，模型和 effort 使用 typed 字段，环境值只支持完整变量引用展开"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据真实 profile 与完整发行门禁判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-22T16:16:42+08:00",
+  "finalized_at": "2026-07-22T16:16:42+08:00",
+  "updated_at": "2026-07-22T16:16:42+08:00",
+  "expectation": {
+    "summary": "把 live mz-cli cc-glm 配置无损迁移到 sn-cli 新 schema，并固定 Claude 账号目录",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "cc-glm 的父配置、模型、安全参数和全部环境变量键完成展平；真实 validate/command、sn-cli-test 与完整 release-check 均通过"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

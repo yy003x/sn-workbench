@@ -1,0 +1,463 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260727-152733-9457993c",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "wb-learning",
+      "self-learning",
+      "control-plane"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": [
+      "task-20260727-152310-9c477f85"
+    ]
+  },
+  "title": "落地 wb-learning 自我学习控制面",
+  "goal": "按已确认设计实现 wb-learning 的数据、目录、统一 effective config、证据门禁、候选生命周期、owner 晋升、TaskRecord resolution 与独立调度闭环。",
+  "expectation": {
+    "summary": "完整落地已确认的 wb-learning 详细设计，并可从统一入口读回数据落点、配置来源、模型 stage、scheduler 与 owner。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "统一 effective config 展示策略、路径、owner、Model Stage、scheduler 与 provenance",
+        "status": "met",
+        "evidence_refs": [
+          "scripts/agent-run wb-learning config show --effective --json",
+          "scripts/agent-run wb-learning doctor --json"
+        ]
+      },
+      {
+        "summary": "Evidence gate、current candidate、确认、owner promotion 与 TaskRecord resolution 形成闭环",
+        "status": "met",
+        "evidence_refs": [
+          "apps/agent/tests/test_learning_evidence.py",
+          "apps/agent/tests/test_learning_promotion.py",
+          "apps/agent/tests/test_finalize.py"
+        ]
+      },
+      {
+        "summary": "Learning scheduler 从 Lark 解耦并完成真实 scheduled smoke",
+        "status": "met",
+        "evidence_refs": [
+          "runs/global/task/command/2026-07-27/task-20260727-150700-4018effb/stdout.log",
+          "apps/schedule/tests/test_task_integration.py",
+          "apps/lark/tests/test_lark_automation.py"
+        ]
+      },
+      {
+        "summary": "设计 reconcile 为 implemented contract，定向验证全部通过",
+        "status": "met",
+        "evidence_refs": [
+          "documents/designs/contracts/learning-control-plane-data-config.md",
+          "validation_selector",
+          "92 targeted tests"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "wb-learning control plane implementation"
+      },
+      {
+        "summary": "documents/designs/contracts/learning-control-plane-data-config.md"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "实现、readback、真实 scheduled smoke、定向测试和 contract reconcile 均完成；未执行 Git 或 launchd 部署。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "我希望能够知道 wb-learning 产生哪些数据， 这些数据存放的目录是什么， 是否由统一的配置完成的。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "确认",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 3,
+      "kind": "text",
+      "text": "按方案落地",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-design",
+        "why": "以已确认 pending 设计约束实现并在完成后 reconcile",
+        "what": "核对 handoff、收敛当前契约并晋升 implemented contract",
+        "how": "读取 pending/现行 contracts，按实际实现重写当前语义并通过 manager promote",
+        "status": "completed",
+        "result": "learning-control-plane-data-config 已晋升为 contract + checked + implemented"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-work",
+        "why": "实施已授权的本地控制面变更",
+        "what": "实现配置/schema/evidence/candidate/promotion/TaskRecord/scheduler/Lark 解耦与测试",
+        "how": "分批 apply_patch，逐批运行定向测试、doctor、readback 和真实 runner smoke",
+        "status": "completed",
+        "result": "核心闭环实现完成，scheduled smoke 生成 5 条 pending candidate"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-create-skill",
+        "why": "同步 wb-learning 与 wb-finalize 当前 workflow contract",
+        "what": "更新 skill 文案、references、templates、agent metadata 和生成索引",
+        "how": "修改 source skill 后刷新并校验 skills/index.json",
+        "status": "completed",
+        "result": "skill index up to date，skill lint 0 error 0 warn"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-rules",
+        "why": "长期学习行为与资产矩阵属于规则 owner",
+        "what": "更新 od-learning 与 learning asset matrix",
+        "how": "通过 wb-rules apply 写入并 doctor 回读",
+        "status": "completed",
+        "result": "规则 doctor 通过"
+      },
+      {
+        "sequence": 5,
+        "skill": "wb-finalize",
+        "why": "保存 repo-scope 脱敏任务级语义证据",
+        "what": "显式 global 记录实施目标、产物、验证与运维边界，并 supersede 错 scope 记录",
+        "how": "使用 canonical wb-finalize record 入口与 supersedes_task_id 关系",
+        "status": "completed",
+        "result": "global TaskRecord V2 写入 history/tasks"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "四个实施批次、真实 smoke、独立审查、selector 验证、设计 reconcile 与 scope 收尾完成",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "已确认设计中的控制面、数据/config 分层、候选与 resolution 闭环、独立 scheduler 和 owner 边界均已实现并通过验证。"
+  },
+  "execution_result": {
+    "summary": "新增 wb-learning 统一 effective config 与 doctor，落地六类 signal gate、schema 化 current candidate、TaskRecord link/resolution、受限/委托 promotion；拆出全局 weekly scheduler，并通过真实 runner 生成 5 条保持 pending 的候选。Review 同时排除 superseded TaskRecord 的 signal、保留其 resolution。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/learning-control-plane-data-config.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "configs/learning.yaml"
+      },
+      {
+        "kind": "artifact",
+        "ref": "documents/learning/ 下 5 条 scheduled smoke pending candidate"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "AGENTS.md"
+      },
+      {
+        "path": "apps/agent/conf/catalog.json"
+      },
+      {
+        "path": "apps/agent/conf/task-record/v2.schema.json"
+      },
+      {
+        "path": "apps/agent/conf/learning-targets.json"
+      },
+      {
+        "path": "apps/agent/conf/schemas/learning-candidate.schema.json"
+      },
+      {
+        "path": "apps/agent/conf/schemas/learning-config.schema.json"
+      },
+      {
+        "path": "apps/agent/conf/schemas/learning-promotion-plan.schema.json"
+      },
+      {
+        "path": "apps/agent/conf/schemas/learning-resolution.schema.json"
+      },
+      {
+        "path": "apps/agent/conf/schemas/learning-review-result.schema.json"
+      },
+      {
+        "path": "apps/agent/conf/schemas/learning-targets.schema.json"
+      },
+      {
+        "path": "apps/schedule/conf/task-bindings.json"
+      },
+      {
+        "path": "configs/learning.yaml"
+      },
+      {
+        "path": "configs/lark-automation.yaml"
+      },
+      {
+        "path": "configs/schedule.yaml"
+      },
+      {
+        "path": "configs/skill-access.yaml"
+      },
+      {
+        "path": "configs/skill-execution.yaml"
+      },
+      {
+        "path": "wb/agent/learning.py"
+      },
+      {
+        "path": "wb/agent/learning_candidates.py"
+      },
+      {
+        "path": "wb/agent/learning_config.py"
+      },
+      {
+        "path": "wb/agent/learning_evidence.py"
+      },
+      {
+        "path": "wb/agent/learning_promotion.py"
+      },
+      {
+        "path": "wb/agent/finalize.py"
+      },
+      {
+        "path": "wb/agent/task_history.py"
+      },
+      {
+        "path": "wb/lark/workflow_weekly_maintenance.py"
+      },
+      {
+        "path": "wb/lark/workflows.py"
+      },
+      {
+        "path": "skills/wb-learning/SKILL.md"
+      },
+      {
+        "path": "skills/wb-finalize/SKILL.md"
+      },
+      {
+        "path": "skills/index.json"
+      },
+      {
+        "path": "rules/od-learning.md"
+      },
+      {
+        "path": "rules/learning-asset-matrix.json"
+      },
+      {
+        "path": "documents/designs/contracts/learning-control-plane-data-config.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-learning-profile-loop-design.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-task-history-contract-design.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-project-data-contract-design.md"
+      },
+      {
+        "path": "documents/learning/INDEX.md"
+      },
+      {
+        "path": "history/README.md"
+      },
+      {
+        "path": "memory/summary.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "validation_selector: ok",
+        "status": "reported"
+      },
+      {
+        "summary": "92 个 learning/finalize/Lark/scheduler 定向测试通过",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-learning doctor/check 与 wb-finalize doctor: ok",
+        "status": "reported"
+      },
+      {
+        "summary": "skill index/lint、skill_execution、wb-rules、fact_owner、write_policy: ok",
+        "status": "reported"
+      },
+      {
+        "summary": "scheduler doctor: config ok；真实 scheduled runner smoke status=ok",
+        "status": "reported"
+      },
+      {
+        "summary": "git diff --check: ok",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "wb-learning-review 已在 repo 配置 enabled，但尚未安装到本机 launchd；部署属于单独运维动作。"
+      },
+      {
+        "summary": "工作区存在并发/用户的其它未提交改动，本任务未回滚、覆盖或纳入 Git。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "用户可逐条审阅 5 条 pending candidate；未确认前不会晋升。"
+      },
+      {
+        "summary": "如需本机周期自动运行，单独确认后仅安装 wb-learning-review launchd job。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "使用当前源码、配置、manager readback、installed sn-cli profile、真实 scheduler runner 和定向测试。"
+    ]
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "统一配置采用分层事实源加 effective view",
+        "rationale": "避免目录、owner、模型和 scheduler 在单个配置中复制漂移",
+        "alternatives": [
+          "单一巨型 learning 配置文件"
+        ],
+        "evidence_refs": [
+          "configs/learning.yaml",
+          "wb/agent/learning_config.py"
+        ]
+      },
+      {
+        "summary": "wb-learning 是单控制面但长期资产保持分 owner",
+        "rationale": "兼顾统一用户入口与最小写权限",
+        "alternatives": [
+          "wb-learning 直接写所有长期资产"
+        ],
+        "evidence_refs": [
+          "apps/agent/conf/learning-targets.json",
+          "rules/od-learning.md"
+        ]
+      },
+      {
+        "summary": "全局 learning scheduler 与百工 Lark maintenance 解耦",
+        "rationale": "学习是 repo scope，workweek 刷新是百工项目职责",
+        "alternatives": [
+          "继续由 lark-weekly-maintenance 承载学习"
+        ],
+        "evidence_refs": [
+          "configs/schedule.yaml",
+          "configs/lark-automation.yaml"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "scheduled/model 只能生成 pending candidate，不能批准或晋升。"
+      },
+      {
+        "summary": "resolved fingerprint 必须从全量 TaskRecord 派生，不受 review window 裁剪。"
+      },
+      {
+        "summary": "被 supersede 的 TaskRecord 不再贡献 signal，但其中已有 resolution 仍生效。"
+      },
+      {
+        "summary": "不复制 Provider transcript、完整对话、原始图片、代码或 diff。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/learning-control-plane-data-config.md",
+        "summary": "自我学习控制面、数据落点与配置分层当前契约"
+      },
+      {
+        "ref": "documents/designs/contracts/workbench-learning-profile-loop-design.md",
+        "summary": "Workbench 学习与长期能力闭环契约"
+      },
+      {
+        "ref": "documents/designs/contracts/workbench-task-history-contract-design.md",
+        "summary": "TaskRecord learning owner API 与 resolution 契约"
+      },
+      {
+        "ref": "documents/designs/contracts/workbench-project-data-contract-design.md",
+        "summary": "Project insight/memory 数据边界契约"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "实现与验证均完成；后续如有问题可直接绑定本 TaskRecord 补充。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-27T15:27:33+08:00",
+  "finalized_at": "2026-07-27T15:27:33+08:00",
+  "updated_at": "2026-07-27T15:27:33+08:00"
+}

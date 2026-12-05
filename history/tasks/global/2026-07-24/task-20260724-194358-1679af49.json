@@ -1,0 +1,323 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260724-194358-1679af49",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "governance",
+      "workflow"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "收敛 Workbench Workflow 为平台契约",
+  "goal": "移除冗余 wb-workflow skill 与未消费 Runtime，将 Workflow 规范、Schema、校验工具和 wb-create-skill 作者治理按配置分层契约落地",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "好的，按照这个实现， 不过配置文件记得参考 配置契约 documents/designs/contracts/workbench-configuration-layering-contract.md",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-workflow",
+        "why": "核对既有 Workflow skill、Runtime 和 owner 调用边界",
+        "what": "确认通用 Runtime 仅被自身 CLI/测试消费，owner 入口只依赖契约校验和 gate",
+        "how": "回读 SKILL、Manifest、registry、validator、CLI、配置与调用引用",
+        "status": "completed",
+        "result": "确定收敛为平台契约工具并退役该 skill 壳"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-design",
+        "why": "固化统一 Workflow 与 Stage 标准",
+        "what": "写入两份正式平台契约并明确配置分层与安全不变量",
+        "how": "以 P00-P14、Manifest Envelope、Stage Contract 和配置分层契约为事实源",
+        "status": "completed",
+        "result": "形成当前有效 Workflow/Stage 契约"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-create-skill",
+        "why": "让 skill 创建端消费 Workflow 契约",
+        "what": "新增 none/atomic/declared/governed 判断、脚手架和校验门禁",
+        "how": "改造 scaffold_skill.py 使用 YAML 单一事实源并保留人读注释，生成 owner Stage/Manifest",
+        "status": "completed",
+        "result": "脚手架和专项测试通过"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-runtime",
+        "why": "实施迁移并验证真实入口",
+        "what": "删除未消费 Runtime，迁移 owner Manifest、Atomic Stage、gate、索引和测试",
+        "how": "使用确定性 Workflow CLI、单元测试、config doctor、root layout 和 quick gate 验证",
+        "status": "completed",
+        "result": "6 个 Workflow、64 个 Stage 有效，quick gate 181/181 通过"
+      },
+      {
+        "sequence": 5,
+        "skill": "wb-finalize",
+        "why": "保存脱敏任务语义快照",
+        "what": "记录改造决策、产物、验证和未提交状态",
+        "how": "使用 TaskRecord V2 manager，不复制 diff、prompt 或 Provider transcript",
+        "status": "completed",
+        "result": "TaskRecord 已创建"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "Workflow 契约收敛、owner 迁移、脚手架增强和全仓验证均完成",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "契约索引为 6 个 Workflow、64 个 Stage 且无 error/warning；专项 27 项与相关 88 项测试通过；config doctor、root layout、skill/routing/projection 和 quick gate 181/181 全部通过。"
+  },
+  "execution_result": {
+    "summary": "wb-workflow 不再是可加载 skill 或执行引擎；平台保留只读契约工具，owner skill 持有具体 Workflow；wb-create-skill 已能按四级判断生成最小契约。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/workbench-workflow-contract.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/workbench-workflow-stage-contract.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-create-skill/references/workflow-authoring.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "apps/agent/conf/schemas/workflow/workflow.schema.json"
+      },
+      {
+        "path": "apps/agent/conf/workflow.yaml"
+      },
+      {
+        "path": "configs/skill-routing.yaml"
+      },
+      {
+        "path": "apps/workspace/conf/ownership.yaml"
+      },
+      {
+        "path": "wb/workflow/cli.py"
+      },
+      {
+        "path": "wb/workflow/validator.py"
+      },
+      {
+        "path": "skills/wb-create-skill/scripts/scaffold_skill.py"
+      },
+      {
+        "path": "skills/wb-runtime/workflows/stages.json"
+      },
+      {
+        "path": "skills/wb-runtime/workflows/wb-runtime.inspect.understand.workflow.json"
+      },
+      {
+        "path": "skills/index.json"
+      },
+      {
+        "path": "skills/workflow-index.json"
+      },
+      {
+        "path": "scripts/validate.sh"
+      },
+      {
+        "path": "apps/guanlan/internal/runjournal/runjournal.go"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "scripts/agent-run wb-workflow validate --all --json: 6 workflows, 64 stages, 0 error, 0 warning",
+        "status": "reported"
+      },
+      {
+        "summary": "Workflow/create-skill 专项单测: 27 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "模型分发、runtime、doctor、git、配置相关单测: 88 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "scripts/agent-run config-doctor --json: ok",
+        "status": "reported"
+      },
+      {
+        "summary": "bash scripts/validate.sh --quick: 181 passed, 0 warning, 0 failed",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "工作树仍包含本轮开始前已存在的配置分层迁移改动；本任务未执行 Git commit 或 push。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "由用户按当前工作树边界 review 并决定本地提交。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "依据当前源码、配置、生成索引、真实 CLI 输出和测试结果。"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "771f4949baae6de0eaeeca262c4593c06cdaddcf",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "documents/designs/contracts/workbench-workflow-contract.md",
+          "documents/designs/contracts/workbench-workflow-stage-contract.md",
+          "skills/wb-create-skill",
+          "skills/wb-runtime/workflows",
+          "wb/workflow",
+          "apps/agent/conf/schemas/workflow",
+          "skills/workflow-index.json"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "Workflow 作为平台契约而非可加载 skill 或统一执行引擎",
+        "rationale": "实际 owner 入口只消费 registry、validator 和 gate；通用 Runtime 仅被自身 CLI/测试引用，保留会制造第二套状态与收尾 owner",
+        "alternatives": [
+          "保留内部 wb-workflow skill",
+          "让统一 Runtime 接管 owner 执行"
+        ],
+        "evidence_refs": [
+          "documents/designs/contracts/workbench-workflow-contract.md",
+          "skills/wb-create-skill/references/workflow-authoring.md"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "配置落位遵守 workbench-configuration-layering-contract：人读执行策略在 configs，机器协议在 apps/agent/conf，owner Manifest 在 skills。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/workbench-configuration-layering-contract.md",
+        "summary": "配置分层与单一事实源"
+      },
+      {
+        "ref": "documents/designs/contracts/workbench-workflow-contract.md",
+        "summary": "Workflow 生命周期、Manifest、Profile 与安全不变量"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "已依据全量验证证据判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {
+    "wb_learning": {
+      "schema_version": 1,
+      "resolutions": [
+        {
+          "fingerprint": "sha256:27d61f95d717d824c9f23b2082890dbf649d5728e9931c72256c47e6abebb435",
+          "candidate_id": "lc-20260727-38c87da09c11",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-07-27T15:44:51+08:00"
+        },
+        {
+          "fingerprint": "sha256:7d9bc0accb49c9698432a1b5bda0e5e2ef4e8f54a978c81b6a8c299bd945784e",
+          "candidate_id": "lc-20260727-a458ba28415a",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-07-27T15:45:14+08:00"
+        }
+      ]
+    }
+  },
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-24T19:43:58+08:00",
+  "finalized_at": "2026-07-24T19:43:58+08:00",
+  "updated_at": "2026-07-27T15:45:14+08:00",
+  "expectation": {
+    "summary": "移除冗余 wb-workflow skill 与未消费 Runtime，将 Workflow 规范、Schema、校验工具和 wb-create-skill 作者治理按配置分层契约落地",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "契约索引为 6 个 Workflow、64 个 Stage 且无 error/warning；专项 27 项与相关 88 项测试通过；config doctor、root layout、skill/routing/projection 和 quick gate 181/181 全部通过。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

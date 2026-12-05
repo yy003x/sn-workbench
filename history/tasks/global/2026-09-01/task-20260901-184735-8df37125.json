@@ -1,0 +1,323 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260901-184735-8df37125",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "pi-prd-split",
+      "workflow-architecture"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "落地七节点 NodeHandler 与 Action 执行架构",
+  "goal": "保持七节点 workflow identity 与恢复权威不变，落地 WorkflowController、NodeHandler、ActionScope、四字中文名及执行细节可观测能力。",
+  "expectation": {
+    "summary": "七个 Node 使用四字中文名及唯一 NodeHandler；Action 可观测但不成为业务状态；WorkflowController 负责全局调度，外部副作用保留 Operation。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "七个 NodeHandler、四字显示名和 Action exact-set 已落地",
+        "status": "met",
+        "evidence_refs": [
+          "src/workflow/nodes/",
+          "validation:workflow-identity-topology"
+        ]
+      },
+      {
+        "summary": "ActionScope 只写 fail-open events，不进入业务投影或恢复权威",
+        "status": "met",
+        "evidence_refs": [
+          "src/workflow/actions/",
+          "validation:action-scope"
+        ]
+      },
+      {
+        "summary": "唯一 WorkflowController、进度展示、契约和回归检查闭合",
+        "status": "met",
+        "evidence_refs": [
+          "src/workflow/workflow-controller.ts",
+          "validation:npm-run-check-8-of-8"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "WorkflowController、七个 NodeHandler、ActionScope、Action 进度面板、正式契约与测试"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "源码与契约已同步，42 项聚焦回归及最终 8 组核心检查通过；未越界执行运行 workspace 或远端 Lark。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "来源准备 → 需求分析 → 查询取证 → 方案设计 → 方案确认 → 需求拆分 → 审核发布。对于内部具体执行过程做优化，并在 Node 最小执行单元内记录或控制细节。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "Operations 改为 action，Node Owner 改为 NodeHandler，Controller 改为 WorkflowController，OperationScope 改为 ActionScope，Domain / Integration / Storage 真正执行具体动作。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 3,
+      "kind": "text",
+      "text": "产出计划以后按照计划执行落地。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-work",
+        "why": "用户明确授权按计划落地",
+        "what": "修改生产源码、契约、UI 和测试",
+        "how": "先冻结 workflow hash，再按垂直切片实现并运行原生门禁",
+        "status": "completed",
+        "result": "实现完成且核心验证通过",
+        "stage": "implementation"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-finalize",
+        "why": "实质实现任务需要脱敏收口",
+        "what": "记录预期、变更、验证和边界",
+        "how": "写入 TaskRecord V2 并运行 doctor 回读",
+        "status": "completed",
+        "result": "成功任务默认闭环",
+        "stage": "result"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "partial",
+        "summary": "首次核心检查 7/8，发现一个旧 Node 测试导入",
+        "step_sequences": [
+          1
+        ],
+        "blockers": [
+          "stale_test_import"
+        ]
+      },
+      {
+        "sequence": 2,
+        "status": "success",
+        "summary": "修复导入并完成 Handler runtime 收口后全部验证通过",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "计划内实现完成，workflow hash 保持 4c2ba34d2b05cc2d3727f0dbc2a49817a198354827a54890c914d316e758aba3，最终 check 8/8。"
+  },
+  "execution_result": {
+    "summary": "七节点已改为四字中文显示名和唯一 NodeHandler registry；引入 fail-open ActionScope 及进度展示；唯一控制器更名并由方案/审核 Handler 串联远端 effect。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "src/workflow/workflow-controller.ts"
+      },
+      {
+        "kind": "artifact",
+        "ref": "src/workflow/actions/"
+      },
+      {
+        "kind": "artifact",
+        "ref": "src/workflow/nodes/"
+      },
+      {
+        "kind": "artifact",
+        "ref": "src/app/progress.ts"
+      },
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/prd-split-workflow.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "src/workflow/workflow-controller.ts"
+      },
+      {
+        "path": "src/workflow/actions/scope.ts"
+      },
+      {
+        "path": "src/workflow/actions/types.ts"
+      },
+      {
+        "path": "src/workflow/nodes/types.ts"
+      },
+      {
+        "path": "src/workflow/nodes/index.ts"
+      },
+      {
+        "path": "src/app/progress.ts"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "npm run typecheck: PASS",
+        "status": "reported"
+      },
+      {
+        "summary": "聚焦回归: PASS 42/42",
+        "status": "reported"
+      },
+      {
+        "summary": "npm run check: PASS 8/8; .pi/check-runs/2026-09-01T10-43-44-234Z-ef781f96/report.json",
+        "status": "reported"
+      },
+      {
+        "summary": "git diff --check: PASS",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "未做真实 Pi/Lark Pilot 或远端 readback；静态 smoke 不替代运行验收。"
+      },
+      {
+        "summary": "Workbench validation selector 因本仓无其 schema 不适用；仓库原生门禁已通过。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "需要真实验收时，应另行授权在 ~/mycode/prd-split 按其契约运行。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "当前源码、Git working tree、类型检查、聚焦测试和核心 smoke 为证据；无 Provider transcript。"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": "~/mycode/pi-prd-split",
+        "branch": "main",
+        "base_commit": "35459ad6c349a4deb502e2d7d822d2fcb74580b7",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "src/workflow/workflow-controller.ts",
+          "src/workflow/actions/",
+          "src/workflow/nodes/",
+          "src/app/progress.ts",
+          "documents/designs/contracts/",
+          "AGENTS.md",
+          "README.md",
+          "tests/core/",
+          "scripts/check/core-manifest.json"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "Action 不升级为持久业务层级",
+        "rationale": "Node 继续作为最小调度重试单元，恢复仅依赖 checkpoint、generation、effect guard、ledger 与 receipt",
+        "alternatives": [
+          "新增 Action projection 或 receipt"
+        ],
+        "evidence_refs": [
+          "documents/designs/contracts/prd-split-workflow.md"
+        ]
+      },
+      {
+        "summary": "Operation 仅保留给外部调用及副作用协议",
+        "rationale": "operation identity、effect guard 与 UNKNOWN reconcile 是安全边界，不能机械改名",
+        "alternatives": [
+          "全仓机械重命名"
+        ],
+        "evidence_refs": [
+          "README.md",
+          "AGENTS.md"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "未授权 Git commit/push；变更保留在 working tree。"
+      },
+      {
+        "summary": "未执行运行 workspace、/prd-split 或真实 Lark mutation/readback。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/prd-split-workflow.md",
+        "summary": "Run/Node/Attempt/Action/Operation 与 owner 边界"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据验证证据判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/mycode/pi-prd-split",
+    "cwd_kind": "home_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-09-01T18:47:35+08:00",
+  "finalized_at": "2026-09-01T18:47:35+08:00",
+  "updated_at": "2026-09-01T18:47:35+08:00"
+}

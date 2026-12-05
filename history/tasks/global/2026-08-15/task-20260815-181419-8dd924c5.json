@@ -1,0 +1,236 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260815-181419-8dd924c5",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "refactor",
+      "governance",
+      "design-driven"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "baigong lark 域 Phase B 三包分层与分层门禁",
+  "goal": "按已晋升契约实施 Phase 3：lark 域拆 lark_cli/lark_runtime/lark_assistant 三包，分层门禁机器化，索引 stage 显式降级，待决事项收敛",
+  "expectation": {
+    "summary": "三包拆分保持行为等价与命令 id 稳定；分层由 entry_surface 门禁固化；两个待决事项决议写入契约；237 项域测试全绿",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "三包布局+分层门禁+索引 stage+契约决议全部落地并验证",
+        "status": "met",
+        "evidence_refs": [
+          "commit:d4d9be7",
+          "commit:db779ef",
+          "test:237-ok",
+          "gate:entry-surface-strict-ok"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "baigong/apps 三包 + 契约 Phase B 实施决议节"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "授权域（Phase 3 分层实施+契约决议+2 commit，不 push）内全部动作已执行并回读"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "继续实施 Phase 3 分层",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "not_applicable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-work",
+        "why": "契约 Phase 3 已由用户确认实施",
+        "what": "git mv 三包拆分+全量 import/路径/登记改写+分层门禁+依赖方向修正+索引 stage 显式化",
+        "how": "import 图证据驱动映射；entry_surface PROJECT_APP_LAYERING 表门禁",
+        "status": "completed",
+        "result": "commit d4d9be7（133 文件）；237 测试全过；命令 id 冒烟正常"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-design",
+        "why": "契约待决事项需随实施收敛",
+        "what": "Phase B 实施决议写入契约（DAG 化修订、聚合豁免/绑定位置决议、knowledge 域后续登记）",
+        "how": "契约原位更新+doctor 验证",
+        "status": "completed",
+        "result": "commit db779ef；doctor 无错"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "拆分与门禁一次闭合",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "Phase 3 目标达成：三包分层+门禁机器化+决议入契约，行为等价验证充分"
+  },
+  "execution_result": {
+    "summary": "lark 域完成三包分层（9+41+28 模块，git mv 保历史），分层门禁激活，索引 stage 显式降级，契约决议收敛",
+    "artifacts": [],
+    "changed_files": [],
+    "validations": [
+      {
+        "summary": "237 项 lark 域测试全过；entry_surface strict 三开关通过；root layout 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "命令 id 冒烟正常（runtime/remote 代理/assistant/knowledge）；scheduler validate_jobs 零错误",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "apps.knowledge.atomic_fs/mirror_content 豁免保持，登记为 knowledge 域后续治理"
+      },
+      {
+        "summary": "workflow stage 细化维持方向未逐 stage 落地，按需小步实施"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "knowledge 域治理可另行立项（atomic_fs 提升底座评估）"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "7eb4c8a",
+        "result_commits": [
+          "d4d9be7",
+          "db779ef"
+        ],
+        "related_commits": [],
+        "delivery": "committed",
+        "changed_paths": [
+          "baigong/apps/",
+          "apps/workspace/",
+          "apps/agent/conf/",
+          "configs/",
+          "skills/",
+          "scripts/validate.sh",
+          "documents/designs/"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "分层规则 DAG 化：cli 零同项目上游、其余包只向下依赖 cli",
+        "rationale": "实测 import 图显示 13 个 remote 模块直接使用 command/env 绑定，强制经 runtime 只能产生透传 theater（用户既有决策禁止）；不实现底层的机器化是 lark-cli 调用唯一存在于 lark_cli",
+        "alternatives": [
+          "runtime 门面 re-export（透传 theater）",
+          "assistant 经 runtime 间接调用（无语义收益）"
+        ],
+        "evidence_refs": [
+          "commit:d4d9be7"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不 push；命令 id 稳定；不动数据落点与 secret"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/baigong-lark-apps.md",
+        "summary": "Phase B 实施决议：DAG 分层、聚合豁免键细化、task-bindings 平台侧、knowledge 域后续登记"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据验证证据判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {
+    "wb_learning": {
+      "schema_version": 1,
+      "resolutions": [
+        {
+          "fingerprint": "sha256:1768b78d432e63a6dd2033c566eb5688e89cecfeb3e1aaedf07bd819ab59bb54",
+          "candidate_id": "lc-20260817-c9fe0c9c4cb4",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-08-21T14:33:21+08:00"
+        }
+      ]
+    }
+  },
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-15T18:14:19+08:00",
+  "finalized_at": "2026-08-15T18:14:19+08:00",
+  "updated_at": "2026-08-21T14:33:21+08:00"
+}

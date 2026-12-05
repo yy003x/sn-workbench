@@ -1,0 +1,279 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260901-132354-3206a5a7",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "run-owned",
+      "coordination",
+      "durability",
+      "migration"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "将 PTD target 与 publish effect 持久状态收敛为 Run-owned",
+  "goal": "把 runs/.ptd-targets 与 runs/.publish-locks 中的 durable business state 迁入各自 owner runs/<run-id>/，只保留瞬时跨 Run mutex，并完成源码、契约、测试和 live workspace 迁移回读。",
+  "expectation": {
+    "summary": "把 runs/.ptd-targets 与 runs/.publish-locks 中的 durable business state 迁入各自 owner runs/<run-id>/，只保留瞬时跨 Run mutex，并完成源码、契约、测试和 live workspace 迁移回读。",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "已完成 Run-owned coordination 改造：stable PTD claim 与 remote effect guard 归属 owner Run，跨 Run 仅使用带 instance/inode fence 和续租的瞬时 mutex；Controller、Lark checkpoint、publish ledger 崩溃恢复、一次性可恢复 migration、契约与核心测试同步闭合。live execution workspace 的两份原始记录已按原 Hash 恢复后迁入对应 Run，旧 roots 已归档并通过 receipt、Hash 和运行时 readback 验证。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "我希望这两个 .publish-locks/ runs/.ptd-targets/ 记录的数据 都放到 run-id 里面， 每一个run-id 都是独立拥有的。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "按照这个落地。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-work",
+        "why": "用户明确授权按既定 Run-owned 方案落地",
+        "what": "实现源码、契约、测试与 live workspace migration",
+        "how": "按当前 Controller 和 storage contract 修改，分层验证并执行可恢复迁移与 readback",
+        "status": "completed",
+        "result": "Run-owned durable records、瞬时 mutex、迁移工具和 live 数据均已闭合"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-repo",
+        "why": "高风险持久化与远端副作用围栏变更需要独立只读复审",
+        "what": "复核 mutex、owner gate、ledger 和 migration 崩溃恢复",
+        "how": "独立 reviewer 对最终 worktree、历史 identity、契约和测试定义做 evidence review",
+        "status": "completed",
+        "result": "最终 InvestigationResult/v1 findings 为空"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "已完成 Run-owned coordination 改造：stable PTD claim 与 remote effect guard 归属 owner Run，跨 Run 仅使用带 instance/inode fence 和续租的瞬时 mutex；Controller、Lark checkpoint、publish ledger 崩溃恢复、一次性可恢复 migration、契约与核心测试同步闭合。live execution workspace 的两份原始记录已按原 Hash 恢复后迁入对应 Run，旧 roots 已归档并通过 receipt、Hash 和运行时 readback 验证。",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "已完成 Run-owned coordination 改造：stable PTD claim 与 remote effect guard 归属 owner Run，跨 Run 仅使用带 instance/inode fence 和续租的瞬时 mutex；Controller、Lark checkpoint、publish ledger 崩溃恢复、一次性可恢复 migration、契约与核心测试同步闭合。live execution workspace 的两份原始记录已按原 Hash 恢复后迁入对应 Run，旧 roots 已归档并通过 receipt、Hash 和运行时 readback 验证。"
+  },
+  "execution_result": {
+    "summary": "已完成 Run-owned coordination 改造：stable PTD claim 与 remote effect guard 归属 owner Run，跨 Run 仅使用带 instance/inode fence 和续租的瞬时 mutex；Controller、Lark checkpoint、publish ledger 崩溃恢复、一次性可恢复 migration、契约与核心测试同步闭合。live execution workspace 的两份原始记录已按原 Hash 恢复后迁入对应 Run，旧 roots 已归档并通过 receipt、Hash 和运行时 readback 验证。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "scripts/migrate-run-owned-coordination.mjs"
+      },
+      {
+        "kind": "artifact",
+        "ref": "~/tmp/prd-split/runs/260829-195616-G4jJwrOgoiqxVKkm9mlcF1E0nxd/input/ptd-target-claim.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "~/tmp/prd-split/runs/260831-144253-G4jJwrOgoiqxVKkm9mlcF1E0nxd/input/ptd-publication-effect-guard.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "~/tmp/prd-split-run-owned-coordination-archive-20260901T1321/migration-receipt.json"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "AGENTS.md"
+      },
+      {
+        "path": "README.md"
+      },
+      {
+        "path": "documents/designs/contracts/prd-split-workflow.md"
+      },
+      {
+        "path": "package.json"
+      },
+      {
+        "path": "scripts/check/core-manifest.json"
+      },
+      {
+        "path": "scripts/migrate-run-owned-coordination.mjs"
+      },
+      {
+        "path": "src/app/composition.ts"
+      },
+      {
+        "path": "src/integrations/lark/publisher.ts"
+      },
+      {
+        "path": "src/integrations/lark/source.ts"
+      },
+      {
+        "path": "src/workflow/controller.ts"
+      },
+      {
+        "path": "src/workflow/ptd-target-registry.ts"
+      },
+      {
+        "path": "src/workflow/publish/ledger.ts"
+      },
+      {
+        "path": "src/workflow/run-coordination.ts"
+      },
+      {
+        "path": "src/workflow/target-mutex.ts"
+      },
+      {
+        "path": "src/workflow/steps/prd_prepare.ts"
+      },
+      {
+        "path": "src/workflow/steps/prd_review.ts"
+      },
+      {
+        "path": "src/workflow/steps/ptd_plan.ts"
+      },
+      {
+        "path": "tests/core/lark-ptd-publication.test.mjs"
+      },
+      {
+        "path": "tests/core/local-fallback-behavior.test.mjs"
+      },
+      {
+        "path": "tests/core/local-fallback-e2e.test.mjs"
+      },
+      {
+        "path": "tests/core/publish-ledger-reconcile.test.mjs"
+      },
+      {
+        "path": "tests/core/run-layout-policy.test.mjs"
+      },
+      {
+        "path": "tests/core/workflow-identity-topology.test.mjs"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "publish-ledger-reconcile targeted test passed 23/23",
+        "status": "reported"
+      },
+      {
+        "summary": "npm run typecheck passed",
+        "status": "reported"
+      },
+      {
+        "summary": "npm run check passed 8/8 in 23.1s; report .pi/check-runs/2026-09-01T05-17-40-806Z-d59a3448/report.json",
+        "status": "reported"
+      },
+      {
+        "summary": "independent wb-repo final review returned findings=[]",
+        "status": "reported"
+      },
+      {
+        "summary": "live migration receipt COMPLETE; target and archive SHA256 readback matched",
+        "status": "reported"
+      },
+      {
+        "summary": "RunCoordinationStore readback returned ACTIVE claim, APPLIED guard, legacy roots CLEARED and no blocking effects",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "未执行真实 Lark mutation；本次 live 操作只迁移本地 durable state"
+      },
+      {
+        "summary": "源码改动尚未 Git commit，按本轮授权边界保留 working tree"
+      },
+      {
+        "summary": "旧 root 原始 bytes 保留在 workspace 外的可恢复 archive，不再参与运行时扫描"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "如需 Git 交付，可另行授权 commit；无需为当前运行时数据再执行迁移"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "owner result receipt records verified success",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/tmp/pi-prd-split",
+    "cwd_kind": "home_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-09-01T13:23:54+08:00",
+  "finalized_at": "2026-09-01T13:23:54+08:00",
+  "updated_at": "2026-09-01T13:23:54+08:00"
+}

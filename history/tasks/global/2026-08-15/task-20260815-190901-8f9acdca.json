@@ -1,0 +1,226 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260815-190901-8f9acdca",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "refactor",
+      "governance"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "lark 域遗留项收口：knowledge 依赖收敛 + stage 粒度核验 + TaskRecord 交付",
+  "goal": "处理 Phase B 已登记遗留：apps.knowledge.atomic_fs/mirror_content 收敛、workflow stage 细化核验、TaskRecord Git 交付",
+  "expectation": {
+    "summary": "三个遗留项全部处置：双模块提升平台底座消除 lark_knowledge 豁免；stage 面核验闭合入契约；2 条 TaskRecord 提交",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "遗留项全部落地并验证（门禁+309 项测试+doctor）",
+        "status": "met",
+        "evidence_refs": [
+          "commit:bd5271c",
+          "commit:3e53c09",
+          "gate:strict-ok",
+          "test:309-ok"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "apps/workspace/{atomic_fs,mirror_content}.py + 契约遗留收口记录 + 2 TaskRecord commit"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "授权域（遗留处理+TaskRecord 提交，不 push）内全部完成并回读"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "把 遗留（已登记） 这些全部处理下",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "not_applicable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-work",
+        "why": "遗留 1 授权处理",
+        "what": "atomic_fs/mirror_content git mv 提升平台底座、PLATFORM_BASE 18→20、豁免消除、import 与测试同步",
+        "how": "stdlib-only 纯函数判定+底座清单制",
+        "status": "completed",
+        "result": "commit bd5271c；309 项测试全过；strict 门禁通过"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-work",
+        "why": "遗留 2/3 授权处理",
+        "what": "stage 面核验（2 个模型 stage 已全登记，粒度闭合入契约）；2 条 TaskRecord Git 交付",
+        "how": "skill_execution resolve 验证+契约原位更新",
+        "status": "completed",
+        "result": "契约更新；commit 3e53c09"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "遗留一次收口",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "三个遗留项全部处置完毕，验证充分"
+  },
+  "execution_result": {
+    "summary": "PLATFORM_BASE 扩至 20 模块，lark_knowledge 跨域豁免清零；stage 粒度按实际闭合；TaskRecord 已入库",
+    "artifacts": [],
+    "changed_files": [],
+    "validations": [
+      {
+        "summary": "root layout/entry surface strict 通过；309 项相关域测试全过；skill_execution/design doctor 无错",
+        "status": "reported"
+      },
+      {
+        "summary": "kb-runtime status/doctor 冒烟正常（doctor 数据漂移为既有 warn 级项）",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "无新增遗留；knowledge 域 mirror_promotion 仍留 apps.knowledge（域内治理，无跨域豁免）"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "db779ef",
+        "result_commits": [
+          "bd5271c",
+          "3e53c09"
+        ],
+        "related_commits": [],
+        "delivery": "committed",
+        "changed_paths": [
+          "apps/workspace/",
+          "apps/knowledge/",
+          "baigong/apps/lark_knowledge/",
+          "documents/designs/contracts/baigong-lark-apps.md",
+          "history/tasks/"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "mirror_content 随 atomic_fs 一并提升平台底座，否决 kb-runtime 子进程边界",
+        "rationale": "两模块均 stdlib-only 纯函数；mirror_content 是 knowledge 与 lark_knowledge 共享的镜像内容契约；逐文档子进程评估属形式化边界（与透传 theater 同类否决理由）",
+        "alternatives": [
+          "mirror_content 改 kb-runtime 命令边界（原契约选项）",
+          "保留聚合豁免"
+        ],
+        "evidence_refs": [
+          "commit:bd5271c"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不 push；不动数据落点与 secret"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/baigong-lark-apps.md",
+        "summary": "遗留收口记录：底座提升、stage 粒度闭合"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据验证证据判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {
+    "wb_learning": {
+      "schema_version": 1,
+      "resolutions": [
+        {
+          "fingerprint": "sha256:9dcb2a63619ce9beff258862f57ccb3257e68bc5fd60563e6aa6b26c1ba2b6f7",
+          "candidate_id": "lc-20260817-c9fe0c9c4cb4",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-08-21T14:33:21+08:00"
+        }
+      ]
+    }
+  },
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-15T19:09:01+08:00",
+  "finalized_at": "2026-08-15T19:09:01+08:00",
+  "updated_at": "2026-08-21T14:33:21+08:00"
+}

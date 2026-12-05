@@ -1,0 +1,204 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260903-115541-8637446f",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "skill-governance",
+      "projection"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "精简 make skill 治理入口",
+  "goal": "移除已退役的 legacy Skill cleanup，使 make skill 只维护当前 Skill index 与 owned Codex Projection",
+  "expectation": {
+    "summary": "移除已退役的 legacy Skill cleanup，使 make skill 只维护当前 Skill index 与 owned Codex Projection",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "已删除 make skill clean、cleanup-legacy CLI 与旧 .codex/.claude/.grok 扫描实现；make skill 现在只刷新 skills/index.json 并同步 owned .agents/skills Projection。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "保持 make skill 的功能干净",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-create-skill",
+        "why": "完成路由给当前 owner 的用户目标",
+        "what": "移除已退役的 legacy Skill cleanup，使 make skill 只维护当前 Skill index 与 owned Codex Projection",
+        "how": "按照 wb-create-skill contract 执行并回读结果",
+        "status": "completed",
+        "result": "已删除 make skill clean、cleanup-legacy CLI 与旧 .codex/.claude/.grok 扫描实现；make skill 现在只刷新 skills/index.json 并同步 owned .agents/skills Projection。"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "已删除 make skill clean、cleanup-legacy CLI 与旧 .codex/.claude/.grok 扫描实现；make skill 现在只刷新 skills/index.json 并同步 owned .agents/skills Projection。",
+        "step_sequences": [
+          1
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "已删除 make skill clean、cleanup-legacy CLI 与旧 .codex/.claude/.grok 扫描实现；make skill 现在只刷新 skills/index.json 并同步 owned .agents/skills Projection。"
+  },
+  "execution_result": {
+    "summary": "已删除 make skill clean、cleanup-legacy CLI 与旧 .codex/.claude/.grok 扫描实现；make skill 现在只刷新 skills/index.json 并同步 owned .agents/skills Projection。",
+    "artifacts": [],
+    "changed_files": [
+      {
+        "path": "Makefile"
+      },
+      {
+        "path": ".gitignore"
+      },
+      {
+        "path": "README.md"
+      },
+      {
+        "path": "apps/agent/skill_governance.py"
+      },
+      {
+        "path": "apps/agent/tests/test_skill_governance.py"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-skill-scope-projection-contract.md"
+      },
+      {
+        "path": "workbench/wb-create-skill/SKILL.md"
+      },
+      {
+        "path": "workbench/wb-create-skill/references/validation-gates.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "make skill: status=ready, changed=0",
+        "status": "reported"
+      },
+      {
+        "summary": "make skill check: status=pass, skill_count=36",
+        "status": "reported"
+      },
+      {
+        "summary": "make skill clean: retired action rejected with exit 2",
+        "status": "reported"
+      },
+      {
+        "summary": "targeted unittest suites: 49 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "validation selector: passed, receipt vr_0efc77e574028776a6c55606",
+        "status": "reported"
+      },
+      {
+        "summary": "scripts/validate.sh --quick: 167 passed, 3 non-blocking warnings, 0 failed",
+        "status": "reported"
+      },
+      {
+        "summary": "git diff --check: passed",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "仓库级 quick gate 仍报告 3 个与本次变更无关的非阻断外部集成 warning"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "received",
+    "reason": "owner result receipt records verified success",
+    "question": null,
+    "completion": "partial",
+    "satisfaction": "unknown",
+    "routing_quality": "correct",
+    "expected_skill": null,
+    "comment": "make skill clean 需要保留，但改为只清理 ~/.agents/skills 中由 Workbench 管理的投影。",
+    "responses": [
+      {
+        "completion": "partial",
+        "satisfaction": "unknown",
+        "routing_quality": "correct",
+        "expected_skill": null,
+        "comment": "make skill clean 需要保留，但改为只清理 ~/.agents/skills 中由 Workbench 管理的投影。",
+        "recorded_at": "2026-09-03T12:01:26+08:00"
+      }
+    ],
+    "received_at": "2026-09-03T12:01:26+08:00"
+  },
+  "learning_signal": {
+    "needs_review": true,
+    "reasons": [
+      "user_completion:partial"
+    ],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-09-03T11:55:41+08:00",
+  "finalized_at": "2026-09-03T11:55:41+08:00",
+  "updated_at": "2026-09-03T12:01:26+08:00"
+}

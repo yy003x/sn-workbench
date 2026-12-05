@@ -1,0 +1,205 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260722-202719-5845e356",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "analysis",
+    "tags": [
+      "config",
+      "schema"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "评估 sn-cli provider schema 冗余字段",
+  "goal": "解释 native、depends、execution、tmux、env、override_policy 和 prompt 字段的真实用途，并给出不丢能力的精简方向",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "看下configs配置的schema定义的native  depends execution 这几个配置我不太理解干什么，还有  tmux 这个和executor=tmux 有没有冲突，是不是很冗余， env_ 这些多余吗？  override_policy 这个是干什么的，有必要吗？prompt_ 的也比较多。  这些问题可能不是很专业， 你可以为我一一解答，并且讨论下一步有什么优化空间。",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-runtime",
+        "why": "需要从真实 schema、解析器和执行链路解释配置字段",
+        "what": "只读追踪 profile schema、normalization、provider、daemon、tmux carrier、环境和 override 调用面",
+        "how": "inspect 模式，读取目标代码与当前 11 个 profile，并运行 provider 定向契约测试",
+        "status": "completed",
+        "result": "确认当前 profile 使用情况、字段语义、重叠边界和精简候选"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-finalize",
+        "why": "只读评估完成后记录证据与建议状态",
+        "what": "记录分析结论、验证和下一步候选，不把建议标记为已实施",
+        "how": "基于当前对话和实际读取/测试生成脱敏 TaskRecord V2",
+        "status": "completed",
+        "result": "分析任务闭环，仓库未修改"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "schema 字段与执行链路逐项核对完成",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "已从 schema、Go 结构体、请求准备、daemon、tmux carrier 和现有配置核实字段语义；相关 provider 定向测试通过。"
+  },
+  "execution_result": {
+    "summary": "native 与 api.runtime 使用同一 Agent 引擎但能力不完全相同；depends/execution 是 daemon 高级编排和进程注入；executor 与 tmux 对象存在 1:1 配置冗余；CLI env_passthrough 普通 command 下近似无效但 env_unset 有必要；override_policy 只约束 typed overrides；prompt_delivery/prompt_args 当前模板未使用，可内置默认。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "schema 字段用途与当前使用率分析"
+      },
+      {
+        "kind": "artifact",
+        "ref": "分阶段精简建议"
+      }
+    ],
+    "changed_files": [],
+    "validations": [
+      {
+        "summary": "读取 resources/schema/provider-profile.schema.json 与实际 Go 加载/执行链路",
+        "status": "reported"
+      },
+      {
+        "summary": "枚举 configs 下 11 个 profile：无 native/depends/execution/executor/tmux/prompt/env_passthrough 使用",
+        "status": "reported"
+      },
+      {
+        "summary": "go test ./internal/provider -run Native|Tmux|DaemonExecution|Depend|Env|Override|Prompt -count=1 通过",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "尚未检查用户 live ~/.sn/configs 是否存在高级字段；删除前必须先做 live inventory 和显式迁移。"
+      },
+      {
+        "summary": "execution.shim 仍生成旧式 sn-cli tools open-url，保留该能力前需单独审计。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "用户确认精简边界后，先形成新最小 schema 与兼容迁移地图，再进入修改。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "只读分析，没有修改 runtime 仓库；工作区已有脏改不属于本任务。"
+    ]
+  },
+  "git_evidence": {
+    "status": "not_applicable",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "普通 profile 应只暴露高频 provider 参数；低频 daemon、Agent engine 和 prompt transport 能力应删除、内置或迁移到独立高级配置。",
+        "rationale": "当前发行的 11 个 profile 完全不使用 native、depends、execution、profile tmux 和 prompt 字段，且部分高级路径存在语义重叠或陈旧入口。",
+        "alternatives": [
+          "保持完整 schema 只补文档",
+          "仅删除零使用字段但不调整边界"
+        ],
+        "evidence_refs": [
+          "resources/schema/provider-profile.schema.json",
+          "internal/provider/config.go",
+          "internal/provider/request.go",
+          "internal/provider/tmux_provider.go",
+          "internal/provider/native_provider.go"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "本轮只读，不修改 schema、代码、配置、Git 或 ~/.sn。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "docs/cli-routing-contract.md",
+        "summary": "session open 的 tmux carrier 与 profile executor=tmux 是不同执行语义，后续简化不能破坏 carrier 路由。"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据代码追踪与定向测试完成只读评估，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/go/run/runtime",
+    "cwd_kind": "home_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-22T20:27:19+08:00",
+  "finalized_at": "2026-07-22T20:27:19+08:00",
+  "updated_at": "2026-07-22T20:27:19+08:00",
+  "expectation": {
+    "summary": "解释 native、depends、execution、tmux、env、override_policy 和 prompt 字段的真实用途，并给出不丢能力的精简方向",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "已从 schema、Go 结构体、请求准备、daemon、tmux carrier 和现有配置核实字段语义；相关 provider 定向测试通过。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

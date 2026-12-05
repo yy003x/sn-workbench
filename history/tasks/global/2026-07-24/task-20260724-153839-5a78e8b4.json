@@ -1,0 +1,243 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260724-153839-5a78e8b4",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "git",
+      "governance"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "收口 commit 为非阻塞全量本地提交",
+  "goal": "让 commit 提交全部未提交改动，仅 Git 自身失败可阻断，并将模型 stage 重命名为 commit_plan 和 commit_message",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "commit 执行以后，所有非Git 自身错误、仓库 Git hook 以及模型规划/计划解析失败不应该阻塞操作；commit 只负责把所有未提交改动合理提交并完善 commit 信息；wb_git.plan 改为 commit_plan commit_message。",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-doctor",
+        "why": "定位现有阻断来源",
+        "what": "核对 secret scan、workflow gate、hook 和模型 JSON 解析路径",
+        "how": "读取入口、配置、测试和错误调用链",
+        "status": "completed",
+        "result": "确认旧实现把非 Git 校验和模型输出契约作为硬阻断"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-runtime",
+        "why": "实施提交入口改造",
+        "what": "改造 auto_commit 和 staged helper",
+        "how": "移除自动扫描与校验，使用 --no-verify，并为模型异常提供单批降级",
+        "status": "completed",
+        "result": "commit 入口只保留 Git 原生失败边界"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-git",
+        "why": "统一 Git 提交契约和 stage 命名",
+        "what": "更新 skill 文档、prompt、配置和回归测试",
+        "how": "使用 commit_plan/commit_message 两级配置并验证全量提交行为",
+        "status": "completed",
+        "result": "模型规划成为可选增强，失败时提交不中断"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-workflow",
+        "why": "保持并行 workflow 契约一致",
+        "what": "校验 wb-git workflow 不再要求 Gate",
+        "how": "将 git-mutation 的命令授权语义与其它 mutating profile 隔离",
+        "status": "completed",
+        "result": "workflow registry 和 26 项 workflow 测试通过"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "实现、目标仓库 dry-run 与核心回归均通过；quick gate 仅剩既有外部环境失败",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "核心实现与目标报错场景均已验证，非 Git 阻断被移除，Git 写入仍保留本地失败边界"
+  },
+  "execution_result": {
+    "summary": "commit 现在跳过 hook 和自动校验；模型不可用、空输出、非法 JSON、计划不完整或配置错误时自动单批提交；stage 更名为 commit_plan 和 commit_message",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "wb-git commit wrapper"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "skills/wb-git/scripts/auto_commit.py"
+      },
+      {
+        "path": "skills/wb-git/scripts/commit-staged-message.sh"
+      },
+      {
+        "path": "configs/skill-execution.json"
+      },
+      {
+        "path": "apps/agent/tests/test_wb_git_helpers.py"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "50 项 wb-git/model execution 单测通过",
+        "status": "reported"
+      },
+      {
+        "summary": "26 项 workflow 测试通过",
+        "status": "reported"
+      },
+      {
+        "summary": "pi-prd-split dry-run 确认不扫描且不传文件正文",
+        "status": "reported"
+      },
+      {
+        "summary": "quick gate 186 通过，5 个既有环境项失败",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "本机缺少 native-mock profile，仓库全量 quick gate 仍有 3 个 sn-cli 环境失败"
+      },
+      {
+        "summary": "guanlan 当前 repo root 发现失败，导致 2 个无关 quick gate 失败"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "200c6e86fb9310df9bf21e306efc3f7b61531a65",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "skills/wb-git/scripts/auto_commit.py",
+          "skills/wb-git/scripts/commit-staged-message.sh",
+          "configs/skill-execution.json",
+          "wb/agent/skill_execution.py"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "commit 命令本身即 whole-worktree 授权，模型只提供可选分批建议",
+        "rationale": "用户明确要求任何非 Git 错误均不得阻断提交；因此 secret scan、workflow gate、hook 和模型输出校验均不再拥有阻断权",
+        "alternatives": [
+          "保留扫描为 warning",
+          "保留 hook 并在失败后重试"
+        ],
+        "evidence_refs": [
+          "apps/agent/tests/test_wb_git_helpers.py"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不执行 push；不改目标仓库的 faux-provider.ts 内容"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "skills/wb-git/references/commit-workflow.md",
+        "summary": "commit 全量授权、模型单次可选规划、单批降级和仅 Git 失败边界"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "已依据实现和回归证据判定成功，默认闭环",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-24T15:38:39+08:00",
+  "finalized_at": "2026-07-24T15:38:39+08:00",
+  "updated_at": "2026-07-24T15:38:39+08:00",
+  "expectation": {
+    "summary": "让 commit 提交全部未提交改动，仅 Git 自身失败可阻断，并将模型 stage 重命名为 commit_plan 和 commit_message",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "核心实现与目标报错场景均已验证，非 Git 阻断被移除，Git 写入仍保留本地失败边界"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

@@ -1,0 +1,220 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260723-203823-7bb2c3fa",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "analysis",
+    "tags": [
+      "skill",
+      "usage"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "盘点当前仓库高频 skill 与命令面",
+  "goal": "基于当前 skill 索引、TaskRecord、路由配置和真实 CLI 帮助，识别当前最常用 skill，并列出功能、场景、子命令与底层 cross-skill/model stage",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "你看下当前仓库最常用的skill是哪几个？ 他们都提供什么功能，具体场景和底层skill 子命令都列出来。",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-runtime",
+        "why": "需要完整盘点当前仓库的 skill 使用、职责和真实命令面",
+        "what": "只读核对 skills/index.json、history/tasks、routing/execution 配置、SKILL.md、CLI help 与迁移 Git 历史",
+        "how": "inspect/understand 边界；用 TaskRecord distinct task touch 统计 current/native 样本，并对公开命令和 wb-model stage 做实测回读",
+        "status": "completed",
+        "result": "确认当前主力 skill、条件型 skill、退役 skill 干扰项、命令树和 telemetry 边界"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-finalize",
+        "why": "实质仓库盘点完成后保存脱敏证据与统计口径",
+        "what": "记录只读分析、验证结果和已知统计限制",
+        "how": "通过 TaskRecord V2 manager 写入 global history，不复制命令原始输出或 Provider transcript",
+        "status": "completed",
+        "result": "任务按 success 闭环"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "本地索引、TaskRecord 与命令面完成交叉核对；模型辅助复核失败未影响源文件证据结论",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "已从当前索引、26 条 native TaskRecord、当前架构迁移后的 8 条记录、路由/执行配置和真实 CLI help 核实高频 skill 及命令面。"
+  },
+  "execution_result": {
+    "summary": "当前主力为 wb-runtime、wb-finalize、wb-design、wb-create-skill；wb-git、wb-doctor 属条件型常用，wb-chat 与 wb-model 因无持久调用 telemetry 不能按 TaskRecord 排名。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "当前 skill 使用排名、功能场景、命令树与底层 stage 映射"
+      }
+    ],
+    "changed_files": [],
+    "validations": [
+      {
+        "summary": "scripts/agent-run python -m apps.agent.skill_index --check: OK",
+        "status": "reported"
+      },
+      {
+        "summary": "scripts/agent-run wb-learning task-review --days 30: 85 条窗口记录，其中 native 26、legacy_migration 57、derived 2",
+        "status": "reported"
+      },
+      {
+        "summary": "scripts/agent-run wb-finalize doctor: ok=true，112 条 canonical TaskRecord 无 errors/warnings",
+        "status": "reported"
+      },
+      {
+        "summary": "各高频 skill CLI --help 与 SKILL.md 命令面逐项回读",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "wb-chat 轻量问答不创建 TaskRecord，wb-model 物理调用也不逐次持久化，因此排名仅代表可审计的实质任务使用。"
+      },
+      {
+        "summary": "wb-runtime inspect.sh understand 在当前 macOS Bash 入口触发 UNDERSTAND_ARGS[@]: unbound variable；底层 cx-spark 失败、cx fallback 未返回后已中止，未获得模型复核报告。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "如需全量真实调用排名，应另行设计不保存 prompt 的按 skill/stage 聚合 telemetry。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "统计以每条 TaskRecord 内 skill 去重后的任务命中数为主，step 次数只作辅助；当前 active skill 以 live skills/index.json 为准。"
+    ]
+  },
+  "git_evidence": {
+    "status": "not_applicable",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "用 distinct task touch 而非 step 总数定义最常用，并以当前 active index 过滤退役 skill。",
+        "rationale": "step 数会被单任务多阶段放大；wb-execute/wb-spark 已在当前架构迁移中删除，不能作为当前排名。",
+        "alternatives": [
+          "按所有 step 直接排序",
+          "按 skill 源文件引用次数排序"
+        ],
+        "evidence_refs": [
+          "skills/index.json",
+          "history/tasks/",
+          "1398286"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "本轮不修改 skill、代码、配置、Git 或外部系统；仅由 wb-finalize 写入 canonical TaskRecord。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "history/README.md",
+        "summary": "TaskRecord V2 的 execution_process.steps 记录实际 skill 使用与证据来源。"
+      },
+      {
+        "ref": "config/skill-execution.json",
+        "summary": "wb-model stage 到 profile/fallback/timeout 的当前事实源。"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据当前仓库事实和可复现统计完成只读盘点，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {
+    "wb_learning": {
+      "schema_version": 1,
+      "resolutions": [
+        {
+          "fingerprint": "sha256:bf27b8cd43bd05889a3398ea4a0d2d5784a7c4831050e284841e1062d2da9f91",
+          "candidate_id": "lc-20260727-3627c280b2b3",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-07-27T15:45:14+08:00"
+        }
+      ]
+    }
+  },
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-23T20:38:23+08:00",
+  "finalized_at": "2026-07-23T20:38:23+08:00",
+  "updated_at": "2026-07-27T15:45:14+08:00",
+  "expectation": {
+    "summary": "基于当前 skill 索引、TaskRecord、路由配置和真实 CLI 帮助，识别当前最常用 skill，并列出功能、场景、子命令与底层 cross-skill/model stage",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "已从当前索引、26 条 native TaskRecord、当前架构迁移后的 8 条记录、路由/执行配置和真实 CLI help 核实高频 skill 及命令面。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

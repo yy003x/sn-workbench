@@ -1,0 +1,212 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260726-215317-ddf3d3b6",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "diagnosis",
+    "tags": [
+      "install",
+      "go"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "诊断 make install 失败",
+  "goal": "定位当前 sn-runtime 项目执行 make install 的失败原因，并提供可验证的处理方向。",
+  "expectation": {
+    "summary": "基于当前仓库和本机安装状态复现 make install 错误，说明根因，不修改项目或现有安装。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "复现当前 make install 失败并定位具体阶段与根因",
+        "status": "met",
+        "evidence_refs": [
+          "validation:broken-modcache",
+          "validation:clean-install",
+          "validation:current-home-simulation"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "错误根因、验证证据与安全处理建议"
+      }
+    ],
+    "authorization_scope": "read_only",
+    "assessment": {
+      "status": "met",
+      "summary": "已在不改动现有 ~/.sn 安装的前提下复现两个顺序阻塞点，并用对照安装验证。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "看一下当前项目为什么使用make install 提示错误",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-finalize",
+        "why": "按 Workbench 实质诊断任务的收尾约定保存脱敏语义快照",
+        "what": "核对诊断目标、Git 状态、复现与对照验证证据",
+        "how": "记录根因、验证、风险和后续处理方向，不复制命令日志或配置内容",
+        "status": "completed",
+        "result": "完成收尾记录并确认目标仓库无改动"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "先复现默认构建缓存失败，再用标准模块缓存完成干净安装，最后以当前配置副本复现旧 profile 校验失败。",
+        "step_sequences": [
+          1
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "当前错误已定位：Makefile 强制使用的 /tmp/go-mod 已损坏；修正缓存后，遗留的 api-anthropic-agent.json 又因旧嵌套 schema 被新版严格校验拒绝。两个结论均有独立对照验证。"
+  },
+  "execution_result": {
+    "summary": "make install 存在两个顺序阻塞点：损坏的临时 Go module cache，以及升级后被保留但已不兼容的旧 API profile。目标仓库与现有安装均未修改。",
+    "artifacts": [],
+    "changed_files": [],
+    "validations": [
+      {
+        "summary": "GOMODCACHE=/tmp/go-mod go mod verify：两个依赖目录被判定 modified，且编译所需文件缺失。",
+        "status": "reported"
+      },
+      {
+        "summary": "使用 go env GOMODCACHE 指向的标准缓存，在临时 SN_CLI_HOME 中 make install 成功，sn-cli --version 正常。",
+        "status": "reported"
+      },
+      {
+        "summary": "复制当前 ~/.sn/configs 到临时 home 后安装，稳定复现 api-anthropic-agent.json unknown field api。",
+        "status": "reported"
+      },
+      {
+        "summary": "目标仓库 git status 保持 clean。",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "用户未提供原始报错文本；当前环境同时存在两个错误，实际首次看到哪一个取决于构建缓存命中情况。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "先改用标准 GOMODCACHE 或重建 /tmp/go-mod，再移出或按当前扁平契约重建遗留 api-anthropic-agent profile。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "partial",
+    "validation": "recorded",
+    "notes": [
+      "缺少用户原始错误文本，但已直接复现当前环境的完整失败链。"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": "~/.sn/source/sn-runtime",
+        "branch": "main",
+        "base_commit": "2f93aca4148cef10c93c4aae32bf277bae855b8e",
+        "result_commits": [],
+        "related_commits": [
+          "087298a"
+        ],
+        "delivery": "working_tree",
+        "changed_paths": []
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "将缓存损坏与旧配置不兼容作为两个独立、顺序发生的根因报告",
+        "rationale": "标准缓存的干净安装成功排除了源码与安装脚本的一般性故障；带当前配置的临时安装进一步暴露第二层 schema 阻塞。",
+        "alternatives": [
+          "直接修改 ~/.sn 后重试，但超出只读诊断授权且会覆盖用户状态"
+        ],
+        "evidence_refs": [
+          "Makefile:15",
+          "install.sh:291",
+          "install.sh:303",
+          "docs/cli-routing-contract.md:91",
+          "087298a"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "诊断过程不得修改现有 ~/.sn 配置或安装 binary。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "docs/cli-routing-contract.md",
+        "summary": "公开 profile 仅允许 CLI/API 两种扁平结构并严格拒绝未知字段。"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "已依据复现与对照验证判定诊断成功，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/.sn/source/sn-runtime",
+    "cwd_kind": "home_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-26T21:53:17+08:00",
+  "finalized_at": "2026-07-26T21:53:17+08:00",
+  "updated_at": "2026-07-26T21:53:17+08:00"
+}

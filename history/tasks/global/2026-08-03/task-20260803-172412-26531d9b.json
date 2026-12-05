@@ -1,0 +1,318 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260803-172412-26531d9b",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "design",
+    "tags": [
+      "wb-design-workflow",
+      "high-value-prompt-followup",
+      "learning-review-requested",
+      "review-exhausted",
+      "f002-rule-confirmed"
+    ]
+  },
+  "relations": {
+    "parent_task_id": "task-20260801-174727-93a27390",
+    "related_task_ids": [
+      "task-20260731-171938-825e4053"
+    ],
+    "supersedes_task_ids": []
+  },
+  "title": "确认 F-002 并纠正 wb-design 六轮累计交付",
+  "goal": "确认 F-002 规则后，机械核对同一 campaign 的全部评审轮次，停止越界续跑，并将最高合法 R3-v2 落为 unverified pending 设计。",
+  "expectation": {
+    "summary": "不超过6个累计 review cycle；按最高合法得分版本落地 pending；记录 F-002 规则确认但不伪造技术 pass；保留高价值输入学习标记。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "同一 campaign 的六轮已完整计数，未提交第7轮",
+        "status": "met",
+        "evidence_refs": [
+          "R3 scores=62,82,89",
+          "landing scores=42,49,35",
+          "terminal=review_exhausted"
+        ]
+      },
+      {
+        "summary": "最高合法 R3-v2 已落地为 revision=2、drafted+pending+not_started+unverified",
+        "status": "met",
+        "evidence_refs": [
+          "documents/designs/pending/wb-design-sn-cli.md",
+          "wb-design doctor:ok"
+        ]
+      },
+      {
+        "summary": "F-002 用户规则确认与技术 verified_resolved 被明确区分",
+        "status": "met",
+        "evidence_refs": [
+          "documents/designs/pending/wb-design-sn-cli.md#当前评审与实施状态"
+        ]
+      },
+      {
+        "summary": "高价值输入 follow-up 使用可检索 classification tags 保存",
+        "status": "met",
+        "evidence_refs": [
+          "classification:high-value-prompt-followup",
+          "classification:learning-review-requested"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "documents/designs/pending/wb-design-sn-cli.md"
+      },
+      {
+        "summary": "history/tasks/global 下的 TaskRecord V2"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "设计 landing 与历史标记已完成；review gate 正确保持 unverified，未越权进入实现。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "允许增加到6轮上限，和减低阈值分数两种选择。本次选择增加到6轮上限。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "按照当前最高分数的版本 完成设计。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 3,
+      "kind": "text",
+      "text": "我希望落地 documents/designs/pending/wb-design-sn-cli.md 还有什么确认的问题吗",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 4,
+      "kind": "text",
+      "text": "确认 F-002 规则",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "not_applicable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-repo",
+        "why": "核对当前仓库、既有设计与累计评审原件",
+        "what": "验证六轮映射、候选分数、当前文件漂移和 task-owned 边界",
+        "how": "只读当前文件、结构化 critic/certificate 与 git 状态",
+        "status": "completed",
+        "result": "确认六轮已耗尽，R3-v2=89 为唯一最高合法 incumbent；landing 三候选不能替换"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-design",
+        "why": "按用户最高分交付和 F-002 确认更新 pending",
+        "what": "终止 v7 dispatch，重建 revision 2 pending 并保持未验证实施门禁",
+        "how": "以 R3-v2 /design 为主体，追加明确区分的 terminal controller overlay，再运行 owner doctor 与 selector",
+        "status": "completed",
+        "result": "pending 已落地；drafted+pending+not_started+unverified，无 sidecar、无 handoff"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-finalize",
+        "why": "保存用户要求的高价值 follow-up 与可学习决策",
+        "what": "创建脱敏 TaskRecord 并关联原始高价值输入和上一设计任务",
+        "how": "仅记录四条相关用户输入、设计路径、验证、风险和决策，不复制 Provider transcript 或临时 artifact",
+        "status": "completed",
+        "result": "TaskRecord V2 已创建并带特殊标签"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "发现既有 continuation envelope 重置了全局轮次后，停止新 Session 提交，按真实六轮结果落地最高合法版本。",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "用户要求的 F-002 规则确认、六轮上限纠正、最高合法版本 landing 和特殊历史标记均已完成；实现被正确留在门禁外。"
+  },
+  "execution_result": {
+    "summary": "R3-v2 已替换非最高分 landing subject，写入 documents/designs/pending/wb-design-sn-cli.md revision 2；F-002 保持 technical open，未创建 sidecar/attachment，未触发 wb-work。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/pending/wb-design-sn-cli.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "documents/designs/pending/wb-design-sn-cli.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "validation_selector：唯一 task-owned 文件 git diff check 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-design doctor --json：ok=true、0 errors、0 warnings",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-design list --json：pending 设计已被 owner 识别",
+        "status": "reported"
+      },
+      {
+        "summary": "六轮 score/certificate 回读：62,82,89,42,49,35；selected_incumbent=R3-v2；release_eligible=false；terminal=review_exhausted",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "F-002 仍为 blocker/open，当前设计不能 checked、implementation_plan、handoff 或 wb-work。"
+      },
+      {
+        "summary": "55-file 评审 snapshot 已相对当前仓库漂移；88/82 与 core_rule_sync overlay 未经新的 critic，不能继承 89 分。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "若继续开发，以当前 repo evidence 开启新的 wb-design workflow；先闭合 F-002 并获得 fresh critic pass，再选择 core_rule_sync branch。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "只使用当前仓库文件、结构化评审/certificate 与 owner 验证；未保存 Provider transcript、完整 prompt、Session 输出或临时 artifact。"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "c4d9153e35e5a3c98a3ae6b96036ea1698eb8228",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "documents/designs/pending/wb-design-sn-cli.md"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "停止 v7 并将全局六轮 terminal 纠正为 review_exhausted",
+        "rationale": "R3 的 3 个有效 critic 与 landing 的 3 个有效 critic共享 frozen context/rubric；review-policy extension明确 loop3→4，不能把 landing重新编号为1→3。",
+        "alternatives": [
+          "提交第7轮 author/critic",
+          "继续沿用错误 global_review_cycle=4 envelope"
+        ],
+        "evidence_refs": [
+          "R3 monotonic-certificate-r3",
+          "review-policy-extension-r3-to-r6"
+        ]
+      },
+      {
+        "summary": "选择 R3-v2 作为 pending 设计主体",
+        "rationale": "R3-v2 score=89、pairwise monotonic且为 selected incumbent；landing 42/49/35 均未满足 global>=2 pairwise与 hard gates。",
+        "alternatives": [
+          "保留非最高分 landing v2 subject",
+          "采用 unreviewed controller draft"
+        ],
+        "evidence_refs": [
+          "documents/designs/pending/wb-design-sn-cli.md"
+        ]
+      },
+      {
+        "summary": "F-002 用户确认不写成技术 pass",
+        "rationale": "用户确认的是规则；只有 controller 机械验证和独立 critic FindingVerification 才能产生 verified_resolved。",
+        "alternatives": [
+          "把用户确认直接映射为 critic pass"
+        ],
+        "evidence_refs": [
+          "documents/designs/pending/wb-design-sn-cli.md#当前评审与实施状态"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不超过6个 semantic review cycle；artifact attempt 不得伪装成新 review 额度。"
+      },
+      {
+        "summary": "旧功能硬切，不保留兼容路径；当前不授权 Git commit/push 或远端写入。"
+      },
+      {
+        "summary": "review_exhausted 与 F-002 open 时禁止 implementation_plan、handoff、wb-work 和 promotion。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/pending/wb-design-sn-cli.md",
+        "summary": "最高合法 R3-v2 语义主体的 unverified wb-design sn-cli Session 累计工作流 pending 设计"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "当前设计 landing 与历史标记均有文件和 owner 验证证据，按 success 默认闭环；后续问题可直接补充。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-03T17:24:12+08:00",
+  "finalized_at": "2026-08-03T17:24:12+08:00",
+  "updated_at": "2026-08-03T17:24:12+08:00"
+}

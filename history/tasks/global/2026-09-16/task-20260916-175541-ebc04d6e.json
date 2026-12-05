@@ -1,0 +1,211 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260916-175541-ebc04d6e",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "skill_evolution",
+    "tags": [
+      "wb-naming",
+      "tests-layout-audit"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [
+      "task-20260916-162635-794ed329"
+    ],
+    "supersedes_task_ids": []
+  },
+  "title": "完善 wb-naming 仓库理解与测试布局并审查全部 Skill",
+  "goal": "落实 wb-naming 理解机制、证据复用和结构场景验收；所有测试资产归 tests；只读审查其余 Skill 布局。",
+  "expectation": {
+    "summary": "wb-naming 明示宿主取证与可选 wb-repo 协作，核对工作树后复用证据；三个场景实际验收；审查全仓 Skill tests 而不迁移其他 Skill。",
+    "source": "explicit",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "本轮目标修改、场景自审、Source/投影回读及全 Source 布局审查完成；全仓 selector 存在已确认与本轮无关的既有计数断言失败，未宣称全绿。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "希望所有 Skill 的测试脚本、资料和 fixture 统一在 tests 下；先落地 wb-naming 改造，再审查其他 Skill。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "sn-create-skill",
+        "why": "Skill 生命周期演进",
+        "what": "修改 wb-naming 入口与结构参考，新增 tests/structure-cases.md、tests/test_structure_fixtures.py 和 23 个 fixture 文件，调整 tests/test_contract.py",
+        "how": "保留六模式与中文素材；只读理解、工作树内容身份、ready/tentative/blocked；通过 owner 验证、make skill、投影 readback",
+        "status": "completed",
+        "result": "测试脚本、说明和输入统一 tests；11 项自动测试通过，包含 3 个隔离 fixture 执行共 5 项内部回归；三个架构设计及复用/缺失门禁完成同一宿主自审 smoke，非独立盲测"
+      },
+      {
+        "sequence": 2,
+        "skill": "sn-create-skill",
+        "why": "核对全部 Skill 是否遵守统一 tests 约定",
+        "what": "只读清查 38 个 canonical Source 的清单、测试资料、消费者和 Host 边界",
+        "how": "逐类核对 test/fixture/evaluation/smoke 文件与引用，区分运行 validator、业务 evaluator 和 Host 集成测试",
+        "status": "completed",
+        "result": "20 个 Source 有 tests，18 个没有。4 个明确散落：wb-instruction/references/evaluation-cases.json；wb-plan/references/evaluation-cases.json；wb-work/references/interaction-cases.json；sn-chat/scripts/evaluate.py 和 references/cases.json、predictions.json。sn-learning/templates/evaluation-case.md 是无活跃消费者的遗留验收模板，另列待确认。未迁移这些文件。"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "本轮目标修改、场景自审、Source/投影回读及全 Source 布局审查完成；全仓 selector 存在已确认与本轮无关的既有计数断言失败，未宣称全绿。",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "本轮目标修改、场景自审、Source/投影回读及全 Source 布局审查完成；全仓 selector 存在已确认与本轮无关的既有计数断言失败，未宣称全绿。"
+  },
+  "execution_result": {
+    "summary": "wb-naming 测试集中于 tests，仓库理解链可追溯，证据复用不能仅看 commit。其余 4 个 Skill 共 6 份明确散落资产已列出；1 份遗留测试模板待 owner 决定。未迁移其他 Skill，未新增全仓布局 gate，工作仓库未 commit/push。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "skills/public/wb-naming/tests/structure-cases.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/public/wb-naming/references/repository-structure.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "skills/public/wb-naming/SKILL.md"
+      },
+      {
+        "path": "skills/public/wb-naming/references/repository-structure.md"
+      },
+      {
+        "path": "skills/public/wb-naming/tests/test_contract.py"
+      },
+      {
+        "path": "skills/public/wb-naming/tests/test_structure_fixtures.py"
+      },
+      {
+        "path": "skills/public/wb-naming/tests/structure-cases.md"
+      },
+      {
+        "path": "skills/public/wb-naming/tests/fixtures/structure"
+      },
+      {
+        "path": "skills/index.json"
+      },
+      {
+        "path": "skills/internal/sn-chat/catalog/manifest.json"
+      },
+      {
+        "path": "skills/internal/sn-chat/catalog/skills.json"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "wb-naming unittest 11/11；fixture 内部 5/5。三例结构设计及同 commit 脏工作树/关键实现缺失演练通过当前宿主自审；独立模型评测未运行。",
+        "status": "reported"
+      },
+      {
+        "summary": "Portable validator assurance=static pass，无 findings；make skill 与 make skill check 通过；sync --check ready changed=0；Codex owned symlink 与 Source 内容 cmp 一致。",
+        "status": "reported"
+      },
+      {
+        "summary": "selector vr_a6a8840c473f1d59d5976856：sn-chat 36、routing 71、public portability 1 均通过；control-plane 195 中 194 通过，唯一失败 web 命令预期 4 实际 5；相关两个文件与 HEAD 相同。",
+        "status": "reported"
+      },
+      {
+        "summary": "naming-patterns.md SHA-256 本轮前后一致；git diff --check 通过。",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "仓库基线 test_live_registry_parses_with_expected_ids 仍失败，未修改无关实现或弱化断言。"
+      },
+      {
+        "summary": "同一宿主自审已知 fixture，不代表独立盲测或任意大仓库质量；wb-repo 协作与 AST/LSP 未进行真实执行验收。"
+      },
+      {
+        "summary": "其它 Skill 尚未迁移；sn-learning 遗留验收模板含旧 promotion 语义，须 owner 确认保留/归档后处理。"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "本轮目标已经按限定范围实现和审查，保留验证边界，不推断用户满意度。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "sn-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-09-16T17:55:41+08:00",
+  "finalized_at": "2026-09-16T17:55:41+08:00",
+  "updated_at": "2026-09-16T17:55:41+08:00"
+}

@@ -1,0 +1,246 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260722-113302-a4f21c4f",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "skill",
+      "runtime-config"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [
+      "task-20260725-142636-172c716d"
+    ],
+    "supersedes_task_ids": []
+  },
+  "title": "为 wb-spark 增加双阶段仓库理解模式",
+  "goal": "在 wb-spark 内实现先合并提取文档与代码事实、再复核生成仓库功能服务用法报告的 understand 模式；两阶段默认 cx-spark，统一 fallback 为 cx，并提供可编辑配置。",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "text": "我希望完善wb-spark summary 功能。对一个项目进行理解，去读项目里面的整体文件，先从agent.md readme.md 等等 *.md文档类的文件开始，然后再去找到仓库代码入库，逐一去了解整个仓库实现的功能，提供了什么样的服务，怎么去使用这些功能和服务。",
+      "redaction_applied": false,
+      "kind": "text"
+    },
+    {
+      "sequence": 2,
+      "text": "好的， 按照这来实现， 不过我现在需要两次都使用 cx-spark 来完成，你可以提供一个配置让我来配置。 fallback统一cx",
+      "redaction_applied": false,
+      "kind": "text"
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-create-skill",
+        "why": "本次目标是维护 Workbench skill 源资产与路由契约",
+        "what": "在 wb-spark 内新增 understand 双阶段模式并保留现有 summary 速览语义",
+        "how": "读取 skill 契约、现有 wrapper、prompt、调用点和路由资料；新增配置、两阶段 prompts、Python runner、wrapper 入口、任务目录和精确路由回归",
+        "status": "completed",
+        "result": "正常路径固定两次 profile 调用，evidence/report 默认 cx-spark，当前阶段失败时统一 fallback cx"
+      },
+      {
+        "sequence": 2,
+        "skill": "skill-creator",
+        "why": "需要按通用 Skill 设计和验证规范复核 metadata、发现面与资源组织",
+        "what": "复核 SKILL.md、agents/openai.yaml、脚本与 prompts 的可发现性和边界",
+        "how": "按 Skill 创建规范组织 progressive disclosure，并运行 quick_validate.py",
+        "status": "completed",
+        "result": "Skill is valid，metadata 与索引已同步"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-runtime",
+        "why": "需要只读确认配置中 cx-spark 与 cx 在当前 sn-cli 的 live 可用性",
+        "what": "验证两个 profile 和 Runtime 配置加载状态",
+        "how": "通过 sn-cli profile validate、profile list 和 system doctor 只读回读，不直接读取或修改 ~/.sn",
+        "status": "completed",
+        "result": "发现 cx-spark provider id 在 cx-spark.json 与 mcx.json 重复；全局配置加载失败，同时阻断 cx-spark 与 cx"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "partial",
+        "summary": "Skill 实现与针对性验证完成；真实端到端调用受 live sn-cli 重复 provider id 阻断",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": [
+          "duplicate provider id cx-spark"
+        ]
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "partial",
+    "summary": "代码、配置、prompt、路由与模拟编排验证均完成；但当前本机 sn-cli 因重复 provider id 无法加载任一 profile，未能执行真实两阶段模型调用。"
+  },
+  "execution_result": {
+    "summary": "新增 wb-spark understand：第一阶段合并提取文档和代码 evidence JSON，第二阶段回读关键源码生成 Markdown 报告；默认 cx-spark/cx-spark，fallback cx。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "wb-spark understand 两阶段仓库理解工作流"
+      },
+      {
+        "kind": "artifact",
+        "ref": "可编辑 profile 路由配置 skills/wb-spark/conf/understand.json"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "skills/index.json"
+      },
+      {
+        "path": "skills/wb-chat/references/routing-regression-cases.json"
+      },
+      {
+        "path": "skills/wb-chat/references/workbench-skill-map.md"
+      },
+      {
+        "path": "skills/wb-spark/SKILL.md"
+      },
+      {
+        "path": "skills/wb-spark/agents/openai.yaml"
+      },
+      {
+        "path": "skills/wb-spark/conf/understand.json"
+      },
+      {
+        "path": "skills/wb-spark/prompts/understand-evidence.md"
+      },
+      {
+        "path": "skills/wb-spark/prompts/understand-report.md"
+      },
+      {
+        "path": "skills/wb-spark/references/task-catalog.md"
+      },
+      {
+        "path": "skills/wb-spark/scripts/cx.sh"
+      },
+      {
+        "path": "skills/wb-spark/scripts/understand.py"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "bash -n、py_compile、json.tool、git diff --check 全部通过",
+        "status": "reported"
+      },
+      {
+        "summary": "模拟编排通过：normal=cx-spark,cx-spark；evidence fallback=cx-spark,cx,cx-spark；report fallback=cx-spark,cx-spark,cx",
+        "status": "reported"
+      },
+      {
+        "summary": "skill_doctor lint: 0 error, 0 warn；skill-creator quick_validate: Skill is valid；skill_index --check 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "路由回归新增 spark_repository_understanding 通过；全量 32 pass / 5 个既有契约失败",
+        "status": "reported"
+      },
+      {
+        "summary": "scripts/validate.sh --quick: 170 pass / 2 warn / 7 fail；失败位于 commit、guanlan smoke 与 sn-cli legacy/live 环境检查",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "当前 ~/.sn 配置存在重复 provider id cx-spark，导致 primary 和 fallback 都无法运行"
+      },
+      {
+        "summary": "未发起真实模型调用，报告质量和超大仓库上下文表现尚未做端到端验收"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "先通过 Runtime 配置 owner 解决重复 provider id，再运行 bash skills/wb-spark/scripts/cx.sh understand 完成真实 smoke"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_applicable",
+    "reason": "后续任务 task-20260725-142636-172c716d 已提供成功完成证据；原任务评估保持不变，用户反馈仍为未知。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "resolution": {
+      "kind": "resolved_by_followup",
+      "resolved_by_task_id": "task-20260725-142636-172c716d"
+    }
+  },
+  "learning_signal": {
+    "needs_review": true,
+    "reasons": [
+      "agent_assessment:partial"
+    ],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2",
+    "cwd_kind": "workspace_relative"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-22T11:33:02+08:00",
+  "finalized_at": "2026-07-22T11:33:02+08:00",
+  "updated_at": "2026-07-27T00:21:50+08:00",
+  "expectation": {
+    "summary": "在 wb-spark 内实现先合并提取文档与代码事实、再复核生成仓库功能服务用法报告的 understand 模式；两阶段默认 cx-spark，统一 fallback 为 cx，并提供可编辑配置。",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "partial",
+      "summary": "代码、配置、prompt、路由与模拟编排验证均完成；但当前本机 sn-cli 因重复 provider id 无法加载任一 profile，未能执行真实两阶段模型调用。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

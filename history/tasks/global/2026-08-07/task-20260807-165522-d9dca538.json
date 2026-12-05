@@ -1,0 +1,222 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260807-165522-d9dca538",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "content-production",
+    "tags": [
+      "sop",
+      "copy-update"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": [
+      "task-20260807-154801-eb7838f4"
+    ]
+  },
+  "title": "更新0814期SOP周二奖池公布文案",
+  "goal": "替换0814期锦鲤星期五SOP中周二奖池公布的学前、小学朋友圈文案，并保持其余内容不变。",
+  "expectation": {
+    "summary": "换掉原有周二朋友圈噱头，为学前和小学提供能承接周日、周一内容的奖池公布文案，并更新Word和PDF成品。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "周二文案改为承接前两天头奖加座，并以今天不藏了打开完整奖池",
+        "status": "met",
+        "evidence_refs": [
+          "validation:content"
+        ]
+      },
+      {
+        "summary": "学前、小学奖品自然融入句子，不采用逐项奖品清单",
+        "status": "met",
+        "evidence_refs": [
+          "validation:content"
+        ]
+      },
+      {
+        "summary": "Word与PDF重新生成并通过视觉检查",
+        "status": "met",
+        "evidence_refs": [
+          "validation:visual-qa",
+          "validation:pdf-pages"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "outputs/0814期锦鲤星期五抽奖活动SOP_奖品及账号调整定稿版.docx"
+      },
+      {
+        "summary": "outputs/0814期锦鲤星期五抽奖活动SOP_奖品及账号调整定稿版.pdf"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "周二学前、小学朋友圈文案均已更新，旧文案已清除；Word和PDF成品已重新生成，19页排版逐页检查通过。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "周二奖池公布的文案换一下",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "documents:documents",
+        "why": "用户要求修改现有SOP文案并交付更新成品",
+        "what": "替换周二学前、小学朋友圈文案并修正新增文字引起的分页",
+        "how": "最小范围修改源文案，重新生成DOCX，渲染19页PNG并逐页检查",
+        "status": "completed",
+        "result": "新文案已写入，空白页已消除，DOCX与PDF排版正常"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-finalize",
+        "why": "完成文档迭代后的任务收尾",
+        "what": "记录本次文案替换、验证与剩余占位风险",
+        "how": "创建关联上一版成品的成功TaskRecord并执行状态检查",
+        "status": "completed",
+        "result": "本次迭代按成功状态闭环"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "完成周二奖池公布文案替换，并处理文字增长造成的空白分页。",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "周二朋友圈文案已改为完整奖池一次打开的承接式表达，学前、小学版本均包含对应奖品和参与入口；成品通过内容与视觉验证。"
+  },
+  "execution_result": {
+    "summary": "更新0814期SOP周二奖池公布文案，学前、小学两版由10秒参与噱头调整为承接头奖加座、一次打开完整奖池的表达。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "outputs/0814期锦鲤星期五抽奖活动SOP_奖品及账号调整定稿版.docx"
+      },
+      {
+        "kind": "artifact",
+        "ref": "outputs/0814期锦鲤星期五抽奖活动SOP_奖品及账号调整定稿版.pdf"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "outputs/0814期锦鲤星期五抽奖活动SOP_学前小学版.md"
+      },
+      {
+        "path": "work/build_sop_docx.py"
+      },
+      {
+        "path": "outputs/0814期锦鲤星期五抽奖活动SOP_奖品及账号调整定稿版.docx"
+      },
+      {
+        "path": "outputs/0814期锦鲤星期五抽奖活动SOP_奖品及账号调整定稿版.pdf"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "DOCX与PDF均包含完整奖池一次打开、今天不藏了等新文案；原今天不用拼手速、花10秒点进小程序和先把参与这件事做掉均已清除。",
+        "status": "reported"
+      },
+      {
+        "summary": "PDF共19页，逐页检查无空白页、缺字、裁切、重叠、表格错位或页眉页脚异常。",
+        "status": "reported"
+      },
+      {
+        "summary": "最终PDF与视觉检查版本字节哈希一致。",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "活动配图、小程序入口、领奖二维码、成本和思维机主体规模等黄色占位仍需发布前补齐。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "发布前补齐黄色占位并测试学前、小学小程序入口；思维机主体继续复用学前版。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "验证来自本地DOCX文本核对、PDF文本提取以及19页原尺寸PNG逐页检查。"
+    ]
+  },
+  "git_evidence": {
+    "status": "not_applicable",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent已依据内容校验与19页视觉检查判定success，默认闭环；后续仅接收问题补充。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/Documents/Codex/2026-07-20/new-chat-2",
+    "cwd_kind": "home_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-07T16:55:22+08:00",
+  "finalized_at": "2026-08-07T16:55:22+08:00",
+  "updated_at": "2026-08-07T16:55:22+08:00"
+}

@@ -1,0 +1,278 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260726-222749-e49ce2b0",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "install",
+      "simplification"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [
+      "task-20260726-215317-ddf3d3b6"
+    ],
+    "supersedes_task_ids": [
+      "task-20260726-221517-033be8ae"
+    ]
+  },
+  "title": "将 make install 收敛为当前版本覆盖安装",
+  "goal": "移除旧版配置兼容机制，使 make install 默认以当前仓库配置和发行资源为准完成覆盖安装。",
+  "expectation": {
+    "summary": "删除旧版兼容代码及新增兼容文件；默认安装完整替换 active configs、更新发行包同名 resources，并保留运行数据。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "旧版 manifest、fixture、识别和备份逻辑全部移除",
+        "status": "met",
+        "evidence_refs": [
+          "validation:no-legacy-references",
+          "validation:git-status"
+        ]
+      },
+      {
+        "summary": "默认 make install 使用当前仓库 configs 精确替换 active configs",
+        "status": "met",
+        "evidence_refs": [
+          "validation:replace-test",
+          "validation:real-install"
+        ]
+      },
+      {
+        "summary": "发行包同名 resources 更新且用户额外 resources 保留",
+        "status": "met",
+        "evidence_refs": [
+          "validation:resource-overwrite"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "无旧版兼容层的覆盖安装实现与真实安装结果"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "兼容新增文件与逻辑已全部移除，真实安装后的配置和 schema 与仓库逐文件一致。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "我不需要旧版这些， 我希望的是install 覆盖安装，不用考虑旧版的兼容。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-finalize",
+        "why": "记录上一实现的用户纠偏与当前覆盖安装结果",
+        "what": "核对移除文件、代码差异、测试、真实安装和 Git 状态",
+        "how": "更新上一 TaskRecord 的用户反馈，并保存当前任务的脱敏语义快照",
+        "status": "completed",
+        "result": "纠偏和新结果均已记录，未提交或 push"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "删除退役配置 manifest 与 fixture，移除 checksum 兼容逻辑，改为原子替换 configs 并覆盖发行包同名 resources。",
+        "step_sequences": [
+          1
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "默认安装现只使用当前仓库配置，不再识别、备份或迁移旧 profile；临时测试和真实安装均证明 active configs 与仓库完全一致。"
+  },
+  "execution_result": {
+    "summary": "make install 已收敛为覆盖安装：configs 精确替换，发行包同名 resources 覆盖，用户额外 resources 和 runs/state/logs 保留。当前没有新增仓库文件。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "Makefile 与 install.sh 的覆盖安装实现"
+      },
+      {
+        "kind": "artifact",
+        "ref": "~/.sn/bin/sn-cli 与精确同步后的 ~/.sn/configs"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "Makefile"
+      },
+      {
+        "path": "README.md"
+      },
+      {
+        "path": "docs/integration-arch.md"
+      },
+      {
+        "path": "install.sh"
+      },
+      {
+        "path": "internal/provider/config_test.go"
+      },
+      {
+        "path": "scripts/release-check.sh"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "仓库中已无 retired-configs、retired-native-mock 或退役配置兼容引用，且无新增文件。",
+        "status": "reported"
+      },
+      {
+        "summary": "临时覆盖测试确认 local-only profile 被移除，configs 文件集合与仓库完全一致。",
+        "status": "reported"
+      },
+      {
+        "summary": "临时覆盖测试确认旧 schema 被更新、用户额外 tool resource 保留。",
+        "status": "reported"
+      },
+      {
+        "summary": "make sn-cli-test、make test-serial、go vet、ShellCheck、bash -n、fmt-check 与 git diff --check 通过。",
+        "status": "reported"
+      },
+      {
+        "summary": "真实 make install 成功，10 个 profile 可加载，active configs 和两个发行 schema 与仓库逐文件一致。",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "安装 binary 来自未提交工作树，因此版本仍标记 dirty；代码尚未 commit 或 push。"
+      },
+      {
+        "summary": "完整四平台 release-check 未运行，以避免覆盖既有 dist；本机安装路径与相关脚本门禁已验证。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "审阅当前 6 个修改文件后，按项目规则决定是否提交。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": "~/.sn/source/sn-runtime",
+        "branch": "main",
+        "base_commit": "2f93aca4148cef10c93c4aae32bf277bae855b8e",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "Makefile",
+          "README.md",
+          "docs/integration-arch.md",
+          "install.sh",
+          "internal/provider/config_test.go",
+          "scripts/release-check.sh"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "默认安装不保留 active config 中的旧版或 local-only profile",
+        "rationale": "用户明确要求当前仓库覆盖安装且不需要旧版兼容；精确替换也消除了旧 schema 阻塞。",
+        "alternatives": [
+          "基于 checksum 识别并备份旧配置，已按用户反馈移除",
+          "只覆盖同名文件会继续留下旧 profile"
+        ],
+        "evidence_refs": [
+          "install.sh",
+          "README.md"
+        ]
+      },
+      {
+        "summary": "resources 只覆盖发行包同名文件并保留用户额外资源",
+        "rationale": "保证当前发行 schema 生效，同时避免覆盖安装删除用户 skills/tools 与运行数据。",
+        "alternatives": [
+          "完整删除 resources 会破坏用户扩展",
+          "只补缺失会保留旧发行 schema"
+        ],
+        "evidence_refs": [
+          "install.sh",
+          "scripts/release-check.sh"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不提交、不 push，不修改 runs/state/logs 等运行数据。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "README.md",
+        "summary": "make install 默认完整替换 active configs，并覆盖发行包同名 resources。"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "已依据无兼容引用检查、临时覆盖测试和真实安装证据判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/.sn/source/sn-runtime",
+    "cwd_kind": "home_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-26T22:27:49+08:00",
+  "finalized_at": "2026-07-26T22:27:49+08:00",
+  "updated_at": "2026-07-26T22:27:49+08:00"
+}

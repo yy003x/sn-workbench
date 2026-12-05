@@ -1,0 +1,352 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260812-193831-cb48ef05",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "wb-design",
+      "skill",
+      "model-execution"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "优化 wb-design 的 host_agent 与 sn-cli exec 执行边界",
+  "goal": "将 wb-design 从五个 sn-cli Session Stage 收敛为按上下文与输入闭合度选择 host_agent 或一次性 sn-cli exec 的可验证混合工作流",
+  "expectation": {
+    "summary": "完成 wb-design 执行模型优化，明确并实现 host_agent 与 sn-cli exec 的边界，保留不确定项并完成验证",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "五个 Stage 按上下文连续性与闭合输入重新映射",
+        "status": "met",
+        "evidence_refs": [
+          "configs/skills-execution.yaml",
+          "validation:stage-resolve"
+        ]
+      },
+      {
+        "summary": "profile Stage 不创建 Session/Run 且具有 live read-only 安全门禁",
+        "status": "met",
+        "evidence_refs": [
+          "wb/agent/design_controller.py",
+          "validation:live-smoke"
+        ]
+      },
+      {
+        "summary": "skill、schema、测试和当前契约保持一致",
+        "status": "met",
+        "evidence_refs": [
+          "validation:selector",
+          "validation:wb-design-doctor"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "wb-design mixed host/profile controller and contracts"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "实现、配置解析、控制面测试、doctor 和真实 sn-cli exec smoke 均通过"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "当前wb-design 整个skill 是否合理，里面有很多sn-cli 调用，首先sn-cli 并不是 LLMAPI这种，而是使用 sn-cli tui这种方式，你看下是否需要使用sn-cli还是使用 host_agent 这种，或者 sn-cli exec 这种呢",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "好的，按照这个来完成落地优化 有什么不是很确定的可以提出来",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-design",
+        "why": "该任务需要从当前事实审查并重构设计工作流边界",
+        "what": "确定 Stage 的 host/profile 映射、两段式 host 回填、失败语义和当前契约",
+        "how": "回读 controller、execution policy、live profile 与当前 contracts 后做一致性设计并 reconcile",
+        "status": "completed",
+        "result": "形成并落地 mixed host/profile 当前契约"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-work",
+        "why": "用户明确授权执行落地",
+        "what": "修改 controller、配置、schema 与回归测试",
+        "how": "移除 Session receipt 路径，实现 host digest 回填、wb-model profile 调用、CAS 与 fail-closed 安全门禁",
+        "status": "completed",
+        "result": "实现通过定向控制面测试和真实 profile smoke"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-create-skill",
+        "why": "wb-design 的可复用工作流文案与 references 同步变化",
+        "what": "更新 SKILL.md 与 context/phase/storage references",
+        "how": "按当前行为同步 Stage、存储、失败和验证契约并运行 index/lint/router 检查",
+        "status": "completed",
+        "result": "skill index 无需重生成且 lint 通过"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-finalize",
+        "why": "实质 Workbench 实现需要脱敏收尾记录",
+        "what": "记录目标、决策、task-owned 文件和验证结论",
+        "how": "使用 canonical manager 写 TaskRecord V2，不复制 Provider transcript 或无关脏改",
+        "status": "completed",
+        "result": "任务按 success 默认闭环"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "mixed host/profile 实现、契约同步和完整最小验收一次完成",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "所有授权范围内实现与文档已完成；selector、doctor、lint、router、配置验证及真实 sn-cli exec smoke 均通过"
+  },
+  "execution_result": {
+    "summary": "wb-design 已改为 readiness/implementation_plan/reconcile_review 使用 host_agent，architecture/critic 使用受控 sn-cli exec cx-spark；Session/receipt 状态已移除，host digest 回填与 live profile 安全门禁已生效",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "wb/agent/design_controller.py"
+      },
+      {
+        "kind": "artifact",
+        "ref": "configs/skills-execution.yaml"
+      },
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/wb-design-sn-cli.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-design/SKILL.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "wb/agent/design_controller.py"
+      },
+      {
+        "path": "configs/skills-execution.yaml"
+      },
+      {
+        "path": "configs/wb-design.yaml"
+      },
+      {
+        "path": "apps/agent/conf/skill-runtime.yaml"
+      },
+      {
+        "path": "apps/agent/conf/schemas/wb-design-workflow.schema.json"
+      },
+      {
+        "path": "apps/agent/tests/test_design_controller.py"
+      },
+      {
+        "path": "apps/agent/tests/test_skill_execution.py"
+      },
+      {
+        "path": "apps/agent/tests/test_wb_model_dispatch.py"
+      },
+      {
+        "path": "skills/wb-design/SKILL.md"
+      },
+      {
+        "path": "skills/wb-design/references/context-pack-contract.md"
+      },
+      {
+        "path": "skills/wb-design/references/phase-validation.md"
+      },
+      {
+        "path": "skills/wb-design/references/storage-boundary.md"
+      },
+      {
+        "path": "documents/designs/INDEX.md"
+      },
+      {
+        "path": "documents/designs/contracts/wb-design-sn-cli.md"
+      },
+      {
+        "path": "documents/designs/contracts/wb-design-discussion-preparation-handoff.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-agent-sn-cli.md"
+      },
+      {
+        "path": "documents/designs/contracts/runtime-current.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "validation selector: wb-design 144 tests passed",
+        "status": "reported"
+      },
+      {
+        "summary": "skill control plane: 147 tests passed",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-design doctor, skill lint/index/router, skill_execution validate, config-doctor passed",
+        "status": "reported"
+      },
+      {
+        "summary": "sn-cli profile show/check cx-spark and wb-model live exec smoke returned strict JSON",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "architecture 与 critic 共享同一只读 profile，独立调用但不是跨模型审查"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "若需要跨模型 critic，先通过 sn-cli 公开管理入口提供满足同一安全门禁的独立只读 Codex CLI profile"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "仅使用当前对话、task-owned diff、selector 输出和 live profile/smoke 事实；排除并发出现的 wb/content 与 shuheng artifact 改动"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "9be5cdbe4540fb27228eeaf912b1a2190d44d428",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "wb/agent/design_controller.py",
+          "configs/skills-execution.yaml",
+          "configs/wb-design.yaml",
+          "apps/agent/conf/skill-runtime.yaml",
+          "apps/agent/conf/schemas/wb-design-workflow.schema.json",
+          "apps/agent/tests/test_design_controller.py",
+          "apps/agent/tests/test_skill_execution.py",
+          "apps/agent/tests/test_wb_model_dispatch.py",
+          "skills/wb-design/SKILL.md",
+          "skills/wb-design/references/context-pack-contract.md",
+          "skills/wb-design/references/phase-validation.md",
+          "skills/wb-design/references/storage-boundary.md",
+          "documents/designs/INDEX.md",
+          "documents/designs/contracts/wb-design-sn-cli.md",
+          "documents/designs/contracts/wb-design-discussion-preparation-handoff.md",
+          "documents/designs/contracts/workbench-agent-sn-cli.md",
+          "documents/designs/contracts/runtime-current.md"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "上下文连续 Stage 使用 host_agent，闭合生成与建议审查使用一次性 sn-cli exec",
+        "rationale": "readiness、implementation plan、reconcile 依赖当前对话和授权；architecture、critic 输入闭合且输出严格，适合独立只读 profile。Session/Run 会增加不必要的 TUI/receipt 生命周期。",
+        "alternatives": [
+          "五个 Stage 继续使用 fresh Session",
+          "五个 Stage 全部使用 host_agent"
+        ],
+        "evidence_refs": [
+          "configs/skills-execution.yaml",
+          "sn-cli:profile-show-cx-spark",
+          "validation:live-smoke"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "未修改 ~/.sn；architecture 与 critic 当前共用已验证只读的 cx-spark，若需要跨模型 critic，应先通过公开 profile 管理面提供另一只读 Codex CLI profile"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/wb-design-sn-cli.md",
+        "summary": "wb-design mixed host/profile Stage、artifact、授权与清理契约"
+      },
+      {
+        "ref": "skills/wb-design/SKILL.md",
+        "summary": "用户加载面的当前 wb-design 工作流"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据实现与验证证据判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-12T19:38:31+08:00",
+  "finalized_at": "2026-08-12T19:38:31+08:00",
+  "updated_at": "2026-08-12T19:38:31+08:00"
+}

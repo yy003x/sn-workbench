@@ -1,0 +1,209 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260826-211358-78c7ab03",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "skill-implementation",
+    "tags": [
+      "plan",
+      "skill",
+      "planning"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "实现通用 plan Skill",
+  "goal": "在 Workbench 中设计并实现可由 Codex 与 Claude 加载的通用 Planning Skill，将模糊需求转化为 self-contained、decision-complete、execution-ready 的 Plan，并保持 planning、execution 与 verification 边界。",
+  "expectation": {
+    "summary": "在 Workbench 中设计并实现可由 Codex 与 Claude 加载的通用 Planning Skill，将模糊需求转化为 self-contained、decision-complete、execution-ready 的 Plan，并保持 planning、execution 与 verification 边界。",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "plan Skill 已接入现有注册、路由、Codex/Claude 投影和验证选择器；新增自适应 planning contract、模板、评估用例及确定性 Plan Artifact 校验器。目标文件的 contract validation 全部通过。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "用户明确要求完整分析现有 Skill、Runtime、RPI 与 handoff 机制，并实现、测试和文档化 plan Skill。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-create-skill",
+        "why": "完成路由给当前 owner 的用户目标",
+        "what": "在 Workbench 中设计并实现可由 Codex 与 Claude 加载的通用 Planning Skill，将模糊需求转化为 self-contained、decision-complete、execution-ready 的 Plan，并保持 planning、execution 与 verification 边界。",
+        "how": "按照 wb-create-skill contract 执行并回读结果",
+        "status": "completed",
+        "result": "plan Skill 已接入现有注册、路由、Codex/Claude 投影和验证选择器；新增自适应 planning contract、模板、评估用例及确定性 Plan Artifact 校验器。目标文件的 contract validation 全部通过。"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "plan Skill 已接入现有注册、路由、Codex/Claude 投影和验证选择器；新增自适应 planning contract、模板、评估用例及确定性 Plan Artifact 校验器。目标文件的 contract validation 全部通过。",
+        "step_sequences": [
+          1
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "plan Skill 已接入现有注册、路由、Codex/Claude 投影和验证选择器；新增自适应 planning contract、模板、评估用例及确定性 Plan Artifact 校验器。目标文件的 contract validation 全部通过。"
+  },
+  "execution_result": {
+    "summary": "plan Skill 已接入现有注册、路由、Codex/Claude 投影和验证选择器；新增自适应 planning contract、模板、评估用例及确定性 Plan Artifact 校验器。目标文件的 contract validation 全部通过。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "skills/plan/SKILL.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/plan/references/artifact-contract.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/plan/assets/plan-template.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "skills/plan/"
+      },
+      {
+        "path": "configs/skills.yaml"
+      },
+      {
+        "path": "skills/index.json"
+      },
+      {
+        "path": "apps/agent/conf/skill-routing.yaml"
+      },
+      {
+        "path": "apps/workspace/conf/agent-commands.yaml"
+      },
+      {
+        "path": "rules/core-routing.md"
+      },
+      {
+        "path": "rules/routing-policy.md"
+      },
+      {
+        "path": "skills/wb-chat/"
+      },
+      {
+        "path": "apps/agent/conf/validation-selection.yaml"
+      },
+      {
+        "path": "apps/agent/validation_selector.py"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "validation-selector passed (receipt=vr_26f038866bbfd9d1defc29a7)",
+        "status": "reported"
+      },
+      {
+        "summary": "plan skill unit tests: 7 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "skill control-plane tests: 139 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "routing tests: 64 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "skill doctor: 0 errors, 0 warnings",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "Semantic routing evaluation is partial because only 22 of 65 dataset rows have captured predictions; deterministic routing and route contracts passed."
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "A future independent forward evaluation may capture remaining semantic routing predictions without changing the plan Skill contract."
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "owner result receipt records verified success",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-26T21:13:58+08:00",
+  "finalized_at": "2026-08-26T21:13:58+08:00",
+  "updated_at": "2026-08-26T21:13:58+08:00"
+}

@@ -1,0 +1,216 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260731-174201-e1acad9f",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "image_processing",
+    "tags": [
+      "content"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": [
+      "task-20260731-172330-951e61ad"
+    ]
+  },
+  "title": "增强0807锦鲤星期五两张活动图清晰度",
+  "goal": "在保持520×416px和2MB以内的前提下进一步提升两张活动图清晰度",
+  "expectation": {
+    "summary": "获得两张尺寸与大小不变、标题和商品边缘更清楚的增强版PNG图片",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "两张输出图均保持520×416px且单张小于2MB",
+        "status": "met",
+        "evidence_refs": [
+          "validation:image-dimensions",
+          "validation:file-size"
+        ]
+      },
+      {
+        "summary": "相较上一版提升标题、书封和券面边缘清晰度，浅色背景无明显颗粒和白边",
+        "status": "met",
+        "evidence_refs": [
+          "validation:visual-comparison"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "两张清晰增强PNG图片：outputs/0807锦鲤星期五-520x416/"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "两张增强版均为520×416px，大小分别为361.7KiB和394.6KiB；视觉检查显示文字与商品边缘更利落。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "两张清晰度能提升一下吗",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "image_understanding",
+      "text": "两张0807期锦鲤星期五抽奖活动图，分别展示摩比爱数学、入园倒计时、学而思书籍、单元归类复习和7折购书券。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "not_applicable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-finalize",
+        "why": "用户对上一批图片提出清晰度反馈，需要绑定旧任务并记录增强版完成证据",
+        "what": "更新上一任务反馈，验证两张清晰增强版并保存收尾记录",
+        "how": "使用明确task id写入partial反馈，重新从原图增强、视觉检查与Pillow验证后创建supersedes记录",
+        "status": "completed",
+        "result": "旧任务反馈已更新，两张清晰增强版验证通过并按success关闭"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "从两张原图重新执行更强的双阶段缩放、局部对比度与边缘锐化，生成替代版本",
+        "step_sequences": [
+          1
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "两张清晰增强版已生成，尺寸、大小、视觉与可读取性验证通过。"
+  },
+  "execution_result": {
+    "summary": "保持520×416px不变，重新从原图生成两张清晰增强PNG，大小分别为361.7KiB和394.6KiB。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "outputs/0807锦鲤星期五-520x416/0807锦鲤星期五-1-520x416-清晰增强版.png"
+      },
+      {
+        "kind": "artifact",
+        "ref": "outputs/0807锦鲤星期五-520x416/0807锦鲤星期五-2-520x416-清晰增强版.png"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "work/enhance_raffle_0807_hd.py"
+      },
+      {
+        "path": "outputs/0807锦鲤星期五-520x416/0807锦鲤星期五-1-520x416-清晰增强版.png"
+      },
+      {
+        "path": "outputs/0807锦鲤星期五-520x416/0807锦鲤星期五-2-520x416-清晰增强版.png"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "视觉检查通过，标题、书封和券面边缘更利落，浅色背景无明显颗粒或白边",
+        "status": "reported"
+      },
+      {
+        "summary": "两张图片Pillow verify通过，可正常读取",
+        "status": "reported"
+      },
+      {
+        "summary": "两张图片像素尺寸均为520×416",
+        "status": "reported"
+      },
+      {
+        "summary": "文件大小分别为361.7KiB和394.6KiB，均小于2MB",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "固定520×416像素仍限制极小书封文字的可读性，无法等同原始1402×1122分辨率"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "输入图片仅保存脱敏语义，不保存原始图片或附件路径。"
+    ]
+  },
+  "git_evidence": {
+    "status": "not_applicable",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "采用更强的确定性双阶段缩放与锐化，不使用生成式重绘",
+        "rationale": "活动图包含大量中文标题、书名和券面文字，生成式重绘存在文字变形或内容改错风险",
+        "alternatives": [
+          "生成式重绘",
+          "沿用上一版参数"
+        ],
+        "evidence_refs": [
+          "validation:visual-comparison"
+        ]
+      }
+    ],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent已依据尺寸、大小、视觉对比与可读取性验证判定success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/Documents/Codex/2026-07-20/ni-h",
+    "cwd_kind": "home_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-31T17:42:01+08:00",
+  "finalized_at": "2026-07-31T17:42:01+08:00",
+  "updated_at": "2026-07-31T17:42:01+08:00"
+}

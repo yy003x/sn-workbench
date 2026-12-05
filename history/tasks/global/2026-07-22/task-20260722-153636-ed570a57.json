@@ -1,0 +1,410 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260722-153636-ed570a57",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "task-history",
+      "cross-device",
+      "migration"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "将 Workbench history 改造为跨设备任务语义快照并迁移百工历史",
+  "goal": "让 history 只保存可随 Git 跨设备同步的脱敏任务语义快照，并按新格式精细化迁移、合并百工历史记录",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "看下当前项目的wb-finalize 是否已经做了新的改造， 之前是不记录结果的， 现在又改为记录结果了",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "我现在希望把历史记录里面的baigong的记录 按照新的格式同步到history下面。 记着是按照新格式，可以尽心优化精简合并",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 3,
+      "kind": "text",
+      "text": "我把history 加入到了git，因为我需要跨设备根据历史对话 历史任务执行进行优化。 你看下当前history存储的数据是否符合这个预期",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 4,
+      "kind": "text",
+      "text": "我不需要完整历史对话复原， 完整历史对话是跟着 runtime执行路径走， ~/.sn ~/.codex ~/.claude 。当前history保留是可以认为是快照摘要， 主要记录： 用户原始指令输入（文本）， 如果有图片，只要图片解析内容。 执行输出摘要，精细化（代码相关依赖git） 记录一些git无法知道的关联和思考过程，契约等等。 不知道我的表述是否清晰。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 5,
+      "kind": "text",
+      "text": "按照这个目标执行",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-execute",
+        "why": "用户明确授权按目标实施",
+        "what": "扩展 TaskRecord V2、派生反馈状态、便携路径和 review 统计",
+        "how": "修改 schema 与 Python manager，使用原子写入和锁迁移现有记录，并补充单测",
+        "status": "completed",
+        "result": "新格式支持文本/图片解析、证据质量、Git 证据、决策上下文和 state 重建"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-create-skill",
+        "why": "wb-finalize 与 wb-learning 契约必须同步实现",
+        "what": "更新 wb-finalize、wb-learning 和存储边界文档",
+        "how": "仅修改目标 skill 源资产并运行 skill doctor lint",
+        "status": "completed",
+        "result": "skill 契约已同步，lint 为 0 error、5 个并发资产 warning"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-learning",
+        "why": "验证新快照能提供可聚合的任务证据",
+        "what": "运行 365 天 task-review 并核对覆盖率",
+        "how": "只读聚合 97 条记录的证据质量、Git 状态、skill outcomes 与 blockers",
+        "status": "completed",
+        "result": "review 可区分 native/legacy/derived、输入完整度、Git 与决策上下文覆盖"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-git",
+        "why": "工作区存在并发脏改，需要隔离本轮交付边界",
+        "what": "检查 status/diff 并准备 scoped 本地提交方案",
+        "how": "保持只读，不暂存、不提交、不 push；标记 3 个需 hunk 级隔离的共享文件",
+        "status": "completed",
+        "result": "交付边界已确定，等待用户确认本地提交"
+      },
+      {
+        "sequence": 5,
+        "skill": "wb-finalize",
+        "why": "实质性数据契约与历史迁移需要收尾证据和用户验收",
+        "what": "写入本次 TaskRecord 并提出格式验收问题",
+        "how": "使用新 V2 字段记录 working-tree Git 证据、关键决策、约束与契约",
+        "status": "completed",
+        "result": "收尾证据已核对"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "完成格式实现、97 条既有记录迁移增强、规则文档同步和目标门禁验证",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "TaskRecord canonical snapshot、派生 state、便携路径与 Git/决策证据已实现；百工 84 条旧记录由 158 份来源精简为 84 条任务，其中 32 条合并记录承接 106 份来源，target tests 与 doctor 通过。"
+  },
+  "execution_result": {
+    "summary": "history/tasks 现在是 Git 可同步的脱敏语义快照，history/state 是可重建本机缓存。百工共 85 条：84 条迁移、1 条原生；旧 unversioned 摘要已从 Git 快照补回精细步骤、验证、失败经验、约束、契约和可确认的原始指令片段，并区分 result_commits 与 related_commits。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "history/tasks/baigong"
+      },
+      {
+        "kind": "artifact",
+        "ref": "apps/agent/conf/task-record/v2.schema.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/workbench-task-history-contract-design.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": ".gitignore"
+      },
+      {
+        "path": "apps/agent/conf/task-record/v2.schema.json"
+      },
+      {
+        "path": "apps/agent/tests/test_finalize.py"
+      },
+      {
+        "path": "wb/agent/finalize.py"
+      },
+      {
+        "path": "wb/agent/task_history.py"
+      },
+      {
+        "path": "history/README.md"
+      },
+      {
+        "path": "history/tasks/**"
+      },
+      {
+        "path": "rules/core-safety.md"
+      },
+      {
+        "path": "rules/runs-write.md"
+      },
+      {
+        "path": "skills/wb-finalize/SKILL.md"
+      },
+      {
+        "path": "skills/wb-finalize/references/closeout-contract.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "15 个 wb-finalize 单测通过",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-finalize doctor：97 条记录、13 条 pending、0 error、0 warning，state cache 一致",
+        "status": "reported"
+      },
+      {
+        "summary": "百工数据审计：85 条、0 精确重复、70 条有验证、19 条有 Git 证据，摘要最短 93 字",
+        "status": "reported"
+      },
+      {
+        "summary": "敏感形态扫描：原图/base64/private key/Bearer/OpenAI key/GitHub token/JWT 均 0 命中",
+        "status": "reported"
+      },
+      {
+        "summary": "root layout、write policy、fact owner、rules doctor、git diff --check 均通过",
+        "status": "reported"
+      },
+      {
+        "summary": "quick gate 中本轮 task-history Git 边界与 wb-finalize 状态机通过；全仓仍有 8 个并发 skill/runtime 或本机 sn-cli 相关失败",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "百工仍有 42 条 summary_only：旧摘要没有可可靠恢复的用户原始输入，已明确标记而未补造"
+      },
+      {
+        "summary": "bash scripts/validate.sh --quick 全仓未全绿；剩余 8 项来自并发 asset/runtime 重构、观澜 mock 与本机 sn-cli 配置，不属于本轮 TaskRecord 改造"
+      },
+      {
+        "summary": "当前改动尚未提交，跨设备同步需在用户确认 scoped 本地 commit 后才真正生效"
+      },
+      {
+        "summary": "可选 Draft 2020-12 jsonschema 包未安装；canonical TaskRecordCodec doctor、JSON 语法和单测已通过"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "用户确认后由 wb-git 按本轮文件与共享文件目标 hunk 创建本地 Conventional Commit，不 push"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "百工历史只回读 Git 保存的旧语义摘要，未读取 ~/.sn、~/.codex 或 ~/.claude 的 Runtime transcript",
+      "历史缺失字段按 partial、summary_only 或 not_recorded 标记，不推断、不补造"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "4691d5f7f1c8411d6e04be5f3ebd058a65b62e27",
+        "result_commits": [],
+        "related_commits": [
+          "0c090c334bb2884a7640ebfdcfaf955208e7f973",
+          "ec99e83327c2b7fa22c8547369d3dfd2a6731b0f"
+        ],
+        "delivery": "working_tree",
+        "changed_paths": [
+          ".gitignore",
+          "AGENTS.md",
+          "README.md",
+          "apps/agent/**",
+          "config/root-layout.json",
+          "documents/designs/contracts/**",
+          "documents/learning/INDEX.md",
+          "history/README.md",
+          "history/tasks/**",
+          "rules/core-safety.md",
+          "rules/od-learning.md",
+          "rules/routing-policy.md",
+          "rules/runs-write.md",
+          "rules/runs-write-mandatory.yaml",
+          "scripts/validate.sh",
+          "skills/wb-chat/references/workbench-skill-map.md",
+          "skills/wb-design/references/storage-boundary.md",
+          "skills/wb-finalize/**",
+          "skills/wb-learning/**",
+          "wb/agent/finalize.py",
+          "wb/agent/task_history.py"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "TaskRecord 进入 Git，pending state 保持本机派生",
+        "rationale": "跨设备需要 canonical 语义快照；pending index 可从 TaskRecord 重建，提交它只会制造设备间漂移",
+        "alternatives": [
+          "继续忽略整个 history",
+          "同时提交 history/state"
+        ],
+        "evidence_refs": [
+          "history/README.md",
+          "apps/agent/tests/test_finalize.py"
+        ]
+      },
+      {
+        "summary": "历史记录只保存任务语义，不复原完整会话",
+        "rationale": "完整会话已有 Runtime/Provider 事实源，复制 transcript 会增加隐私、体积和双事实源风险",
+        "alternatives": [
+          "复制 ~/.sn 或 Provider transcript"
+        ],
+        "evidence_refs": [
+          "rules/core-safety.md",
+          "documents/designs/contracts/workbench-task-history-contract-design.md"
+        ]
+      },
+      {
+        "summary": "迁移缺口显式降级，不补造历史事实",
+        "rationale": "旧摘要能恢复什么就记录什么；无法确认的输入、验证、commit 或决策必须保持 summary_only、partial 或 not_recorded",
+        "alternatives": [
+          "根据标题反推原始输入和决策"
+        ],
+        "evidence_refs": [
+          "history/tasks/baigong/**",
+          "history/README.md"
+        ]
+      },
+      {
+        "summary": "区分任务产出提交与历史关联提交",
+        "rationale": "Git 溯源 commit 不等于本任务产出；混写会误导后续跨设备执行和验收",
+        "alternatives": [
+          "所有命中的 commit 都写入 result_commits"
+        ],
+        "evidence_refs": [
+          "apps/agent/conf/task-record/v2.schema.json",
+          "skills/wb-finalize/references/closeout-contract.md"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "完整对话与执行路径继续由 ~/.sn、~/.codex、~/.claude 等 Runtime/Provider 目录负责"
+      },
+      {
+        "summary": "图片只保存实际解析内容，不保存原图、base64 或附件副本"
+      },
+      {
+        "summary": "用户文本原指令保持原文并先脱敏；派生路径使用 workspace-relative 或 ~/..."
+      },
+      {
+        "summary": "代码事实依赖 Git 引用，TaskRecord 不复制代码、diff 或完整命令日志"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "history/README.md",
+        "summary": "TaskRecord 快照、Git 边界与本机派生 state 契约"
+      },
+      {
+        "ref": "documents/designs/contracts/workbench-task-history-contract-design.md",
+        "summary": "Workbench TaskRecord 与反馈闭环正式数据生命周期契约"
+      },
+      {
+        "ref": "apps/agent/conf/task-record/v2.schema.json",
+        "summary": "TaskRecord V2 机器可读字段约束"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "received",
+    "reason": "需要用户确认新的快照粒度、百工历史增强结果与 Git 边界是否符合跨设备协作预期",
+    "question": null,
+    "completion": "completed",
+    "satisfaction": "partial",
+    "comment": "任务主体已完成；收尾提示过长。成功任务应默认 success 并直接闭环，只有发现问题时再补充，补充后更新结果状态。",
+    "responses": [
+      {
+        "completion": "completed",
+        "satisfaction": "partial",
+        "comment": "任务主体已完成；收尾提示过长。成功任务应默认 success 并直接闭环，只有发现问题时再补充，补充后更新结果状态。",
+        "recorded_at": "2026-07-22T15:53:47+08:00",
+        "routing_quality": "unknown",
+        "expected_skill": null
+      }
+    ],
+    "received_at": "2026-07-22T15:53:47+08:00",
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": true,
+    "reasons": [
+      "user_satisfaction:partial"
+    ],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-22T15:36:36+08:00",
+  "finalized_at": "2026-07-22T15:36:36+08:00",
+  "updated_at": "2026-07-22T15:53:47+08:00",
+  "expectation": {
+    "summary": "让 history 只保存可随 Git 跨设备同步的脱敏任务语义快照，并按新格式精细化迁移、合并百工历史记录",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "TaskRecord canonical snapshot、派生 state、便携路径与 Git/决策证据已实现；百工 84 条旧记录由 158 份来源精简为 84 条任务，其中 32 条合并记录承接 106 份来源，target tests 与 doctor 通过。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

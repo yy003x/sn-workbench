@@ -1,0 +1,190 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260803-150036-b2805149",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "governance"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "wb-chat/wb-rules/wb-knowledge 三项核心技能改造",
+  "goal": "完善 wb-* 核心技能体系：wb-chat host 中性化、wb-rules 补 internal skill（b2）、wb-knowledge mode=sync 拆 references",
+  "expectation": {
+    "summary": "产出三项 skill 的详细改造方案并落地实施，验证通过",
+    "source": "explicit",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "三项改造全部落地，skill_doctor lint/index/route/regression/validation_selector 全绿，design promote 为 contract"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "wb-chat wb-rules wb-knowledge 这三个你给我出一个详细的改造方案",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-design",
+        "why": "方案设计与契约",
+        "what": "产出 wb-core-skill-refinement pending design 并经二次确认",
+        "how": "读三个 skill 全资产+rules_manager.py+routing-policy 等事实源",
+        "status": "completed",
+        "result": "design 写入并 promote 为 contract"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-work",
+        "why": "实施三项改造",
+        "what": "wb-chat host 中性化+wb-knowledge 拆 references+wb-rules internal skill",
+        "how": "Edit/Write 落地 14 个 task-owned 文件",
+        "status": "completed",
+        "result": "全部改动落地，验证通过"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "skill_doctor lint 0 error；skill_index OK；route 126 phrases/40 routes PASS；routing-regression 27 pass/0 fail；wb-rules status ok；wb-learning doctor ok；validation_selector 48+134 tests OK",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "skill_doctor lint 0 error；skill_index OK；route 126 phrases/40 routes PASS；routing-regression 27 pass/0 fail；wb-rules status ok；wb-learning doctor ok；validation_selector 48+134 tests OK"
+  },
+  "execution_result": {
+    "summary": "wb-chat 收敛 2 处 host drift；wb-rules 补 internal skill（与 wb-model 同构）+ owner 收敛 + routing 信号；wb-knowledge mode=sync 拆 2 个 reference + SKILL.md 瘦身。design promote 为 contract，本地提交 c4d9153。",
+    "artifacts": [],
+    "changed_files": [],
+    "validations": [
+      {
+        "summary": "skill_doctor lint: 0 error/warn",
+        "status": "reported"
+      },
+      {
+        "summary": "skill_index --check: OK",
+        "status": "reported"
+      },
+      {
+        "summary": "skills route --check: 126 phrases/40 routes PASS",
+        "status": "reported"
+      },
+      {
+        "summary": "routing-regression: 27 pass/0 fail",
+        "status": "reported"
+      },
+      {
+        "summary": "validation_selector: 48+134 tests OK",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "configs/skills.yaml 提交含 pre-existing lark-workflow sources 改动（meeting-minutes/configured-groups），与 wb-rules 条目共存于同文件"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "3 份 design contract 的 wb-rules 表述统一为独立 follow-up"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": null,
+        "result_commits": [
+          "c4d9153"
+        ],
+        "related_commits": [],
+        "delivery": "committed",
+        "changed_paths": []
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/wb-core-skill-refinement.md",
+        "summary": "wb-chat host 中性化+wb-rules internal skill(b2)+wb-knowledge 拆 references 的当前契约"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 依据验证证据判定 success，默认闭环",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-03T15:00:36+08:00",
+  "finalized_at": "2026-08-03T15:00:36+08:00",
+  "updated_at": "2026-08-03T15:00:36+08:00"
+}

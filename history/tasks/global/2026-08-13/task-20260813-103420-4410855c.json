@@ -1,0 +1,218 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260813-103420-4410855c",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "content-production",
+    "tags": [
+      "sop",
+      "private-domain-operations",
+      "reusable-template"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "沉淀锦鲤星期五抽奖活动SOP工作流模板",
+  "goal": "学习最终版0814锦鲤星期五SOP并记录为后续可复用的个人工作流",
+  "expectation": {
+    "summary": "后续能够复用这套SOP结构和工作流程生成新一期活动文档",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "基于用户提供的0814最终版SOP沉淀一个后续可调用的个人文档模板，并记录固定骨架、每期变量、渠道文案规则和发布前校验项",
+        "status": "met",
+        "evidence_refs": [
+          "artifact:/Users/renee/.codex/skills/artifact-template-sop",
+          "validation:skill-lint",
+          "validation:wb-learning-check"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "个人文档模板：锦鲤星期五抽奖活动SOP"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "个人模板已生成，专用工作流已写入并通过skill lint与wb-learning check"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "关于刚刚这个sop你学习一下，把这个工作流记录一下，我后面要用",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "documents:documents",
+        "why": "需要以用户提供的最终DOCX为真实来源读取结构与内容",
+        "what": "读取最终版SOP并渲染预览",
+        "how": "解析DOCX段落和表格，使用Quick Look生成可读首屏预览",
+        "status": "completed",
+        "result": "确认最终稿含活动配置、奖品、发布节奏、朋友圈、私信、社群、入口和成本模块"
+      },
+      {
+        "sequence": 2,
+        "skill": "template-creator:template-creator",
+        "why": "用户明确要求把参考文档工作流记录下来以后复用",
+        "what": "创建个人文档模板",
+        "how": "保留最终DOCX与可读预览，生成artifact-template-sop",
+        "status": "completed",
+        "result": "模板已创建并出现在个人模板目录"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-learning",
+        "why": "用户明确要求学习并沉淀可复用工作流",
+        "what": "提炼并写入工作流规则",
+        "how": "结合30天TaskRecord证据和最终稿，把固定骨架、变量清单、渠道改写规则、差异化文案要求及发布前校验写入模板参考",
+        "status": "completed",
+        "result": "工作流已写入模板references/workflow.md并通过校验"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "成功从最终版0814 SOP创建个人模板并补充专用工作流规则",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "已完成模板创建、规则沉淀和验证，后续可通过模板直接调用"
+  },
+  "execution_result": {
+    "summary": "创建锦鲤星期五抽奖活动SOP个人模板，保留最终参考稿，并新增每期变量、固定章节、朋友圈/私信/社群节奏、文案风格和发布前强制校验工作流。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "~/.codex/skills/artifact-template-sop"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "~/.codex/skills/artifact-template-sop/SKILL.md"
+      },
+      {
+        "path": "~/.codex/skills/artifact-template-sop/references/workflow.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "个人模板包含SKILL.md、artifact-template.json、agents/openai.yaml、reference.docx和preview.png",
+        "status": "reported"
+      },
+      {
+        "summary": "skill_doctor lint：0 error、0 warn",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-learning check：ok=true、0 errors、0 candidates",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "0814参考稿中的当期数据不能直接继承，新一期仍需提供期数、时间、奖品、用户/渠道变化和入口素材"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "下次提供新一期变量并调用artifact-template-sop生成新SOP"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_applicable",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "把0814最终稿作为结构和样式参考，而非永久事实源",
+        "rationale": "期数、日期、奖品、链接、主体和文案噱头每期都会变化，直接继承会造成执行错误",
+        "alternatives": [
+          "只在当前对话临时记住，不创建模板"
+        ],
+        "evidence_refs": [
+          "artifact:/Users/renee/.codex/skills/artifact-template-sop/references/workflow.md"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "固定框架复用，但每期朋友圈、私信和社群文案噱头必须差异化"
+      }
+    ],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent已依据模板文件和校验结果判定success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-13T10:34:20+08:00",
+  "finalized_at": "2026-08-13T10:34:20+08:00",
+  "updated_at": "2026-08-13T10:34:20+08:00"
+}

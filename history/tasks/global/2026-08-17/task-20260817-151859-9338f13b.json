@@ -1,0 +1,223 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260817-151859-9338f13b",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "image_processing",
+    "tags": [
+      "content"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "调整0821锦鲤星期五两张活动图尺寸",
+  "goal": "将用户提供的两张0821活动海报无裁切调整为520×416像素，单张不超过1MB，并增强文字与商品图清晰度。",
+  "expectation": {
+    "summary": "两张图片均为精确520×416像素、单张不超过1MB，版面完整且文字清晰。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "两张输出均为精确520×416像素且单张小于1MB",
+        "status": "met",
+        "evidence_refs": [
+          "Pillow尺寸、大小和可读取性验证"
+        ]
+      },
+      {
+        "summary": "主标题、书名、商品图与优惠券区域完整保留，目视清晰无裁切",
+        "status": "met",
+        "evidence_refs": [
+          "原始分辨率预览检查"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "outputs/0821锦鲤星期五-520x416/0821锦鲤星期五-1-520x416.png"
+      },
+      {
+        "summary": "outputs/0821锦鲤星期五-520x416/0821锦鲤星期五-2-520x416.png"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "两张图片均通过尺寸、文件大小、可读取性与视觉完整性检查。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "把这两个图的尺寸调为：520*416px，大小不超过1m，清晰度好一点",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "image_understanding",
+      "text": "图片1为红金色0821期锦鲤星期五抽奖活动海报，展示学而思秘籍、Hello English Readers、学而思基本功、5折优惠券和7折购书券。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 3,
+      "kind": "image_understanding",
+      "text": "图片2为红金色0821期锦鲤星期五抽奖活动海报，展示Reading A-Z、摩比爱数学、5折优惠券和7折购书券。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "not_applicable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-finalize",
+        "why": "本轮生成了两张图片交付物，需要保存脱敏任务记录并核对完成证据",
+        "what": "检查两张图的尺寸、大小、可读取性和视觉完整性",
+        "how": "读取产物元数据、运行Pillow验证和视觉检查后调用manager记录",
+        "status": "completed",
+        "result": "两张图片验证通过，任务按success关闭"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "两张交付图片满足全部显式要求。",
+        "step_sequences": [
+          1
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "两张交付图片满足全部显式要求。"
+  },
+  "execution_result": {
+    "summary": "已输出两张520×416像素PNG，大小分别为375.4KB和424.9KB，均低于1MB并通过视觉检查。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "outputs/0821锦鲤星期五-520x416/0821锦鲤星期五-1-520x416.png"
+      },
+      {
+        "kind": "artifact",
+        "ref": "outputs/0821锦鲤星期五-520x416/0821锦鲤星期五-2-520x416.png"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "work/resize_raffle_0821_520x416.py"
+      },
+      {
+        "path": "outputs/0821锦鲤星期五-520x416/0821锦鲤星期五-1-520x416.png"
+      },
+      {
+        "path": "outputs/0821锦鲤星期五-520x416/0821锦鲤星期五-2-520x416.png"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "Pillow verify通过；两张输出均为520×416像素，约72dpi。",
+        "status": "reported"
+      },
+      {
+        "summary": "文件大小分别为375.4KB和424.9KB，均小于1,000,000字节。",
+        "status": "reported"
+      },
+      {
+        "summary": "原始分辨率预览检查通过：版面完整、无裁切、无明显锐化光晕。",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "固定520×416像素会限制极小封面文字的可辨识度，但已通过双阶段缩放和轻度锐化尽量改善。"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "输入为两张本地图片和明确的尺寸、大小、清晰度要求。"
+    ]
+  },
+  "git_evidence": {
+    "status": "not_applicable",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "采用确定性双阶段缩放并统一输出PNG",
+        "rationale": "两张原图比例与目标一致，可无裁切缩放；PNG能更好保留文字边缘，且两张均小于1MB。",
+        "alternatives": [
+          "生成式高清重绘",
+          "输出JPEG"
+        ],
+        "evidence_refs": [
+          "两张原图均为1402×1122",
+          "输出文件大小验证"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不改变原有文案、商品图或版面构图；输出必须精确520×416且单张不超过1MB。"
+      }
+    ],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "全部显式验收条件已通过确定性验证，无需额外确认。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/Documents/Codex/2026-07-20/ni-h",
+    "cwd_kind": "home_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-17T15:18:59+08:00",
+  "finalized_at": "2026-08-17T15:18:59+08:00",
+  "updated_at": "2026-08-17T15:18:59+08:00"
+}

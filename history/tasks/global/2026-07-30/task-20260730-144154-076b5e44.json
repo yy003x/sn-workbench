@@ -1,0 +1,279 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260730-144154-076b5e44",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "content-production",
+    "tags": [
+      "operations",
+      "sop"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "0807期锦鲤星期五抽奖活动SOP成稿",
+  "goal": "生成学前、小学完全分开的0807期锦鲤星期五抽奖活动完整SOP，并交付可编辑Word与PDF成稿。",
+  "expectation": {
+    "summary": "SOP可直接落入文档，包含活动安排、分学段奖池、周日至周六朋友圈文案、私信与社群文案、参与领领奖路径、数据复盘和检查清单；交付Word和PDF。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "学前与小学活动、奖池、文案和小程序入口完全分开",
+        "status": "met",
+        "evidence_refs": [
+          "validation:docx-content"
+        ]
+      },
+      {
+        "summary": "覆盖周日至周六完整朋友圈节奏，并包含私信、社群和开奖承接",
+        "status": "met",
+        "evidence_refs": [
+          "validation:docx-content"
+        ]
+      },
+      {
+        "summary": "可编辑Word与经逐页检查的PDF均已生成",
+        "status": "met",
+        "evidence_refs": [
+          "validation:visual-qa",
+          "validation:pdf-pages"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "outputs/0807期锦鲤星期五抽奖活动SOP_学前小学版_排版稿.docx"
+      },
+      {
+        "summary": "outputs/0807期锦鲤星期五抽奖活动SOP_学前小学版_排版稿.pdf"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "文案内容、学段区分、奖品、时间节点及文件格式均满足已确认要求。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "下周我们还是做抽奖的活动，分学前和小学两个学段来做，朋友圈，私信触达，社群触达。15w也会当做小学用户来朋友圈+私信触达，奖品会更换。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "15w用户用小学学段的朋友圈和私信就行，不用单独写。主题还是锦鲤星期五。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 3,
+      "kind": "text",
+      "text": "咱们是周六公布，从周日的文案开始写。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 4,
+      "kind": "text",
+      "text": "这次学前和小学是完全分开的，文案也是分开的。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 5,
+      "kind": "text",
+      "text": "好，就按这个写一下全部的sop。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 6,
+      "kind": "image_understanding",
+      "text": "0807奖品表：学前一等奖摩比爱数学任选1盒、二等奖入园倒计时21天10本、三等奖同步字帖学练测30本、四等奖7折购书优惠券1000份；小学一等奖学而思秘籍任选级别1盒、二等奖2026快乐读书吧10本、三等奖同步字帖学练测30本、四等奖7折购书优惠券1000份。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "documents:documents",
+        "why": "用户要求可直接使用的Word版SOP",
+        "what": "整合完整运营SOP并生成排版稿",
+        "how": "采用中文活动视觉样式、表格化关键信息和高亮小程序插入位，随后渲染逐页检查",
+        "status": "completed",
+        "result": "生成15页可编辑DOCX，版式检查通过"
+      },
+      {
+        "sequence": 2,
+        "skill": "pdf:pdf",
+        "why": "用户希望同时获得便于查看和流转的PDF",
+        "what": "将最终DOCX渲染为PDF并检查",
+        "how": "使用文档渲染链路输出PDF，核对页数、尺寸、字体和每页视觉完整性",
+        "status": "completed",
+        "result": "生成15页PDF，逐页无裁切、重叠或乱码"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-finalize",
+        "why": "实质内容生产任务已完成，需要留下脱敏交付与验证记录",
+        "what": "记录产物、验收证据和剩余操作提示",
+        "how": "按TaskRecord V2写入本地历史并回读检查",
+        "status": "completed",
+        "result": "交付记录已写入"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "完整SOP已生成并通过内容与视觉核验",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "Word和PDF成稿均存在；PDF共15页并逐页检查；关键奖品、时间、学段入口及文案字段完整；未发现旧噱头残留。"
+  },
+  "execution_result": {
+    "summary": "完成0807期锦鲤星期五抽奖活动SOP，采用本周好运加载中主线，学前与小学完全分开，覆盖运营全流程和全渠道文案。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "outputs/0807期锦鲤星期五抽奖活动SOP_学前小学版_排版稿.docx"
+      },
+      {
+        "kind": "artifact",
+        "ref": "outputs/0807期锦鲤星期五抽奖活动SOP_学前小学版_排版稿.pdf"
+      },
+      {
+        "kind": "artifact",
+        "ref": "outputs/0807期锦鲤星期五抽奖活动SOP_学前小学版.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "outputs/0807期锦鲤星期五抽奖活动SOP_学前小学版.md"
+      },
+      {
+        "path": "outputs/0807期锦鲤星期五抽奖活动SOP_学前小学版_排版稿.docx"
+      },
+      {
+        "path": "outputs/0807期锦鲤星期五抽奖活动SOP_学前小学版_排版稿.pdf"
+      },
+      {
+        "path": "work/build_sop_docx.py"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "PDF页数为15，页面尺寸Letter，最终落盘PDF与逐页检查版本SHA-256一致。",
+        "status": "reported"
+      },
+      {
+        "summary": "DOCX关键内容检查：12项关键文本均存在，旧噱头家长来问、催更、提前做功课均不存在。",
+        "status": "reported"
+      },
+      {
+        "summary": "15页PNG逐页目视检查：中文字体、表格、段落、高亮占位均无裁切、重叠和乱码。",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "正式发布前需将黄色高亮的小程序占位替换为对应学段、对应阶段的小程序卡片。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "运营按黄色高亮位置插入学前或小学抽奖小程序卡片，并用测试账号走查参与和领奖链路。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "基于当前对话中已确认的时间、奖池、触达对象和文案方向，以及实际生成文件和渲染结果。"
+    ]
+  },
+  "git_evidence": {
+    "status": "not_applicable",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "以本周好运加载中作为本期差异化文案主线，并保持锦鲤星期五固定主题",
+        "rationale": "既延续系列活动心智，又避免与上一期家长问询式噱头重复",
+        "alternatives": [
+          "继续沿用家长来问式开场"
+        ],
+        "evidence_refs": [
+          "user-confirmed-copy-direction"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "15万低活跃用户按小学版本进行朋友圈和私信触达，不单独写文案，也不安排社群触达。"
+      }
+    ],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent已依据文档内容检查、PDF逐页检查和文件一致性验证判定成功，默认闭环；后续仅接收问题补充。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/Documents/Codex/2026-07-20/new-chat-2",
+    "cwd_kind": "home_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-30T14:41:54+08:00",
+  "finalized_at": "2026-07-30T14:41:54+08:00",
+  "updated_at": "2026-07-30T14:41:54+08:00"
+}

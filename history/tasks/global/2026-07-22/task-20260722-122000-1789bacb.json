@@ -1,0 +1,272 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260722-122000-1789bacb",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "skill",
+      "routing"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "完善 wb-spark understand 两阶段仓库理解与路由契约",
+  "goal": "让项目功能、服务和用法理解稳定路由到 wb-spark understand，以两次可配置 cx-spark 调用完成证据提取与报告复核，并消除 wb-doctor/wb-knowledge 路由歧义。",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "text": "好的， 按照这来实现， 不过我现在需要两次都使用 cx-spark 来完成，你可以提供一个配置让我来配置。 fallback统一cx",
+      "redaction_applied": false,
+      "kind": "text"
+    },
+    {
+      "sequence": 2,
+      "text": "sn-cli cx-spark的问题暂时忽略， 我稍后会修复，  你只需要确认整个skill的工作流是否完整， 查漏补缺。 默认为sn-cli cx-spark是OK的。  然后确认 wb-chat 的router分流是否准确，确认wb-spark自身的skill.md和wb-doctor等相关的判断是否会有冲突，产生一些歧义，导致路由转发的问题。",
+      "redaction_applied": false,
+      "kind": "text"
+    },
+    {
+      "sequence": 3,
+      "text": "按照建议优化",
+      "redaction_applied": false,
+      "kind": "text"
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-create-skill",
+        "why": "更新现有 Workbench skill 的可复用 workflow、metadata、prompt 和路由资产",
+        "what": "完善 wb-spark understand，并收紧 wb-chat、wb-doctor、wb-knowledge 边界",
+        "how": "更新 SKILL.md、task catalog、prompt、profile config、skill map、routing cases 和 index/projection",
+        "status": "completed",
+        "result": "两阶段 workflow 与 owner 边界已落地"
+      },
+      {
+        "sequence": 2,
+        "skill": "skill-creator",
+        "why": "按系统 skill 契约校验 metadata、结构和渐进披露",
+        "what": "校验 wb-spark、wb-chat、wb-doctor、wb-knowledge skill 资产",
+        "how": "使用 quick_validate.py 和 skill doctor lint",
+        "status": "completed",
+        "result": "四个 skill 均通过结构校验，skill lint 0 error/0 warn"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-execute",
+        "why": "用户已明确授权按建议修改和验证",
+        "what": "实现两阶段 runner、schema/report 校验、路径清单、路由契约回归和持久单测",
+        "how": "通过 apply_patch 修改源码与测试，rules/routing-policy.md 经 wb-rules manager 原子应用，并运行定向及仓库级验证",
+        "status": "completed",
+        "result": "定向单测 10/10、路由契约 43/43、index/projection/rules/skill 校验通过"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "目标 workflow、路由契约和回归门禁均已完成；仓库全局 quick validation 的 7 个失败为既存环境/其它领域项。",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "wb-spark understand 正常路径严格为 cx-spark 两次调用，fallback 为 cx；evidence/report 都有确定性校验，目标路由和显式错误 skill handoff 均通过回归。"
+  },
+  "execution_result": {
+    "summary": "完成 understand 两阶段工作流、配置覆盖、路径清单、嵌套 evidence schema、最终报告章节契约、wb-chat 路由表以及 wb-doctor/wb-knowledge 反触发边界。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-spark understand 两阶段仓库理解 workflow"
+      },
+      {
+        "kind": "artifact",
+        "ref": "wb-chat 信号到 owner/mode 路由契约与可执行回归"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "rules/routing-policy.md"
+      },
+      {
+        "path": "scripts/validate.sh"
+      },
+      {
+        "path": "skills/index.json"
+      },
+      {
+        "path": "skills/wb-chat/SKILL.md"
+      },
+      {
+        "path": "skills/wb-chat/references/routing-regression-cases.json"
+      },
+      {
+        "path": "skills/wb-chat/references/workbench-skill-map.md"
+      },
+      {
+        "path": "skills/wb-doctor/SKILL.md"
+      },
+      {
+        "path": "skills/wb-doctor/agents/openai.yaml"
+      },
+      {
+        "path": "skills/wb-knowledge/SKILL.md"
+      },
+      {
+        "path": "skills/wb-knowledge/agents/openai.yaml"
+      },
+      {
+        "path": "skills/wb-spark/SKILL.md"
+      },
+      {
+        "path": "skills/wb-spark/agents/openai.yaml"
+      },
+      {
+        "path": "skills/wb-spark/conf/understand.json"
+      },
+      {
+        "path": "skills/wb-spark/prompts/understand-evidence.md"
+      },
+      {
+        "path": "skills/wb-spark/prompts/understand-report.md"
+      },
+      {
+        "path": "skills/wb-spark/references/task-catalog.md"
+      },
+      {
+        "path": "skills/wb-spark/scripts/cx.sh"
+      },
+      {
+        "path": "skills/wb-spark/scripts/understand.py"
+      },
+      {
+        "path": "wb/agent/skill_routing_regression.py"
+      },
+      {
+        "path": "apps/agent/tests/test_wb_spark_understand.py"
+      },
+      {
+        "path": "apps/agent/tests/test_skill_routing_regression.py"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "10 个 understand/路由单测全部通过",
+        "status": "reported"
+      },
+      {
+        "summary": "路由契约回归 43 pass / 0 fail",
+        "status": "reported"
+      },
+      {
+        "summary": "skill lint 0 error / 0 warn；四个 quick_validate 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "skills index/projection、wb-rules check/doctor、git diff --check 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "bash scripts/validate.sh --quick：171 pass / 2 warn / 7 fail；失败均不在本次变更范围",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "按用户要求未执行真实 sn-cli cx-spark 模型 smoke；live profile 问题留待用户修复"
+      },
+      {
+        "summary": "全局 quick validation 仍有 commit helper、观澜 mock smoke 和 sn-cli live 配置相关既存失败"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "用户修复 cx-spark profile 后，可用真实仓库执行一次 understand smoke 验证模型输出遵守 evidence/report 契约"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据完成证据判定 success；默认闭环，用户后续补充问题时再更新有效结果。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2",
+    "cwd_kind": "workspace_relative"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-22T12:20:00+08:00",
+  "finalized_at": "2026-07-22T12:20:00+08:00",
+  "updated_at": "2026-07-22T12:20:00+08:00",
+  "expectation": {
+    "summary": "让项目功能、服务和用法理解稳定路由到 wb-spark understand，以两次可配置 cx-spark 调用完成证据提取与报告复核，并消除 wb-doctor/wb-knowledge 路由歧义。",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "wb-spark understand 正常路径严格为 cx-spark 两次调用，fallback 为 cx；evidence/report 都有确定性校验，目标路由和显式错误 skill handoff 均通过回归。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

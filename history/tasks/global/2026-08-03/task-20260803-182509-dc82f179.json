@@ -1,0 +1,252 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260803-182509-dc82f179",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "content-production",
+    "tags": [
+      "sop",
+      "private-domain-operations"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "完成0814期锦鲤星期五抽奖活动SOP",
+  "goal": "基于已确认的0814期活动设置和朋友圈方向，生成可直接使用的完整SOP Word与PDF排版稿。",
+  "expectation": {
+    "summary": "交付排版清晰、可编辑并可直接落地执行的完整SOP，包含学前/小学分开的朋友圈、私信、社群文案、奖项、时间、配置、客服、数据和检查清单，并预留素材入口。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "Word和PDF完整呈现已确认的0814活动口径，且版式无明显错位或孤页",
+        "status": "met",
+        "evidence_refs": [
+          "validation:visual-18-pages",
+          "validation:content-consistency"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "0814期完整SOP的可编辑Word与PDF排版稿"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "已生成Word与PDF；18页逐页检查通过，奖品、名额、时间、学段入口和文案方向均按用户确认内容落地。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "【活动期数】：0814；【活动主题】锦鲤星期五；周二朋友圈开放参与，8.14周五16点开奖，8.15周六朋友圈公示；学前、小学分开；优惠券保留；一等奖和二等奖重点突出；一等奖名额3个；奖品和小程序素材预留位置。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "需要改成0814\n保留7折券1000份\n可以",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 3,
+      "kind": "text",
+      "text": "周二不要这种罗列感觉的\n周三周四不要只说3个一等奖\n再调整",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 4,
+      "kind": "text",
+      "text": "可以，重新给我一个完整的朋友圈的",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 5,
+      "kind": "text",
+      "text": "按照这个给我一个完整的sop",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 6,
+      "kind": "image_understanding",
+      "text": "0814奖品表：学前一等奖摩比爱数学任选1盒3份、二等奖摩比玩出专注力10份、三等奖阅读理解学练测30份、四等奖7折购书优惠券1000份；小学一等奖学而思秘籍任选级别1盒3份、二等奖漫画课本里的历史名人10份、三等奖阅读理解学练测30份、四等奖7折购书优惠券1000份。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "documents:documents",
+        "why": "需要创建可编辑、排版清晰的Word文档",
+        "what": "将完整SOP编排为DOCX，设置封面、标题层级、表格和待补字段高亮",
+        "how": "依据确认的活动信息生成文档并用渲染流程逐页检查",
+        "status": "completed",
+        "result": "生成18页可编辑Word排版稿"
+      },
+      {
+        "sequence": 2,
+        "skill": "pdf:pdf",
+        "why": "用户希望同时获得便于查看和转发的PDF版本",
+        "what": "将最终DOCX渲染为PDF并核验页面与文本",
+        "how": "渲染、逐页目检、页数与关键词一致性验证",
+        "status": "completed",
+        "result": "生成18页PDF，版式和内容检查通过"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-finalize",
+        "why": "实质内容生产与验证已完成，需要保存脱敏交付记录",
+        "what": "记录产物、验证、风险和后续填充项",
+        "how": "按TaskRecord V2契约写入并回读检查",
+        "status": "completed",
+        "result": "收尾记录写入中"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "完成SOP内容整合、Word/PDF生成及视觉与文本双重验证",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "用户要求的完整SOP已经以Word和PDF交付；奖品、数量、时间、触达范围和全渠道文案一致，版式通过18页逐页检查。"
+  },
+  "execution_result": {
+    "summary": "完成0814期锦鲤星期五学前/小学分场抽奖活动SOP，包含活动总览、奖项、节奏、朋友圈、私信、社群、素材配置、客服、数据复盘与运营检查清单。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "~/Documents/Codex/2026-07-20/new-chat-2/outputs/0814期锦鲤星期五抽奖活动SOP_学前小学版_排版稿.docx"
+      },
+      {
+        "kind": "artifact",
+        "ref": "~/Documents/Codex/2026-07-20/new-chat-2/outputs/0814期锦鲤星期五抽奖活动SOP_学前小学版_排版稿.pdf"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "~/Documents/Codex/2026-07-20/new-chat-2/outputs/0814期锦鲤星期五抽奖活动SOP_学前小学版.md"
+      },
+      {
+        "path": "~/Documents/Codex/2026-07-20/new-chat-2/outputs/0814期锦鲤星期五抽奖活动SOP_学前小学版_排版稿.docx"
+      },
+      {
+        "path": "~/Documents/Codex/2026-07-20/new-chat-2/outputs/0814期锦鲤星期五抽奖活动SOP_学前小学版_排版稿.pdf"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "最终PDF共18页，全部页面已逐页目检，无空白页、孤立尾页、文字裁切或表格错位。",
+        "status": "reported"
+      },
+      {
+        "summary": "DOCX与PDF均包含全部关键奖品、1043/2086名额、8月14日15:55截止与16:00开奖口径；旧奖品词检索为0。",
+        "status": "reported"
+      },
+      {
+        "summary": "最终输出PDF与验收渲染PDF的SHA-256一致。",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "黄色高亮的活动配图、小程序链接或卡片、领奖二维码、领取说明链接和成本数据仍需运营补充，发布前必须完成测试走查。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "运营补齐黄色高亮字段后，按第十八页上线前清单逐项检查并发布。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "证据来自当前对话确认内容、生成文件、18页渲染图片及DOCX/PDF文本校验。"
+    ]
+  },
+  "git_evidence": {
+    "status": "not_applicable",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "received",
+    "reason": "Agent已依据产物与验证证据判定success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "partial",
+    "satisfaction": "unsatisfied",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "朋友圈从周日到周四与上一期的内容推进和噱头过于相似；社群及私信也沿用了之前的通知式噱头。需要整体换新，周五和周六只需小幅调整。",
+    "responses": [
+      {
+        "completion": "partial",
+        "satisfaction": "unsatisfied",
+        "routing_quality": "unknown",
+        "expected_skill": null,
+        "comment": "朋友圈从周日到周四与上一期的内容推进和噱头过于相似；社群及私信也沿用了之前的通知式噱头。需要整体换新，周五和周六只需小幅调整。",
+        "recorded_at": "2026-08-04T10:17:49+08:00"
+      }
+    ],
+    "received_at": "2026-08-04T10:17:49+08:00"
+  },
+  "learning_signal": {
+    "needs_review": true,
+    "reasons": [
+      "user_completion:partial",
+      "user_satisfaction:unsatisfied"
+    ],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/Documents/Codex/2026-07-20/new-chat-2",
+    "cwd_kind": "home_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-03T18:25:09+08:00",
+  "finalized_at": "2026-08-03T18:25:09+08:00",
+  "updated_at": "2026-08-04T10:17:49+08:00"
+}

@@ -1,0 +1,224 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260724-193934-b88d4ab8",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "configuration"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "完善人读配置注释与契约",
+  "goal": "为 configs 下全部人读 YAML 补充用途、覆盖方式和可选值说明，并固化机器配置迁移与注释约束。",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "你看下configs 下面的配置， 对于这些配置增加一个注释， 说明都是配置什么的， 配置有哪些可选的值（如果有）。 因为configs都是人可读的配置，如果发现有配置是机器使用的，可以做迁移。",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-design",
+        "why": "先确认配置分层及机器数据边界",
+        "what": "审计 configs 的 consumer、可选值和迁移候选",
+        "how": "读取配置 loader、schema 与当前契约",
+        "status": "completed",
+        "result": "16 份 YAML 均为人读运行参数，无需迁移机器协议或固定数据。"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-runtime",
+        "why": "落实用户要求并保持配置可解析",
+        "what": "补充 YAML 注释、替换纯说明字段、更新配置契约和门禁单测",
+        "how": "最小补丁并运行 config-doctor、单测和 quick 校验",
+        "status": "completed",
+        "result": "所有 tracked 人读 YAML 已有用途注释；受限字段说明已补充；注释要求进入校验。"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "配置解析、契约测试和配置 doctor 通过；完整 quick 校验仅受既有 wb-workflow 投影残留影响。",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "配置分类完成，所有人读 YAML 已补充说明并经解析和契约验证；quick 的唯一失败与本次改动无关。"
+  },
+  "execution_result": {
+    "summary": "configs 现在可直接阅读用途、覆盖位置与受限值；长期契约和自动校验已防止无说明的人读 YAML 再次进入仓库。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "configs/README.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/workbench-configuration-layering-contract.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "wb/workspace/configuration.py"
+      },
+      {
+        "path": "apps/workspace/tests/test_configuration.py"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "scripts/agent-run config-doctor --json: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "scripts/agent-run python -m unittest apps.workspace.tests.test_configuration: 6 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "bash scripts/validate.sh --quick: only repository-managed skill projection drift remains",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "外部投影目录残留 wb-workflow 软链；未删除本机链接。"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "771f4949baae6de0eaeeca262c4593c06cdaddcf",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "configs/README.md",
+          "configs/*.yaml",
+          "configs/projects/*.yaml",
+          "wb/workspace/configuration.py",
+          "apps/workspace/tests/test_configuration.py",
+          "documents/designs/contracts/workbench-configuration-layering-contract.md"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "configs 保持为人读 YAML，机器协议与固定数据不回迁；配置说明使用 YAML 注释而非无 consumer 的说明字段。",
+        "rationale": "降低人读配置噪声，同时让 loader 和契约继续保持单一事实源。",
+        "alternatives": [
+          "把运行参数迁到 apps/*/conf：未采用，当前 16 份均是日常可调参数。"
+        ],
+        "evidence_refs": [
+          "configs/README.md",
+          "documents/designs/contracts/workbench-configuration-layering-contract.md"
+        ]
+      }
+    ],
+    "constraints": [],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/workbench-configuration-layering-contract.md",
+        "summary": "tracked 人读 YAML 必须以用途注释开头；本机覆盖、可选值和特殊默认值按需以注释说明。"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "依据配置解析和测试证据判定完成，默认闭环；后续仅接收问题补充。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {
+    "wb_learning": {
+      "schema_version": 1,
+      "resolutions": [
+        {
+          "fingerprint": "sha256:167cdd0ab484c90608541f36a00228a934929d5037a6b7f07911371c65b2db68",
+          "candidate_id": "lc-20260727-38c87da09c11",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-07-27T15:44:51+08:00"
+        }
+      ]
+    }
+  },
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-24T19:39:34+08:00",
+  "finalized_at": "2026-07-24T19:39:34+08:00",
+  "updated_at": "2026-07-27T15:44:51+08:00",
+  "expectation": {
+    "summary": "为 configs 下全部人读 YAML 补充用途、覆盖方式和可选值说明，并固化机器配置迁移与注释约束。",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "配置分类完成，所有人读 YAML 已补充说明并经解析和契约验证；quick 的唯一失败与本次改动无关。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

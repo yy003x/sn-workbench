@@ -1,0 +1,211 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260724-150705-fb20baa1",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "bugfix",
+    "tags": [
+      "git",
+      "error-handling"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "收口 commit 配置错误输出",
+  "goal": "commit 遇到 skill-execution 配置错误时输出单行可操作错误，不展示 Python traceback",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "我希望commit 不要提示这些 error报错，可以鲁棒一些吗",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-doctor",
+        "why": "确认 traceback 的未捕获异常边界",
+        "what": "定位 skill_execution.SkillExecutionError 从 workflow gate 逃逸",
+        "how": "回读异常链、配置第 23 行和 auto_commit main 错误处理",
+        "status": "completed",
+        "result": "根因确认为 main 仅捕获 AutoCommitError"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-runtime",
+        "why": "实施鲁棒错误边界",
+        "what": "让 auto_commit main 同时捕获 SkillExecutionError 并补回归测试",
+        "how": "保持配置错误阻断提交，只压缩为单行 stderr 和退出码 2",
+        "status": "completed",
+        "result": "真实 print-command 入口成功，35 个当前集成测试及 29 个隔离测试通过"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-git",
+        "why": "保护并行 workflow 与用户配置改动",
+        "what": "用隔离工作树和独立 index 提交两个本次文件",
+        "how": "staged diff check、secret scan、中文 Conventional Commit",
+        "status": "completed",
+        "result": "本地提交 8b02cc0，未 push"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "异常边界、回归测试、入口 smoke 和隔离提交均完成",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "回归测试验证 stderr 包含 auto-commit ERROR 且不含 Traceback；真实 print-command 返回 0"
+  },
+  "execution_result": {
+    "summary": "commit 对 skill execution 配置异常改为单行错误和退出码 2，保持提交前失败关闭",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-git/scripts/auto_commit.py"
+      }
+    ],
+    "changed_files": [],
+    "validations": [
+      {
+        "summary": "当前工作树相关 35 个 unittest：OK",
+        "status": "reported"
+      },
+      {
+        "summary": "隔离提交快照 29 个 wb-git helper unittest：OK",
+        "status": "reported"
+      },
+      {
+        "summary": "auto-commit --print-command：exit 0",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "当前 configs/skill-execution.json 和 workflow 实现仍有用户未提交改动，本次未混入"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "20216a2",
+        "result_commits": [
+          "8b02cc0"
+        ],
+        "related_commits": [],
+        "delivery": "committed",
+        "changed_paths": [
+          "skills/wb-git/scripts/auto_commit.py",
+          "apps/agent/tests/test_wb_git_helpers.py"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "配置错误仍阻止提交，但统一由 auto_commit main 转换成单行用户错误",
+        "rationale": "保留 fail-closed，同时避免内部 Python traceback 干扰用户",
+        "alternatives": [
+          "在每个 workflow loader 层分别捕获",
+          "吞掉配置错误继续提交"
+        ],
+        "evidence_refs": [
+          "8b02cc0"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不吞掉配置错误，不允许非法配置继续执行 Git 写入"
+      },
+      {
+        "summary": "用户的模型配置与 workflow 并行改动不纳入本次提交"
+      }
+    ],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据回归测试和真实入口 smoke 判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-24T15:07:05+08:00",
+  "finalized_at": "2026-07-24T15:07:05+08:00",
+  "updated_at": "2026-07-24T15:07:05+08:00",
+  "expectation": {
+    "summary": "commit 遇到 skill-execution 配置错误时输出单行可操作错误，不展示 Python traceback",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "回归测试验证 stderr 包含 auto-commit ERROR 且不含 Traceback；真实 print-command 返回 0"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

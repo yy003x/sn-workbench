@@ -1,0 +1,281 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260829-163200-948dfd56",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "run-audit",
+      "git-delivery"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "评估旧 PRD Split Run 并提交 PTD 重构",
+  "goal": "确认指定 Run 是否能由当前 Workflow 安全继续，并把当前已授权改动提交到本地 Git",
+  "expectation": {
+    "summary": "给出可复核的继续执行结论，并完成当前改动的本地 commit，不执行 push 或远端 Run 操作",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "指定 Run 的兼容性、状态与 lease 均已只读核对",
+        "status": "met",
+        "evidence_refs": [
+          "run:260829-112351-G4jJwrOgoiqxVKkm9mlcF1E0nxd",
+          "source:src/workflow/definition.ts"
+        ]
+      },
+      {
+        "summary": "当前全部授权改动已形成一个本地原子 commit，提交后工作区干净",
+        "status": "met",
+        "evidence_refs": [
+          "git:586940448caf3277109f5e23b63c4c3b311e4b27"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "旧 Run 是否可继续的证据结论"
+      },
+      {
+        "summary": "本地 Git commit"
+      }
+    ],
+    "authorization_scope": "git_local",
+    "assessment": {
+      "status": "met",
+      "summary": "旧 Run 已确认为 workflow identity 不匹配的只读历史 Run；57 个变更路径已提交且 postflight 工作区干净"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "先评估当前任务 260829-112351-G4jJwrOgoiqxVKkm9mlcF1E0nxd 是否能够继续， 然后提交这些改动",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-repo",
+        "why": "判断指定 Run 能否被当前 Controller 安全恢复",
+        "what": "核对 run projection、workflow hash、PTD generation 和 lease",
+        "how": "只读比较执行 workspace 的 run.json 与当前 WorkflowDefinition，并读取 lease release 状态",
+        "status": "completed",
+        "result": "确认 RunRequest/v3 与当前 PrdSplitLocalWorkflow/v6 identity 不一致，只允许 status/export，不能 drive/confirm",
+        "stage": "inspect"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-git",
+        "why": "交付用户明确要求提交的全部当前改动",
+        "what": "覆盖 53 个修改文件和 4 个新增文件形成原子提交",
+        "how": "用显式 pathspec 暂存、复核 cached exact-set 和 diff check，再用中文 Conventional Commit 本地提交并回读",
+        "status": "completed",
+        "result": "提交 586940448caf3277109f5e23b63c4c3b311e4b27 成功，工作区干净，未 push",
+        "stage": "commit"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "完成旧 Run 兼容性评估与本地 Git 交付",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "两项目标均已完成：Run 不能续跑的原因有直接投影和源码证据，全部当前改动已本地提交且 postflight 干净"
+  },
+  "execution_result": {
+    "summary": "确认指定 Run 是旧 identity 的只读历史 Run，当前代码不能继续 drive；已提交 PTD 重构为 586940448caf3277109f5e23b63c4c3b311e4b27",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "Run compatibility assessment: legacy read-only, new Run required"
+      },
+      {
+        "kind": "artifact",
+        "ref": "Git commit 586940448caf3277109f5e23b63c4c3b311e4b27"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "src/workflow/controller.ts"
+      },
+      {
+        "path": "src/domain/ptd.ts"
+      },
+      {
+        "path": "src/domain/ptd-semantics.ts"
+      },
+      {
+        "path": "src/domain/split.ts"
+      },
+      {
+        "path": "src/storage/generation-store.ts"
+      },
+      {
+        "path": "src/workflow/ptd-target-registry.ts"
+      },
+      {
+        "path": "assets/templates/ptd-and-child-prd-template.md"
+      },
+      {
+        "path": "documents/designs/contracts/prd-split-workflow.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "Run projection v3/hash 0cbacc 与 current workflow v6/hash 003402 的 identity mismatch 已回读",
+        "status": "reported"
+      },
+      {
+        "summary": "lease.json 已释放，排除活动 lease 竞争",
+        "status": "reported"
+      },
+      {
+        "summary": "npm run typecheck: CORE_TYPECHECK_VERIFIED in 2.8s",
+        "status": "reported"
+      },
+      {
+        "summary": "npm run check: CORE_STATIC_VERIFIED 8/8 in 43.6s",
+        "status": "reported"
+      },
+      {
+        "summary": "git diff --cached --check 通过，57 个 path exact-set 暂存并提交",
+        "status": "reported"
+      },
+      {
+        "summary": "git postflight: clean worktree, branch ahead 8",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "旧 Run 没有 confirmed PTD 和 delivery，不能在当前源码上恢复；必须创建新 Run"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "加载已提交源码后，使用同一 Mother PRD 显式创建新的 local-split Run"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": "~/tmp/pi-prd-split",
+        "branch": "feat/prd-split-fixed-workflow-hetu-opaque",
+        "base_commit": "763b2cc0d0d6dec5e113cc2d3b8d6ac472df51eb",
+        "result_commits": [
+          "586940448caf3277109f5e23b63c4c3b311e4b27"
+        ],
+        "related_commits": [],
+        "delivery": "committed",
+        "changed_paths": [
+          "AGENTS.md",
+          "README.md",
+          "agents",
+          "assets",
+          "documents",
+          "scripts/check",
+          "skills",
+          "src",
+          "tests"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "不迁移或强行 drive 旧 Run",
+        "rationale": "旧 Run 使用 PrdSplitRunProjection/v3、RunRequest/v3 和不同 workflow hash；当前项目契约明确 identity 不一致的历史 Run 只能只读 status/export",
+        "alternatives": [
+          "使用旧 runtime 继续，但会绕过当前 PTD vNext 契约并产生不可比较产物",
+          "修改历史 run.json 迁移，但会破坏 immutable evidence 与 workflow identity"
+        ],
+        "evidence_refs": [
+          "run:260829-112351-G4jJwrOgoiqxVKkm9mlcF1E0nxd",
+          "source:src/workflow/controller.ts"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "未执行 drive、confirm、Lark 写入、publish 或 push；后续应使用同一 Mother PRD 创建新 Run"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/prd-split-workflow.md",
+        "summary": "当前 Workflow identity 与历史 Run 只读边界"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "已依据 Run readback、源码 identity、Git commit 和 postflight 证据判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-29T16:32:00+08:00",
+  "finalized_at": "2026-08-29T16:32:00+08:00",
+  "updated_at": "2026-08-29T16:32:00+08:00"
+}

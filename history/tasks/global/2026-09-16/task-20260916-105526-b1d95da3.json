@@ -1,0 +1,254 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260916-105526-b1d95da3",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "skill-evolution",
+    "tags": [
+      "wb-naming"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "扩展 wb-naming 工程命名与目录骨架能力",
+  "goal": "保留并增强中英文工程命名，建立流程、目录、文件和 ID 的统一命名规则，新增基于仓库证据的目录骨架设计，并仅在自然衔接时增加第三项能力。",
+  "expectation": {
+    "summary": "wb-naming 可生成和评审中文文化风格名称、简单英文工程名称及集合规则，可只读扫描仓库后设计清晰目录骨架。",
+    "source": "explicit",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "三项能力已进入 Source、路由、测试、生成索引和受管投影；未执行业务目录迁移。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "扩展 wb-naming 的中英文命名、工程对象规范化命名和目录骨架设计能力；可选增加一个不牵强的能力。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "not_applicable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "sn-create-skill",
+        "why": "Workbench Skill 生命周期由 sn-create-skill 持有",
+        "what": "演进 Public basic Skill Source、控制面与投影",
+        "how": "ANALYZE、DESIGN、MODIFY、VALIDATE、SYNC、readback",
+        "status": "completed",
+        "result": "portable Source、生成物和投影已同步"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-naming",
+        "why": "目标业务 Skill 持有命名和目录语义设计 contract",
+        "what": "增加中文风格、英文工程命名、集合语法、structure 与 audit",
+        "how": "更新入口、references、routing、owner 配置和契约测试",
+        "status": "completed",
+        "result": "三项能力均有边界、输出和完成标准"
+      },
+      {
+        "sequence": 3,
+        "skill": "sn-finalize",
+        "why": "对已完成的实质 Skill 演进做脱敏收口",
+        "what": "记录实际变更、验证、投影 receipt 和已知基线风险",
+        "how": "使用 global TaskRecord owner 写入并回读",
+        "status": "completed",
+        "result": "TaskRecord 由 sn-finalize 校验和持久化"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "用户要求的两项能力已完成，额外增加了自然衔接的命名与目录一致性 audit；本次相关验证全部通过。",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "用户要求的两项能力已完成，额外增加了自然衔接的命名与目录一致性 audit；本次相关验证全部通过。"
+  },
+  "execution_result": {
+    "summary": "wb-naming 现支持中英文产品命名、流程/目录/文件/ID 命名体系、仓库目录骨架设计和一致性审计；exact routes、catalog、index 与受管投影已同步。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "skills/public/wb-naming/SKILL.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/public/wb-naming/references/naming-patterns.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/public/wb-naming/references/repository-structure.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "apps/agent/conf/skill-routing.yaml"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "skills/public/wb-naming/SKILL.md"
+      },
+      {
+        "path": "skills/public/wb-naming/agents/openai.yaml"
+      },
+      {
+        "path": "skills/public/wb-naming/config/workbench.yaml"
+      },
+      {
+        "path": "skills/public/wb-naming/references/naming-patterns.md"
+      },
+      {
+        "path": "skills/public/wb-naming/references/repository-structure.md"
+      },
+      {
+        "path": "skills/public/wb-naming/routing.yaml"
+      },
+      {
+        "path": "skills/public/wb-naming/tests/test_contract.py"
+      },
+      {
+        "path": "configs/skills.yaml"
+      },
+      {
+        "path": "apps/agent/conf/skill-routing-cases.json"
+      },
+      {
+        "path": "apps/agent/tests/test_skill_routing_evaluate.py"
+      },
+      {
+        "path": "apps/agent/conf/skill-routing.yaml"
+      },
+      {
+        "path": "skills/index.json"
+      },
+      {
+        "path": "skills/internal/sn-chat/catalog/manifest.json"
+      },
+      {
+        "path": "skills/internal/sn-chat/catalog/skills.json"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "wb-naming contract tests: 6 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "portable validator: compatible=pass, portable=pass, findings=[]",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-chat routing tests: 71 passed; fixture accuracy=100%, accepted precision=100%",
+        "status": "reported"
+      },
+      {
+        "summary": "make skill check: pass; 168 exact phrases, 51 routes; projection doctor status=pass",
+        "status": "reported"
+      },
+      {
+        "summary": "selector task-related checks passed; aggregate suite retains one unrelated baseline failure in test_entry_surface.py (web argv count 4 expected vs 5 in HEAD)",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "未修复与本次无关的既有 entry-surface 测试漂移：HEAD 注册 5 个 web 子命令，测试仍断言 4，因此 selector 总 receipt 为 failed。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "如需 Git 交付，由 wb-git 只提交本次 task-owned 文件；既有 web 命令计数漂移应另开修复任务。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "Source、生成路由、catalog、index、受管投影和验证结果均已回读；未记录完整日志或 diff。"
+    ]
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [
+      {
+        "summary": "默认只读；structure/audit 不执行重命名、目录迁移、构建、部署或远端写入。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "skills/public/wb-naming/SKILL.md",
+        "summary": "Public basic contract for naming, structure design and audit"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "本次是已验证的本地 Skill 演进；用户可在后续消息中补充反馈。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "sn-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-09-16T10:55:26+08:00",
+  "finalized_at": "2026-09-16T10:55:26+08:00",
+  "updated_at": "2026-09-16T10:55:26+08:00"
+}

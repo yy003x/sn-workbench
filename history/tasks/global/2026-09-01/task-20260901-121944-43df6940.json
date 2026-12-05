@@ -1,0 +1,213 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260901-121944-43df6940",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "prd-split",
+      "learning",
+      "reload-recovery",
+      "concurrency"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "修复 Learn 在 Extension reload 后退化为 fingerprint lock Error",
+  "goal": "让同一 Pi 主会话中的活动 Learn 跨 Extension reload 恢复原 output_ref、phase、inputs 和恢复次数；同 Run 返回 IN_PROGRESS 或 RESUME，不同 Run 返回 BUSY，且不创建第二个 pending/lock",
+  "expectation": {
+    "summary": "让同一 Pi 主会话中的活动 Learn 跨 Extension reload 恢复原 output_ref、phase、inputs 和恢复次数；同 Run 返回 IN_PROGRESS 或 RESUME，不同 Run 返回 BUSY，且不创建第二个 pending/lock",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "已确认根因为 Extension reload 丢失仅存内存的 active/pending，而旧 lock 只有 pid/created_at。现将准入快照写入既有 fingerprint lock，并在 session_start 原位恢复、reload shutdown 保留、其它 session shutdown 释放；旧两字段 lock 可原位升级。相关测试 23/23 通过，真实现存 lock 的 evidence SHA 与派生 output timestamp 只读回算完全匹配。全仓 typecheck/check 仍被并行的 TargetMutex 改动阻断，与本次 Learn 文件无调用关系。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "用户实测反馈：再次输入 prd-split learn 时显示同一 Run/evidence fingerprint 已有 Learn 正在执行，而不是约定的 IN_PROGRESS/BUSY 语义。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "延续已授权目标：同 run-id 不重读 evidence、不重算 fingerprint、不重复注入、不新建 pending/lock；不同 run-id 返回 BUSY 且不排队。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-repo",
+        "why": "先以源码、Pi lifecycle 文档、session log 和真实 lock 确认错误链",
+        "what": "诊断活动 Learn 内存态与 fingerprint lock 在 Extension reload 后的恢复缺口",
+        "how": "只读检查 service lifecycle、命令入口、现存 PID/lock、session aborted 事件与官方 extension lifecycle",
+        "status": "completed",
+        "result": "确认 active/pending 未持久化且两字段 lock 无法恢复 output_ref/phase，存活 Pi PID 因而被误判为并发 owner"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-work",
+        "why": "用户已授权按既定单活动目标落地修复",
+        "what": "实现 rich transient lock、owner fencing、reload 恢复、legacy lock 兼容和回归测试",
+        "how": "保持单一既有 .work lock，持久化 input/fingerprint/prepared context/phase/attempts，并在 Extension lifecycle 中恢复或释放",
+        "status": "completed",
+        "result": "目标语义和当前遗留 lock 的原位恢复路径均已实现并验证"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "已确认根因为 Extension reload 丢失仅存内存的 active/pending，而旧 lock 只有 pid/created_at。现将准入快照写入既有 fingerprint lock，并在 session_start 原位恢复、reload shutdown 保留、其它 session shutdown 释放；旧两字段 lock 可原位升级。相关测试 23/23 通过，真实现存 lock 的 evidence SHA 与派生 output timestamp 只读回算完全匹配。全仓 typecheck/check 仍被并行的 TargetMutex 改动阻断，与本次 Learn 文件无调用关系。",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "已确认根因为 Extension reload 丢失仅存内存的 active/pending，而旧 lock 只有 pid/created_at。现将准入快照写入既有 fingerprint lock，并在 session_start 原位恢复、reload shutdown 保留、其它 session shutdown 释放；旧两字段 lock 可原位升级。相关测试 23/23 通过，真实现存 lock 的 evidence SHA 与派生 output timestamp 只读回算完全匹配。全仓 typecheck/check 仍被并行的 TargetMutex 改动阻断，与本次 Learn 文件无调用关系。"
+  },
+  "execution_result": {
+    "summary": "已确认根因为 Extension reload 丢失仅存内存的 active/pending，而旧 lock 只有 pid/created_at。现将准入快照写入既有 fingerprint lock，并在 session_start 原位恢复、reload shutdown 保留、其它 session shutdown 释放；旧两字段 lock 可原位升级。相关测试 23/23 通过，真实现存 lock 的 evidence SHA 与派生 output timestamp 只读回算完全匹配。全仓 typecheck/check 仍被并行的 TargetMutex 改动阻断，与本次 Learn 文件无调用关系。",
+    "artifacts": [],
+    "changed_files": [
+      {
+        "path": "src/app/learning.ts"
+      },
+      {
+        "path": "src/app/extension.ts"
+      },
+      {
+        "path": "src/app/composition.ts"
+      },
+      {
+        "path": "tests/unit/learning-workflow.test.mjs"
+      },
+      {
+        "path": "tests/core/progress-panel.test.mjs"
+      },
+      {
+        "path": "README.md"
+      },
+      {
+        "path": "documents/designs/contracts/prd-split-skills.md"
+      },
+      {
+        "path": "documents/designs/contracts/prd-split-workflow.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "定向 Learn/Extension tests：23/23 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "git diff --check（本次文件）：passed",
+        "status": "reported"
+      },
+      {
+        "summary": "真实现存 lock 只读回算：evidence_sha256 与 lock 文件名一致，derived timestamp=260901-114928",
+        "status": "reported"
+      },
+      {
+        "summary": "npm run typecheck：被本次范围外 controller.ts 对缺失 TargetMutexManager.adopt 的 2 个错误阻断",
+        "status": "reported"
+      },
+      {
+        "summary": "npm run check：5/8 groups passed；3 个失败组均指向并行的 TargetMutex/publish coordination 改动",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "运行中的 Pi 仍加载旧 Extension 代码；需执行 /reload 后才会用新逻辑原位升级当前 lock"
+      },
+      {
+        "summary": "未修改或删除 execution workspace 的现存 lock，也未实际重新派发 Learn"
+      },
+      {
+        "summary": "全仓门禁当前非绿，阻断项属于同时存在的非 Learn 工作区改动"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "在当前 Pi 主会话执行 /reload，再执行 /prd-split learn；预期复用 runs/260831-144253-G4jJwrOgoiqxVKkm9mlcF1E0nxd/learning/260901-114928-learn.json 并返回 RESUME"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "owner result receipt records verified success",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/tmp/pi-prd-split",
+    "cwd_kind": "home_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-09-01T12:19:44+08:00",
+  "finalized_at": "2026-09-01T12:19:44+08:00",
+  "updated_at": "2026-09-01T12:19:44+08:00"
+}

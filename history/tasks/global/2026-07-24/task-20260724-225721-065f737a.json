@@ -1,0 +1,297 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260724-225721-065f737a",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "design",
+    "tags": [
+      "workflow",
+      "governance"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "重设计 Workbench 轻量 Workflow 契约",
+  "goal": "以个人工作台高效便捷为目标，将 Workflow 从 Runtime、Manifest 和阶段平台收敛为 owner skill 的轻量协作契约，并形成后续一次性迁移设计。",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "我赞成这套设计，但是不要过度设计配置，校验验证优先由另外一个模型执行只读分析；授权范围继续使用既有全局配置。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "好的 按照这个来对之前的设计文档进行修改，或者删除之前关于workflow的design文档，做一份新的design，并且同步修改design/constract。",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-design",
+        "why": "用户确认重做 Workflow 设计与契约",
+        "what": "核对旧合同、配置分层和当前 Workflow 实现后形成轻量目标设计",
+        "how": "以真实文档、调用链、配置和现有资产为证据，收敛为六步 Workflow 与 Model Stage 两份长期契约",
+        "status": "completed",
+        "result": "完成新契约、迁移设计和 Design 索引同步"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-runtime",
+        "why": "用户已明确授权修改设计文档",
+        "what": "新增两份文档、重写一份合同、删除旧 Stage 合同并同步配置分层说明",
+        "how": "仅用 apply_patch 修改 task-owned documents/designs 文件，保留其他工作区脏改",
+        "status": "completed",
+        "result": "目标文档已按新设计落盘"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-model",
+        "why": "重要设计按新契约尝试独立只读 review",
+        "what": "调用 wb-runtime.inspect.review 审查三份新文档",
+        "how": "通过 wb-model 使用当前 primary profile cx 发起只读请求，约 90 秒无输出后人工中止",
+        "status": "failed",
+        "result": "未产生模型 findings，未进入 fallback；owner 复核补齐 wb-model dispatcher 与 wb-runtime gate 两个迁移消费者，主任务未受阻"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "设计文档目标已完成；独立模型 review 未返回，但不影响文档结构与确定性校验，owner 已完成调用链复核。",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "两份长期契约和一份 pending 迁移设计已落盘；旧 Stage 合同已删除，配置分层与 Design 索引已同步，选择器、design doctor 和 Stage 配置解析均通过。"
+  },
+  "execution_result": {
+    "summary": "Workflow 已收敛为 resolve、prepare、produce、apply、review、result 六步约定；Model Stage 仅负责 Stage 到 sn-cli profile 的执行映射；旧平台代码清理作为后续 pending 实施。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/workbench-workflow-contract.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/workbench-model-stage-contract.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/pending/workbench-lean-workflow-redesign.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "documents/designs/INDEX.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-configuration-layering-contract.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-workflow-contract.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-workflow-stage-contract.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-model-stage-contract.md"
+      },
+      {
+        "path": "documents/designs/pending/workbench-lean-workflow-redesign.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "validation_selector 对六个 task-owned 路径执行 git diff check，ok=true",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-design doctor: ok=true, errors=[], warnings=[]",
+        "status": "reported"
+      },
+      {
+        "summary": "wb.agent.skill_execution validate: ok=true, stage_count=17",
+        "status": "reported"
+      },
+      {
+        "summary": "目标文档 frontmatter、相对链接、尾随空白和旧合同标识检查通过",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "本轮只完成设计契约；旧 wb-workflow CLI、Registry、Schema、Manifest、Stage catalog 和现有 skill 引用仍待按 pending 设计一次性清理。"
+      },
+      {
+        "summary": "独立 wb-runtime.inspect.review 使用 primary profile cx 约 90 秒未返回结果并被中止，未获得第二模型 findings。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "按 documents/designs/pending/workbench-lean-workflow-redesign.md 实施平台壳删除、owner skill 收敛和真实入口验证。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "证据来自当前仓库文档、配置、调用点、git 状态与实际验证命令。"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "df7fe978db8b89a1cc742edafebe1ea24210a5ec",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "documents/designs/INDEX.md",
+          "documents/designs/contracts/workbench-configuration-layering-contract.md",
+          "documents/designs/contracts/workbench-workflow-contract.md",
+          "documents/designs/contracts/workbench-workflow-stage-contract.md",
+          "documents/designs/contracts/workbench-model-stage-contract.md",
+          "documents/designs/pending/workbench-lean-workflow-redesign.md"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "Workflow 采用轻量人读契约，不再作为可执行平台",
+        "rationale": "当前真实执行始终由 owner skill、wb-runtime、wb-model、helper 和 wb-finalize 完成；Manifest 与平台门禁只增加重复声明和同步成本。",
+        "alternatives": [
+          "保留 P00-P14、Manifest、Profile 和 wb-workflow 静态工具",
+          "仅删 CLI 但保留 Stage catalog 与 Schema"
+        ],
+        "evidence_refs": [
+          "documents/designs/contracts/workbench-workflow-contract.md",
+          "documents/designs/pending/workbench-lean-workflow-redesign.md"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不新增 Workflow 配置、Schema、Runtime 或授权层；不修改当前 sn-cli profile。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/workbench-workflow-contract.md",
+        "summary": "六步轻量 Workflow、review 和 owner 边界"
+      },
+      {
+        "ref": "documents/designs/contracts/workbench-model-stage-contract.md",
+        "summary": "Model Stage ID 与 skill-execution/sn-cli 配置边界"
+      },
+      {
+        "ref": "documents/designs/contracts/workbench-configuration-layering-contract.md",
+        "summary": "人读配置与机器协议分层"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "设计文档任务已依据明确产物和验证证据判定成功，默认闭环；后续可直接补充问题。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {
+    "wb_learning": {
+      "schema_version": 1,
+      "resolutions": [
+        {
+          "fingerprint": "sha256:06fe7d04842b1fb158e5da8813e5116389d0c2d09325c2ef745e57c2a2be39d4",
+          "candidate_id": "lc-20260727-8e988f2471f3",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-07-27T15:45:14+08:00"
+        },
+        {
+          "fingerprint": "sha256:29c73d51300667700a8ce80a1ec187984e1b1c86cdd5d41e83be116db4f7edfb",
+          "candidate_id": "lc-20260727-38c87da09c11",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-07-27T15:44:51+08:00"
+        },
+        {
+          "fingerprint": "sha256:7285ea591ea760fae245d453e253b38e3ee54f6ebcc0174923010195e7da64a3",
+          "candidate_id": "lc-20260727-a458ba28415a",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-07-27T15:45:14+08:00"
+        }
+      ]
+    }
+  },
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-24T22:57:21+08:00",
+  "finalized_at": "2026-07-24T22:57:21+08:00",
+  "updated_at": "2026-07-27T15:45:14+08:00",
+  "expectation": {
+    "summary": "以个人工作台高效便捷为目标，将 Workflow 从 Runtime、Manifest 和阶段平台收敛为 owner skill 的轻量协作契约，并形成后续一次性迁移设计。",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "两份长期契约和一份 pending 迁移设计已落盘；旧 Stage 合同已删除，配置分层与 Design 索引已同步，选择器、design doctor 和 Stage 配置解析均通过。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

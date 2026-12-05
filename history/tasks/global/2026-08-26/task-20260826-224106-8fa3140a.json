@@ -1,0 +1,283 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260826-224106-8fa3140a",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "skill-lifecycle-refactor",
+    "tags": [
+      "routing",
+      "skill-lifecycle",
+      "planning",
+      "legacy-compatibility"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "重构 wb-plan、wb-create-skill 与 wb-design ownership",
+  "goal": "将非 Skill 的通用讨论、判断、设计与规划统一归 wb-plan，将 Workbench Skill 生命周期统一归 wb-create-skill，并让 wb-design 退出新的公共业务路由且保留必要历史兼容。",
+  "expectation": {
+    "summary": "将非 Skill 的通用讨论、判断、设计与规划统一归 wb-plan，将 Workbench Skill 生命周期统一归 wb-create-skill，并让 wb-design 退出新的公共业务路由且保留必要历史兼容。",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "已完成 ownership、routing、Skill contract、legacy controller、evaluation catalog、validation 与文档迁移；wb-design new start fail-closed，active/pending 均为零，33 份 root/project contract 原样可读。独立架构审查 PASS，无阻断项。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "用户明确授权完整分析、实现、测试、独立架构审查和清理；要求 one objective one planning owner，保留历史 artifact，不直接删除 wb-design。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-repo",
+        "why": "先确认真实实现、调用面和持久状态",
+        "what": "盘点 wb-plan、wb-design、wb-create-skill、routing、controller、schema、tests 与 design state",
+        "how": "读取 canonical source、全仓引用、CLI、registry、active/pending/contract readback",
+        "status": "completed",
+        "result": "确认 active=0、pending=0；root 29 加 project 4 共 33 份 contract；仓库内没有新的外部 wb-design start caller。"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-create-skill",
+        "why": "业务对象是 Workbench Skill ownership 与生命周期",
+        "what": "重构 wb-plan、wb-create-skill、wb-design 及相关 source/config/prompt/test/docs",
+        "how": "按对象分类、Output Depth、adaptive lifecycle、explicit-only legacy 和最小兼容变更落地",
+        "status": "completed",
+        "result": "通用 planning 归 wb-plan，Skill lifecycle 归 wb-create-skill，wb-design 禁止新 start 且保留旧 run/contract 兼容。"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-rules",
+        "why": "routing rules 属于规则 manager",
+        "what": "更新 core-routing 与 routing-policy",
+        "how": "通过 wb-rules apply 的写门禁和 doctor readback",
+        "status": "completed",
+        "result": "规则 taxonomy 与机器 routing 一致，doctor 通过。"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-chat",
+        "why": "验证 deterministic 与 semantic owner taxonomy",
+        "what": "对 73 个 routing cases 做 digest-bound fresh subagent evaluation",
+        "how": "闭合 SubagentRequest/v1 predictions 后由主线程 require-semantic 复算",
+        "status": "completed",
+        "result": "73/73 measured，accuracy=1.0，coverage=0.9452，high-risk false positive=0，passed=true。",
+        "stage": "wb-chat.routing_evaluation"
+      },
+      {
+        "sequence": 5,
+        "skill": "wb-create-skill",
+        "why": "完成独立架构 review 与兼容债务审计",
+        "what": "检查 owner 唯一性、轻量 plan、Skill evolution、legacy 恢复与删除条件",
+        "how": "fresh read-only architecture reviewer 检查当前 diff、live state 与验证证据",
+        "status": "completed",
+        "result": "Architecture Review PASS；修复 show 文档漂移，保留两项非阻断 legacy 债务。"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "已完成 ownership、routing、Skill contract、legacy controller、evaluation catalog、validation 与文档迁移；wb-design new start fail-closed，active/pending 均为零，33 份 root/project contract 原样可读。独立架构审查 PASS，无阻断项。",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "已完成 ownership、routing、Skill contract、legacy controller、evaluation catalog、validation 与文档迁移；wb-design new start fail-closed，active/pending 均为零，33 份 root/project contract 原样可读。独立架构审查 PASS，无阻断项。"
+  },
+  "execution_result": {
+    "summary": "已完成 ownership、routing、Skill contract、legacy controller、evaluation catalog、validation 与文档迁移；wb-design new start fail-closed，active/pending 均为零，33 份 root/project contract 原样可读。独立架构审查 PASS，无阻断项。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-plan/"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-create-skill/references/lifecycle.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-chat/references/workbench-skill-map.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "rules/core-routing.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "rules/routing-policy.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "apps/agent/skill_router.py"
+      },
+      {
+        "path": "apps/agent/chat_router.py"
+      },
+      {
+        "path": "apps/agent/skill_routing_evaluate.py"
+      },
+      {
+        "path": "apps/agent/design_controller.py"
+      },
+      {
+        "path": "apps/agent/conf/skill-routing.yaml"
+      },
+      {
+        "path": "configs/skills.yaml"
+      },
+      {
+        "path": "configs/skills-execution.yaml"
+      },
+      {
+        "path": "skills/wb-plan/SKILL.md"
+      },
+      {
+        "path": "skills/wb-create-skill/SKILL.md"
+      },
+      {
+        "path": "skills/wb-create-skill/references/lifecycle.md"
+      },
+      {
+        "path": "skills/wb-design/SKILL.md"
+      },
+      {
+        "path": "skills/wb-chat/prompts/semantic-routing.md"
+      },
+      {
+        "path": "skills/wb-chat/references/routing-evaluation-cases.json"
+      },
+      {
+        "path": "skills/index.json"
+      },
+      {
+        "path": "rules/core-routing.md"
+      },
+      {
+        "path": "rules/routing-policy.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "targeted validation selector passed (36/36 commands; receipt=vr_2ee5456bfacb257ccc7e795c)",
+        "status": "reported"
+      },
+      {
+        "summary": "post-review wb-design selector passed (10/10 commands; receipt=vr_a8d6219bb84ca86305d24d77)",
+        "status": "reported"
+      },
+      {
+        "summary": "fresh routing evaluation passed: 73/73 measured, accuracy=1.0, semantic_accuracy=1.0, coverage=0.9452054794520548, high-risk false positives=0",
+        "status": "reported"
+      },
+      {
+        "summary": "skill index, projection, skill doctor, config doctor, workspace layout and wb-design doctor passed",
+        "status": "reported"
+      },
+      {
+        "summary": "independent architecture review passed with no blocking finding",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "legacy wb-design JSON Schema 与 Python 手写 state validator 仍为双定义；当前无 active state，因此保留为兼容期债务"
+      },
+      {
+        "summary": "legacy run resume 与新 wb-plan 之间没有 objective-level machine fence；当前 active/pending 为零且 new start 已禁用"
+      },
+      {
+        "summary": "wb-design 物理 Skill、controller、prompts、schema 和 434 个 lock 文件仍保留一个兼容发布期"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "兼容发布期结束后，确认外部 caller 为零、历史 state 恢复/迁移演练完成、contract governance owner 已迁移，再删除 wb-design 物理兼容层"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "owner result receipt records verified success",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-26T22:41:06+08:00",
+  "finalized_at": "2026-08-26T22:41:06+08:00",
+  "updated_at": "2026-08-26T22:41:06+08:00"
+}

@@ -1,0 +1,349 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260821-155420-f8d0d568",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "workbench-skill-optimization",
+    "tags": [
+      "wb-routing",
+      "wb-finalize",
+      "wb-design",
+      "wb-learning"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "收敛 Workbench 六类用户入口并贯通自动收口",
+  "goal": "以最小兼容改动完成六类用户表达、路由授权与终态证据贯通、owner 最小回执、wb-finalize 自动收口、wb-design 三档流程及治理指标修正",
+  "expectation": {
+    "summary": "以最小兼容改动完成六类用户表达、路由授权与终态证据贯通、owner 最小回执、wb-finalize 自动收口、wb-design 三档流程及治理指标修正",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "六类入口、owner/validation/terminal receipt、自动 closeout contract、wb-design 三档与治理指标均已实现；canonical rule 已经 owner manager 写入，selector 与治理回读通过。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "按照推荐方案执行落地：保留现有 wb-* owner 分工，不合并或删除 skill；优先完成 envelope、授权、terminal receipt、owner 回执、wb-finalize 自动收口、wb-design 三档、六类路由与治理验证；不调整模型 profile、fallback 或 timeout，不执行 Git commit/push。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-repo",
+        "why": "核对机器事实、canonical source、运行态和已有工作区改动",
+        "what": "定位路由、授权、TaskRecord、design controller、governance 与 validation owner",
+        "how": "读取当前源码、schema、配置、测试、live sn-cli 与 Git 状态",
+        "status": "completed",
+        "result": "确认可复用 WORKBENCH_ROUTE_V1、execution grant 和唯一 TaskRecord，不需要新增编排层。"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-create-skill",
+        "why": "保持 skill owner 边界并精简发现面",
+        "what": "更新六类入口、核心 skill contract、设计三档和自动收口说明",
+        "how": "修改 canonical skill source 与路由评测用例，不合并或删除 skill",
+        "status": "completed",
+        "result": "用户只需理解六类表达，现有 specialist owner 与自动 wb-finalize 面保留。"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-work",
+        "why": "实现授权范围内的本地代码、schema 与回归测试",
+        "what": "贯通 intent family、closeout envelope、owner/validation/terminal receipt、设计 review gate 与治理语义",
+        "how": "最小兼容修改并使用 validation selector 做 contract 级验证",
+        "status": "completed",
+        "result": "28 个 selector result 全部通过，receipt 可直接被 wb-finalize 复用。"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-rules",
+        "why": "canonical rule 是用户入口与 owner 语义的正式事实源",
+        "what": "补充六类用户入口、设计三档和最小 owner result 自动收口",
+        "how": "通过 --allow-write --confirm APPLY 双门禁原子替换并执行 doctor/readback",
+        "status": "completed",
+        "result": "rules/core-routing.md 写入成功，repo rules doctor 与 fact-owner 均通过。"
+      },
+      {
+        "sequence": 5,
+        "skill": "wb-learning",
+        "why": "核对治理指标能否消费新证据且不夸大使用率",
+        "what": "回读 scheduler、注册输出、TaskRecord 与 terminal finalization coverage",
+        "how": "执行 90 天 interactive governance-review dry-run",
+        "status": "completed",
+        "result": "治理审查成功；输出区分 configured/produced/consumed，当前无 eligible terminal receipt 并如实返回 null coverage。"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "六类入口、owner/validation/terminal receipt、自动 closeout contract、wb-design 三档与治理指标均已实现；canonical rule 已经 owner manager 写入，selector 与治理回读通过。",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "六类入口、owner/validation/terminal receipt、自动 closeout contract、wb-design 三档与治理指标均已实现；canonical rule 已经 owner manager 写入，selector 与治理回读通过。"
+  },
+  "execution_result": {
+    "summary": "六类入口、owner/validation/terminal receipt、自动 closeout contract、wb-design 三档与治理指标均已实现；canonical rule 已经 owner manager 写入，selector 与治理回读通过。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "apps/agent/conf/skill-routing.yaml"
+      },
+      {
+        "kind": "artifact",
+        "ref": "rules/core-routing.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-chat/references/workbench-skill-map.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "apps/agent/chat_router.py"
+      },
+      {
+        "path": "apps/agent/conf/schemas/wb-design-workflow.schema.json"
+      },
+      {
+        "path": "apps/agent/conf/skill-routing.yaml"
+      },
+      {
+        "path": "apps/agent/conf/task-record/v2.schema.json"
+      },
+      {
+        "path": "apps/agent/conf/validation-selection.yaml"
+      },
+      {
+        "path": "apps/agent/design_controller.py"
+      },
+      {
+        "path": "apps/agent/finalize.py"
+      },
+      {
+        "path": "apps/agent/governance_review.py"
+      },
+      {
+        "path": "apps/agent/skill_router.py"
+      },
+      {
+        "path": "apps/agent/task_history.py"
+      },
+      {
+        "path": "apps/agent/terminal_receipts.py"
+      },
+      {
+        "path": "apps/agent/validation_selector.py"
+      },
+      {
+        "path": "apps/agent/tests/test_design_controller.py"
+      },
+      {
+        "path": "apps/agent/tests/test_finalize.py"
+      },
+      {
+        "path": "apps/agent/tests/test_governance_review.py"
+      },
+      {
+        "path": "apps/agent/tests/test_skill_router.py"
+      },
+      {
+        "path": "apps/agent/tests/test_skill_routing_evaluate.py"
+      },
+      {
+        "path": "apps/agent/tests/test_terminal_receipts.py"
+      },
+      {
+        "path": "apps/agent/tests/test_validation_selector.py"
+      },
+      {
+        "path": "apps/agent/tests/test_wb_create_skill_scaffold.py"
+      },
+      {
+        "path": "apps/api/tests/test_session_context.py"
+      },
+      {
+        "path": "apps/api/tests/test_workbench_skills.py"
+      },
+      {
+        "path": "apps/api/workbench.py"
+      },
+      {
+        "path": "documents/designs/contracts/wb-design-discussion-preparation-handoff.md"
+      },
+      {
+        "path": "documents/designs/contracts/wb-design-sn-cli.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-agent-sn-cli.md"
+      },
+      {
+        "path": "rules/core-routing.md"
+      },
+      {
+        "path": "skills/wb-chat/references/routing-evaluation-cases.json"
+      },
+      {
+        "path": "skills/wb-chat/references/workbench-skill-map.md"
+      },
+      {
+        "path": "skills/wb-create-skill/SKILL.md"
+      },
+      {
+        "path": "skills/wb-create-skill/references/skill-contract.md"
+      },
+      {
+        "path": "skills/wb-design/SKILL.md"
+      },
+      {
+        "path": "skills/wb-design/prompts/plan.md"
+      },
+      {
+        "path": "skills/wb-design/references/context-pack-contract.md"
+      },
+      {
+        "path": "skills/wb-design/references/feature-design-template.md"
+      },
+      {
+        "path": "skills/wb-design/references/phase-validation.md"
+      },
+      {
+        "path": "skills/wb-finalize/SKILL.md"
+      },
+      {
+        "path": "skills/wb-finalize/references/closeout-contract.md"
+      },
+      {
+        "path": "skills/wb-learning/SKILL.md"
+      },
+      {
+        "path": "skills/wb-learning/references/usage-review-loop.md"
+      },
+      {
+        "path": "skills/wb-work/SKILL.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "六类代表性完整短语 live readback 全部 direct 到预期 owner 并携带 intent_family",
+        "status": "reported"
+      },
+      {
+        "summary": "路由契约回归 28/28 通过，语义评估 measured lane accuracy 100%，无 semantic predictions 时明确标记 PARTIAL",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-learning governance-review --mode interactive --days 90 --dry-run 返回 success，9 个 scheduler job 无 error/warning",
+        "status": "reported"
+      },
+      {
+        "summary": "sn-cli run list 可读，当前 Session Run 为 0，因此 finalization coverage 状态为 no_eligible_terminal_receipts",
+        "status": "reported"
+      },
+      {
+        "summary": "validation-selector passed (28/28 checks; receipt=vr_c54f95602e4b5d9e3d2dfd9c)",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "当前 live sn-cli Session Run 为 0，terminal 到 TaskRecord 覆盖尚无真实 direct-owner 终态样本，现阶段由 contract tests 和治理检测兜底。"
+      },
+      {
+        "summary": "历史 TaskRecord 多数没有 client_request_id，不能回溯生成独立终态匹配率；只有新流量能形成该分母。"
+      },
+      {
+        "summary": "按用户要求未执行 Git commit/push，且保留工作区已有非本轮改动。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "后续真实 Workbench direct-owner 请求终态出现后，由 scheduled governance-review 观察 finalization coverage；若缺失可按 client_request_id 定位未收口 owner。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "owner result receipt records verified success",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-21T15:54:20+08:00",
+  "finalized_at": "2026-08-21T15:54:20+08:00",
+  "updated_at": "2026-08-21T15:54:20+08:00"
+}

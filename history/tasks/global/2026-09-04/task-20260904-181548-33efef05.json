@@ -1,0 +1,260 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260904-181548-33efef05",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "weekly-governance",
+      "skill-governance",
+      "scheduler"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "落地 Workbench 周治理与数据学习闭环",
+  "goal": "统一落地周六仓库与数据治理、周日会话归档与学习晋升，并完成 Skill 改名、能力补齐和调度部署。",
+  "expectation": {
+    "summary": "统一入口、统一 job 前缀、周六 repo-data、周日 learning、重点会话语义归档和受控晋升均可执行。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "新 Skill、统一 workflow、两个 launchd 周任务、同周期证据门禁和验证链全部落地",
+        "status": "met",
+        "evidence_refs": [
+          "receipt:vr_29e65108232629bbf1d7f965",
+          "launchd:com.yang.ai-workbench.scheduler.wb-weekly-governance-repo-data",
+          "launchd:com.yang.ai-workbench.scheduler.wb-weekly-governance-learning"
+        ]
+      }
+    ],
+    "expected_artifacts": [],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "源码、配置、投影、调度 live state、dry-run 和选择性验证均已通过。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "完成已规划的 Workbench 周治理方案。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-create-skill",
+        "why": "Skill 生命周期变更",
+        "what": "将 wb-data-lifecycle 改名为 wb-data-manager，并新增 wb-training 与 wb-memory",
+        "how": "更新 canonical control plane、portable sources、registries 和 projections",
+        "status": "completed",
+        "result": "三个目标 Skill 已注册并投影，旧投影已移除"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-work",
+        "why": "实现统一周治理 workflow",
+        "what": "实现 repo-data 与 learning 两阶段、同周期 digest 门禁、会话语义摘要索引、训练和晋升协调",
+        "how": "新增 Workbench adapters、schema、tests 与 validation selector",
+        "status": "completed",
+        "result": "两阶段 dry-run 成功，learning 精确处理 20 个 TaskRecord/session digest"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-rules",
+        "why": "路由规则引用随 Skill 改名更新",
+        "what": "替换 core-routing 与 routing-policy 中旧 Skill id",
+        "how": "通过 wb-rules apply 并 readback",
+        "status": "completed",
+        "result": "规则已原子应用并回读"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-finalize",
+        "why": "任务证据收口",
+        "what": "记录脱敏交付、验证和本地调度副作用",
+        "how": "持久化 canonical TaskRecord 并运行 doctor",
+        "status": "completed",
+        "result": "TaskRecord 已创建"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "计划内实现和本地调度部署均已完成；无待执行实现步骤。",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "计划内实现和本地调度部署均已完成；无待执行实现步骤。"
+  },
+  "execution_result": {
+    "summary": "新增统一 wb-weekly-governance 入口；周六 02:00 执行仓库与数据治理，周日 04:00 执行同周期会话归档、学习评估与受控晋升；Skill 与 job 命名统一。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "public/wb-data-manager/SKILL.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "public/wb-training/SKILL.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "public/wb-memory/SKILL.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "apps/workspace/weekly_governance.py"
+      },
+      {
+        "kind": "artifact",
+        "ref": "configs/schedule.yaml"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "public/wb-data-manager/SKILL.md"
+      },
+      {
+        "path": "public/wb-training/SKILL.md"
+      },
+      {
+        "path": "public/wb-memory/SKILL.md"
+      },
+      {
+        "path": "apps/workspace/weekly_governance.py"
+      },
+      {
+        "path": "configs/schedule.yaml"
+      },
+      {
+        "path": "configs/skills.yaml"
+      },
+      {
+        "path": "apps/schedule/conf/task-bindings.json"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "validation-selector receipt vr_29e65108232629bbf1d7f965 passed with no failed checks",
+        "status": "reported"
+      },
+      {
+        "summary": "make skill check passed; skills/index.json up to date",
+        "status": "reported"
+      },
+      {
+        "summary": "skill-governance doctor for CODEX_HOME=/Users/yang/.codex-aip passed",
+        "status": "reported"
+      },
+      {
+        "summary": "scheduler doctor passed with errors=[] warnings=[]",
+        "status": "reported"
+      },
+      {
+        "summary": "launchctl readback shows both new labels loaded with last status 0 and old labels absent",
+        "status": "reported"
+      },
+      {
+        "summary": "repo-data and learning dry-runs passed for cycle 2026-08-29--2026-09-05; learning selected 20 semantic digests",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "首次周六正式运行会为尚未初始化的 wb-data-manager domain 建立基线；dry-run 不等于正式周期已执行。"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "当前源码、测试、Skill projection、scheduler doctor 与 launchctl readback 已验证。"
+    ]
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [
+      {
+        "summary": "不复制原始 transcript；只持久化脱敏 TaskRecord、重点语义摘要与索引。"
+      },
+      {
+        "summary": "不自动物理删除 quarantine；数据变更由 wb-data-manager contract 控制。"
+      },
+      {
+        "summary": "未授权 Git commit/push，本轮不执行。"
+      }
+    ],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "本轮目标由可重复机器验证和 live readback 完整验收；未将 agent 判断伪装成用户满意度。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-09-04T18:15:48+08:00",
+  "finalized_at": "2026-09-04T18:15:48+08:00",
+  "updated_at": "2026-09-04T18:15:48+08:00"
+}

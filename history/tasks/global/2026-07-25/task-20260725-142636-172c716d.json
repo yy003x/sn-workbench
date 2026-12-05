@@ -1,0 +1,328 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260725-142636-172c716d",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "governance",
+      "skill-refactor"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "重构 Workbench skill owner 与 Workflow",
+  "goal": "完成 wb-design Planner、wb-work Executor、wb-repo 只读仓库 owner，并按统一六步 Workflow 与一级 Model Stage 契约升级整个仓库的 wb-* skill。",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "确认，按照这个先完成wb-design ，然后使用新的wb-design 来完成wb-work的设计， 最后通过wb-design 完整整体的wb-repo 和现在wb-*skill的 workflow流程来优化的方案， 使用wb-work 完整整个repo下wb-*skill的升级完善。",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-design",
+        "why": "先固化 Planner 与简化 Workflow 契约，再据此设计新 owner",
+        "what": "新增 architecture、critic、implementation_plan 一级 Stage，并形成 wb-work、wb-repo 与全仓角色方案",
+        "how": "使用新 Stage 生成方案、独立审查并压缩实施计划，同时更新正式设计契约",
+        "status": "completed",
+        "result": "Planner 边界、一级 Stage 命名与 owner 角色契约已落地"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-create-skill",
+        "why": "创建和治理新的可复用 skill 源资产",
+        "what": "创建 wb-work 与 wb-repo，更新所有相关 wb-* skill 的 Workflow 和引用",
+        "how": "遵循 source skill、projection、index、routing 与 lint 契约维护 skill 资产",
+        "status": "completed",
+        "result": "新 skill 已生成、索引已刷新、全局加载面已同步"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-work",
+        "why": "执行用户授权的全仓实现与迁移",
+        "what": "迁移 CLI、manager、配置、路由、测试和文档，删除 wb-runtime 与 wb-doctor 当前实现",
+        "how": "以 task-owned 最小补丁完成 owner 拆分，并运行定向和仓库级验证",
+        "status": "completed",
+        "result": "仓库实现已统一到 wb-repo/wb-design/wb-work 角色模型"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-repo",
+        "why": "对复杂迁移做独立只读复核",
+        "what": "审查当前 diff 的 owner 边界、Stage 命名、旧 ID 残留和迁移完整性",
+        "how": "调用 wb-repo.code_review，并以源码、配置、路由和测试结果交叉核对",
+        "status": "completed",
+        "result": "未发现阻断问题，仅有一条不影响生产路径的测试辅助观察"
+      },
+      {
+        "sequence": 5,
+        "skill": "wb-finalize",
+        "why": "保存脱敏任务语义、验证证据和未提交 Git 状态",
+        "what": "创建 TaskRecord V2 并执行 doctor 回读",
+        "how": "通过 wb-finalize manager 记录当前任务，不复制 diff 或模型 transcript",
+        "status": "completed",
+        "result": "任务记录已创建并默认闭环"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "按 wb-design 方案完成全仓 skill owner、Workflow、Stage、配置和调用方迁移并通过验收",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "151 个迁移相关单测、task-owned selector 9 组检查、路由与配置契约、独立 wb-repo review 及 scripts/validate.sh --quick 176 项均通过，无警告或阻断问题。"
+  },
+  "execution_result": {
+    "summary": "完成 wb-design、wb-work、wb-repo 角色落地；移除当前 wb-runtime/wb-doctor 实现与兼容别名；迁移 18 个 Model Stage、路由、projection、manager、CLI、scheduler、测试、规则和设计契约。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/workbench-skill-role-contract.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-design/SKILL.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-repo/SKILL.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-work/SKILL.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "configs/skill-execution.yaml"
+      },
+      {
+        "path": "configs/skill-routing.yaml"
+      },
+      {
+        "path": "configs/skill-projection.yaml"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-skill-role-contract.md"
+      },
+      {
+        "path": "skills/wb-design/SKILL.md"
+      },
+      {
+        "path": "skills/wb-repo/SKILL.md"
+      },
+      {
+        "path": "skills/wb-work/SKILL.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "151 个迁移相关 unittest 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "task-owned validation selector 9 组检查通过",
+        "status": "reported"
+      },
+      {
+        "summary": "skill execution policy: 18 stages 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "routing regression: 27/27，route config: 84 phrases/34 routes",
+        "status": "reported"
+      },
+      {
+        "summary": "scripts/validate.sh --quick: 176 通过 / 0 警告 / 0 失败",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-repo.code_review: 无阻断 finding",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "当前改动尚未提交；旧 skill 源文件删除可通过 Git 恢复。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "如需交付，使用 wb-git 只提交本轮工作树改动；本任务未执行 commit 或 push。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "使用当前对话授权、实际文件变更、真实命令结果和独立只读审查；未复制 provider transcript。"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "2bc78760333c6322267ed6f975f5fdffe2a89199",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "skills/wb-design",
+          "skills/wb-repo",
+          "skills/wb-work",
+          "skills/wb-runtime",
+          "skills/wb-doctor",
+          "configs/skill-execution.yaml",
+          "configs/skill-routing.yaml",
+          "configs/skill-projection.yaml",
+          "documents/designs/contracts",
+          "apps/agent",
+          "wb/agent",
+          "rules",
+          "scripts"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "采用 wb-chat Router、wb-repo Evidence/Analyzer、wb-design Planner、wb-work Executor 的单一 owner 模型",
+        "rationale": "消除 wb-runtime/wb-doctor 重叠，保持 Workflow 人读、Stage 一级可配置，并避免 Manifest、状态机和重复授权配置",
+        "alternatives": [
+          "继续以 wb-runtime mode 承载读写",
+          "保留 wb-doctor 为独立诊断 owner",
+          "引入通用 Workflow Runtime 与 Manifest"
+        ],
+        "evidence_refs": [
+          "documents/designs/contracts/workbench-skill-role-contract.md",
+          "documents/designs/contracts/workbench-workflow-contract.md",
+          "documents/designs/contracts/workbench-model-stage-contract.md"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "Model Stage 必须为且仅为 <skill>.<stage_name>，stage_name 使用 snake_case。"
+      },
+      {
+        "summary": "Workflow 仅使用 resolve → prepare → produce → apply? → review → result 的人读约定，不增加 Manifest、状态机、checkpoint 或重复授权配置。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/workbench-skill-role-contract.md",
+        "summary": "定义当前核心 owner、边界和迁移结果"
+      },
+      {
+        "ref": "documents/designs/contracts/workbench-workflow-contract.md",
+        "summary": "定义简化的人读 Workflow 契约"
+      },
+      {
+        "ref": "documents/designs/contracts/workbench-model-stage-contract.md",
+        "summary": "定义一级 Model Stage 和全局执行配置契约"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据完整验证证据判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {
+    "wb_learning": {
+      "schema_version": 1,
+      "resolutions": [
+        {
+          "fingerprint": "sha256:1b6adc259cc9a8a442912a4b28d5f8f5b2bb29e75a77055250699e77243aabae",
+          "candidate_id": "lc-20260727-8e988f2471f3",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-07-27T15:45:14+08:00"
+        },
+        {
+          "fingerprint": "sha256:1db8909cebf220752cff668ca33a977d86cdd1986cd354158851ec67ecc9bed8",
+          "candidate_id": "lc-20260727-a458ba28415a",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-07-27T15:45:14+08:00"
+        }
+      ]
+    }
+  },
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-25T14:26:36+08:00",
+  "finalized_at": "2026-07-25T14:26:36+08:00",
+  "updated_at": "2026-07-27T15:45:14+08:00",
+  "expectation": {
+    "summary": "完成 wb-design Planner、wb-work Executor、wb-repo 只读仓库 owner，并按统一六步 Workflow 与一级 Model Stage 契约升级整个仓库的 wb-* skill。",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "151 个迁移相关单测、task-owned selector 9 组检查、路由与配置契约、独立 wb-repo review 及 scripts/validate.sh --quick 176 项均通过，无警告或阻断问题。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

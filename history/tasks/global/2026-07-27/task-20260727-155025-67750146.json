@@ -1,0 +1,355 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260727-155025-67750146",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "governance",
+      "wb-learning"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [
+      "task-20260727-152733-9457993c"
+    ],
+    "supersedes_task_ids": []
+  },
+  "title": "收紧 wb-learning stable_method 门禁并完成 P0 拒绝闭环",
+  "goal": "完成 wb-learning P0：阻止纯 contract 复用生成候选，拒绝现有 5 条重复候选，并验证 resolution 防重闭环",
+  "expectation": {
+    "summary": "完成已确认的 wb-learning P0 本地实现、候选清理和真实闭环验证",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "纯 contract stable_method 不再进入 eligible 或自动候选",
+        "status": "met",
+        "evidence_refs": [
+          "validation:learning-evidence-tests",
+          "validation:30-day-write-replay"
+        ]
+      },
+      {
+        "summary": "现有 5 条低质量候选通过 owner API 拒绝并删除",
+        "status": "met",
+        "evidence_refs": [
+          "validation:candidate-list-empty",
+          "validation:learning-resolutions"
+        ]
+      },
+      {
+        "summary": "再次 review 不重新生成已拒绝候选",
+        "status": "met",
+        "evidence_refs": [
+          "validation:30-day-write-replay"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "stable_method 新颖性门禁、回归测试、当前 contract 与 22 条 rejection resolution"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "代码、契约、候选生命周期与真实 30 天回放均达到 P0 验收口径"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "好的， 完成P0落地",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-learning",
+        "why": "核对学习 gate、候选和 resolution 契约",
+        "what": "识别纯 contract stable_method 误判并执行 5 条正式 reject",
+        "how": "回读 TaskRecord、candidate 和 effective config，通过 manager owner API 完成 resolution",
+        "status": "completed",
+        "result": "候选归零，15 个 source TaskRecord 写入 22 条 rejected resolution"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-work",
+        "why": "实施已确认的 P0 本地修复",
+        "what": "收紧 stable_method 自动候选门禁并补充回归测试和 effective invariant",
+        "how": "最小补丁、validation selector、定向单测和 30 天 write replay",
+        "status": "completed",
+        "result": "纯 contract 复用只进入 preview，eligible/draft/write 均为 0"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-design",
+        "why": "保持 implemented contract 与机器事实一致",
+        "what": "reconcile 两份 learning contract 的 stable_method 当前语义",
+        "how": "更新当前条款并运行 wb-design doctor",
+        "status": "completed",
+        "result": "两份 contract 与实现一致，doctor 无错误和警告"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-finalize",
+        "why": "按仓库契约记录实质任务收尾",
+        "what": "保存脱敏 TaskRecord 与验证摘要",
+        "how": "使用 canonical record 入口，不复制 diff 或工具日志",
+        "status": "completed",
+        "result": "TaskRecord 写入并默认闭环"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "P0 实现、拒绝闭环和防重回放一次完成，无阻塞",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "P0 全部落地：gate 已收紧、5 条候选已拒绝、22 条 resolution 可全量派生、真实回放零重生，所有定向验证通过"
+  },
+  "execution_result": {
+    "summary": "wb-learning 不再把重复引用现有 contract 当作新 insight；当前候选队列已清空，rejection 闭环形成可审计防重事实",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "wb-learning effective invariant: stable_method 纯 contract 复用只进入 preview"
+      },
+      {
+        "kind": "artifact",
+        "ref": "5 个 current candidate 已拒绝并删除"
+      },
+      {
+        "kind": "artifact",
+        "ref": "15 个 source TaskRecord 中共 22 条 rejected resolution"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "wb/agent/learning_evidence.py"
+      },
+      {
+        "path": "wb/agent/learning_config.py"
+      },
+      {
+        "path": "apps/agent/tests/test_learning_evidence.py"
+      },
+      {
+        "path": "apps/agent/tests/test_learning.py"
+      },
+      {
+        "path": "skills/wb-learning/SKILL.md"
+      },
+      {
+        "path": "skills/wb-learning/references/usage-review-loop.md"
+      },
+      {
+        "path": "documents/designs/contracts/learning-control-plane-data-config.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-learning-profile-loop-design.md"
+      },
+      {
+        "path": "history/tasks/global/2026-07-22/task-20260722-160114-85eea005.json"
+      },
+      {
+        "path": "history/tasks/global/2026-07-22/task-20260722-180901-09d011fb.json"
+      },
+      {
+        "path": "history/tasks/global/2026-07-23/task-20260723-203823-7bb2c3fa.json"
+      },
+      {
+        "path": "history/tasks/global/2026-07-24/task-20260724-121810-1b632a65.json"
+      },
+      {
+        "path": "history/tasks/global/2026-07-24/task-20260724-193934-b88d4ab8.json"
+      },
+      {
+        "path": "history/tasks/global/2026-07-24/task-20260724-194358-1679af49.json"
+      },
+      {
+        "path": "history/tasks/global/2026-07-24/task-20260724-225721-065f737a.json"
+      },
+      {
+        "path": "history/tasks/global/2026-07-24/task-20260724-231044-765e4e0d.json"
+      },
+      {
+        "path": "history/tasks/global/2026-07-25/task-20260725-004215-8f9bd9bd.json"
+      },
+      {
+        "path": "history/tasks/global/2026-07-25/task-20260725-142636-172c716d.json"
+      },
+      {
+        "path": "history/tasks/global/2026-07-26/task-20260726-030300-8f052a41.json"
+      },
+      {
+        "path": "history/tasks/global/2026-07-27/task-20260727-000212-9d02ba00.json"
+      },
+      {
+        "path": "history/tasks/global/2026-07-27/task-20260727-002425-c91f28c2.json"
+      },
+      {
+        "path": "history/tasks/global/2026-07-27/task-20260727-002640-380a29de.json"
+      },
+      {
+        "path": "history/tasks/global/2026-07-27/task-20260727-114418-5eec92be.json"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "70 个 learning/finalize 定向测试通过",
+        "status": "reported"
+      },
+      {
+        "summary": "task-owned validation selector 全部通过",
+        "status": "reported"
+      },
+      {
+        "summary": "30 天 scheduled --write-candidates 回放：eligible=0、drafts=0、writes=0",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-learning/wb-finalize/wb-design doctor、skill lint 和 index check 通过",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "stable_method 当前采用高精度保守策略；contract 外方法增量需用户明确表达后以 explicit_request 进入候选"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "P1 可继续增强 candidate 与 TaskRecord 双向一致性检查，不属于本轮范围"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "仅使用本轮用户授权、task-owned 文件和真实命令回读；未把无关脏工作区计入结果"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "8db2a689ea36f0414e818ba790ca713b99bf4622",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "wb/agent/learning_evidence.py",
+          "wb/agent/learning_config.py",
+          "apps/agent/tests/test_learning_evidence.py",
+          "apps/agent/tests/test_learning.py",
+          "skills/wb-learning/SKILL.md",
+          "skills/wb-learning/references/usage-review-loop.md",
+          "documents/designs/contracts/learning-control-plane-data-config.md",
+          "documents/designs/contracts/workbench-learning-profile-loop-design.md",
+          "history/tasks/global"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "纯 contract stable_method 只进入 preview，不进行自动语义新颖性推断",
+        "rationale": "contract 引用只能证明当前复用，不能证明存在 contract 之外的新方法；保守 gate 可避免重复 insight，并由用户明确请求承接真实方法增量",
+        "alternatives": [
+          "继续按引用次数自动生成候选",
+          "让 review model 自行判断新颖性"
+        ],
+        "evidence_refs": [
+          "apps/agent/tests/test_learning_evidence.py",
+          "validation:30-day-write-replay"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不加载 scheduler、不晋升 insight、不修改无关脏改、不保存独立 review archive"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/learning-control-plane-data-config.md",
+        "summary": "wb-learning 控制面、signal gate、candidate 与 resolution 当前契约"
+      },
+      {
+        "ref": "documents/designs/contracts/workbench-learning-profile-loop-design.md",
+        "summary": "Workbench 学习与长期能力闭环当前契约"
+      },
+      {
+        "ref": "skills/wb-learning/references/usage-review-loop.md",
+        "summary": "stable_method preview-only 与候选写入门禁"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据定向测试、doctor、30 天真实回放和 resolution readback 判定 success，默认闭环",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-27T15:50:25+08:00",
+  "finalized_at": "2026-07-27T15:50:25+08:00",
+  "updated_at": "2026-07-27T15:50:25+08:00"
+}

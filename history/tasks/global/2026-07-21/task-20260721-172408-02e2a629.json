@@ -1,0 +1,248 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260721-172408-02e2a629",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "task",
+    "tags": []
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "修复 sn-cli managed run 静默等待",
+  "goal": "让 sn-cli cx run 在等待 Provider 时立即显示 Run 信息并实时返回执行输出",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "text": "sn-cli cx run \"hello\" 没有任何返回",
+      "redaction_applied": false,
+      "kind": "text"
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-doctor",
+        "why": "先确认运行态事实和真实阻塞阶段",
+        "what": "核对 installed binary、active profile、Run status、进程和 output.log",
+        "how": "通过只读 CLI、进程和 Run artifact 回读定位静默链路",
+        "status": "completed",
+        "result": "确认 Run 正常执行，但同步 CLI 只在终态输出，Provider stream 仅写 output.log"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-execute",
+        "why": "修复代码级 managed run 输出缺陷",
+        "what": "实现 append-only output.log、AgentRun Follow、profile/session run 接入和契约测试文档",
+        "how": "使用 apply_patch 最小修改并完成定向、全量、race 和 release 门禁",
+        "status": "completed",
+        "result": "同步 run 立即显示 run_id 并增量跟随 Provider stream"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-runtime",
+        "why": "让 installed binary 和常驻 daemon 加载修复并做真实 Provider 验收",
+        "what": "安装新 binary、重启 daemon、执行真实 cx managed Run 并回读公开状态",
+        "how": "确认无 active Run 后通过 sn-cli system restart 和 run show/result 验证",
+        "status": "completed",
+        "result": "真实 cx Run done，returncode=0，daemon healthy，active cx config 未被覆盖"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-finalize",
+        "why": "记录脱敏完成证据并请求用户验收",
+        "what": "写入 TaskRecord",
+        "how": "仅记录目标、改动范围和验证摘要，不复制 Provider transcript",
+        "status": "completed",
+        "result": "TaskRecord 已生成"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "代码、契约、测试和 installed runtime 已同步；真实 sn-cli cx run 在约 1 秒内出现 run_id 与 Provider 输出，最终状态 done。",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "代码、契约、测试和 installed runtime 已同步；真实 sn-cli cx run 在约 1 秒内出现 run_id 与 Provider 输出，最终状态 done。"
+  },
+  "execution_result": {
+    "summary": "修复同步 managed run 静默等待，新增可复用 Follow，保持 submit/direct/result.json 完成契约不变。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "installed sn-cli 与 daemon 已更新"
+      },
+      {
+        "kind": "artifact",
+        "ref": "真实验收 Run task-20260721-172114-edf349 状态 done"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "internal/agentrun/follow.go"
+      },
+      {
+        "path": "internal/agentrun/output_log.go"
+      },
+      {
+        "path": "internal/agentrun/service.go"
+      },
+      {
+        "path": "internal/agentrun/native.go"
+      },
+      {
+        "path": "internal/agentrun/queue.go"
+      },
+      {
+        "path": "internal/cli/root.go"
+      },
+      {
+        "path": "internal/cli/namespaces.go"
+      },
+      {
+        "path": "internal/agentrun/queue_test.go"
+      },
+      {
+        "path": "internal/agentrun/service_test.go"
+      },
+      {
+        "path": "internal/cli/root_test.go"
+      },
+      {
+        "path": "docs/cli-routing-contract.md"
+      },
+      {
+        "path": "docs/integration-arch.md"
+      },
+      {
+        "path": "README.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "go test ./internal/agentrun ./internal/cli -count=1: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "go test ./... -count=1: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "go vet ./...: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "make sn-cli-test: passed when rerun alone; initial parallel run had a transient duplicate tmux fixture",
+        "status": "reported"
+      },
+      {
+        "summary": "go test -race ./internal/agentrun -run Follow|OutputLog -count=1: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "make release-check: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "real sn-cli cx run hello: immediate follow, state done, returncode 0",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "Provider 原始执行流现在按设计写 stderr，详细程度由目标 CLI 决定。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "请用户在原终端再次执行 sn-cli cx run hello 验收显示体验。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据完成证据判定 success；默认闭环，用户后续补充问题时再更新有效结果。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2",
+    "cwd_kind": "workspace_relative"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-21T17:24:08+08:00",
+  "finalized_at": "2026-07-21T17:24:08+08:00",
+  "updated_at": "2026-07-21T17:24:08+08:00",
+  "expectation": {
+    "summary": "让 sn-cli cx run 在等待 Provider 时立即显示 Run 信息并实时返回执行输出",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "代码、契约、测试和 installed runtime 已同步；真实 sn-cli cx run 在约 1 秒内出现 run_id 与 Provider 输出，最终状态 done。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

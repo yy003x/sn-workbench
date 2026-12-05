@@ -1,0 +1,210 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260723-220109-271fa75d",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "design",
+    "tags": [
+      "workflow",
+      "governance"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "写入 Workbench Workflow Kernel 设计契约",
+  "goal": "将已确认的 wb-workflow 生命周期、Manifest、Stage、Result、存储边界和分阶段实施方案写入平台级 pending 设计契约",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "所有 workflow 共有的顶层字段：id、version、owner、mode、input_schema、output_schema、steps、policies、finalizer。如果没有异议，按推荐方案继续设计。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "确认写入 wb-workflow 设计契约",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-design",
+        "why": "把已确认的跨 skill workflow 控制面沉淀为正式平台设计",
+        "what": "新增 Workbench Workflow Kernel pending 设计契约",
+        "how": "回读当前 routing、runtime、state、journal、TaskRecord 和模型 Stage 事实源，写入 Manifest、Stage、Result、状态、存储和 P0-P4 实施边界，并运行设计与仓库校验",
+        "status": "completed",
+        "result": "设计契约已写入并通过全部验证"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-finalize",
+        "why": "为本次实质设计写入保存脱敏语义快照",
+        "what": "记录设计目标、单文件产物、验证和后续 P0 门禁",
+        "how": "使用 TaskRecord V2 manager 写入 global 任务记录并执行 doctor",
+        "status": "completed",
+        "result": "TaskRecord 已创建并进入 closed"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "设计契约单文件写入完成，定向验证和仓库 quick gate 全部通过，未修改现有 skill 或实现",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "目标设计契约已在授权范围内写入；design doctor、skill index、skill lint、diff check 和 quick gate 全部通过。"
+  },
+  "execution_result": {
+    "summary": "新增平台级 pending 设计契约，明确 wb-workflow 的职责边界、P00-P14 生命周期、Manifest/Stage/Result、活动状态、事实源分工和 P0-P4 实施门禁；实现仍未开始。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/pending/workbench-workflow-kernel.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "documents/designs/pending/workbench-workflow-kernel.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "wb-design doctor --json: ok=true，0 error，0 warning",
+        "status": "reported"
+      },
+      {
+        "summary": "skill_index --check: up to date",
+        "status": "reported"
+      },
+      {
+        "summary": "skill_doctor lint: 0 error，0 warning",
+        "status": "reported"
+      },
+      {
+        "summary": "git diff --check: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "bash scripts/validate.sh --quick: passed",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "wb-workflow skill、Schema 和 Runtime 尚未实现；进入 P0 前仍需用户明确授权。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "用户确认后按设计进入 P0，只创建 wb-workflow skill 壳、Schema、Profile 和中央登记。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "采用 P00-P14 控制骨架加标准 Stage 能力词表，并同时支持 declared 与 governed workflow",
+        "rationale": "当前主力任务包含动态 owner 协作，单纯静态 Manifest 无法覆盖；控制语义与业务 owner 分离可复用现有事实源",
+        "alternatives": [
+          "仅使用线性步骤库",
+          "仅支持静态 Manifest"
+        ],
+        "evidence_refs": [
+          "documents/designs/pending/workbench-workflow-kernel.md"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "本轮只写设计契约，不创建 skill、不修改代码、不启用 blocking workflow gate。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/pending/workbench-workflow-kernel.md",
+        "summary": "Workbench Workflow Kernel 当前 pending 设计与实施门禁"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据设计和仓库级验证判定本次写入成功，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-23T22:01:09+08:00",
+  "finalized_at": "2026-07-23T22:01:09+08:00",
+  "updated_at": "2026-07-23T22:01:09+08:00",
+  "expectation": {
+    "summary": "将已确认的 wb-workflow 生命周期、Manifest、Stage、Result、存储边界和分阶段实施方案写入平台级 pending 设计契约",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "目标设计契约已在授权范围内写入；design doctor、skill index、skill lint、diff check 和 quick gate 全部通过。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

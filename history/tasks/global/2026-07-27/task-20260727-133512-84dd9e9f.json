@@ -1,0 +1,250 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260727-133512-84dd9e9f",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "design",
+    "tags": [
+      "wb-learning",
+      "self-learning"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "设计 Workbench 自我学习控制面、数据与配置契约",
+  "goal": "形成一份可供二次确认的详细 pending 设计，明确 wb-learning 产出数据、目录、配置事实源、owner 边界和完整学习闭环。",
+  "expectation": {
+    "summary": "交付详细 pending 设计，区分当前事实和目标态，给出数据矩阵、统一 effective config、闭环、实施批次与验证。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "生成唯一 pending 设计文件",
+        "status": "met",
+        "evidence_refs": [
+          "documents/designs/pending/learning-control-plane-data-config.md"
+        ]
+      },
+      {
+        "summary": "明确数据类型、路径、owner、生命周期和 Git 属性",
+        "status": "met",
+        "evidence_refs": [
+          "documents/designs/pending/learning-control-plane-data-config.md"
+        ]
+      },
+      {
+        "summary": "明确统一配置为多事实源的 effective view 并给出实施与停止条件",
+        "status": "met",
+        "evidence_refs": [
+          "documents/designs/pending/learning-control-plane-data-config.md"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "documents/designs/pending/learning-control-plane-data-config.md"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "pending 设计已生成并通过 manager doctor 与 selector 验证；尚未授权实施。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "按已确认的控制面方案做一版详细设计，并说明 wb-learning 产生哪些数据、目录在哪里、是否由统一配置完成。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-design",
+        "why": "用户明确要求把方案写成详细设计",
+        "what": "核实当前 learning、TaskRecord、配置、scheduler 与目录契约并生成 pending 设计",
+        "how": "通过 wb-design manager 创建唯一 pending 文件，区分当前事实和目标态",
+        "status": "completed",
+        "result": "详细设计已写入 pending 路径"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-model",
+        "why": "重要设计需要架构与 critic 审查",
+        "what": "运行 architecture 与 critic Model Stage",
+        "how": "architecture 长时间无输出后停止；第一轮 critic 成功返回 revise 并完成 P0/P1 修订；第二轮 primary timeout、fallback 无及时输出后停止",
+        "status": "partial",
+        "result": "第一轮 critic 的有效审查已全部纳入设计，第二轮复审未完成"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-design",
+        "why": "验证 pending 设计契约",
+        "what": "运行 doctor、diff check 与 validation selector",
+        "how": "只针对本轮设计文件执行最小必要验证",
+        "status": "completed",
+        "result": "doctor 无 error/warning，selector ok=true"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "详细 pending 设计已完成；第一轮 critic 问题已修订，确定性验证全部通过。",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "详细 pending 设计已完成；第一轮 critic 问题已修订，确定性验证全部通过。"
+  },
+  "execution_result": {
+    "summary": "交付 Workbench 自我学习控制面、数据目录和统一 effective config 详细设计；仅写 pending 设计，未修改实现、配置、规则或长期资产。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/pending/learning-control-plane-data-config.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "documents/designs/pending/learning-control-plane-data-config.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "wb-design doctor --json: ok=true, errors=[], warnings=[]",
+        "status": "reported"
+      },
+      {
+        "summary": "validation_selector: git-diff-check passed, ok=true",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "wb-design.architecture 无结果；第二轮 critic 因 provider-timeout/fallback 无及时输出未完成，但第一轮 critic 成功且 P0/P1 已修订。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "用户二次确认设计后，按 Batch 1 开始实施；确认前不得修改代码、配置、规则或长期资产。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "统一配置采用一个 effective loader/view，而不是一个巨型物理文件",
+        "rationale": "目录、manager、Model Stage、scheduler 与安全规则已有各自唯一事实源，集中复制会产生双事实源",
+        "alternatives": [
+          "把全部字段放入 configs/learning.yaml"
+        ],
+        "evidence_refs": [
+          "configs/skill-access.yaml",
+          "configs/skill-execution.yaml",
+          "apps/workspace/conf/managers.yaml",
+          "documents/designs/contracts/workbench-configuration-layering-contract.md"
+        ]
+      },
+      {
+        "summary": "第一版由 wb-learning 作为受限 memory writer，不新增 wb-memory manager",
+        "rationale": "memory 与 insight 门禁一致且当前只有一个调用方，复用公共安全写入层更小",
+        "alternatives": [
+          "新增内部 wb-memory manager"
+        ],
+        "evidence_refs": [
+          "memory/README.md",
+          "skills/wb-learning/SKILL.md"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "pending 设计不等于实施授权；长期资产写入必须用户确认并由目标 owner 验证。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/pending/learning-control-plane-data-config.md",
+        "summary": "Workbench 自我学习控制面、数据与配置 pending 契约"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "received",
+    "reason": "设计产物和验证已完成，等待用户二次确认是否进入实施。",
+    "question": null,
+    "completion": "completed",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "用户确认该 pending 设计，可进入实施交接；尚未授权开始实施。",
+    "responses": [
+      {
+        "completion": "completed",
+        "satisfaction": "unknown",
+        "routing_quality": "unknown",
+        "expected_skill": null,
+        "comment": "用户确认该 pending 设计，可进入实施交接；尚未授权开始实施。",
+        "recorded_at": "2026-07-27T14:00:20+08:00"
+      }
+    ],
+    "received_at": "2026-07-27T14:00:20+08:00"
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-27T13:35:12+08:00",
+  "finalized_at": "2026-07-27T13:35:12+08:00",
+  "updated_at": "2026-07-27T14:00:20+08:00"
+}

@@ -1,0 +1,316 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260722-172655-c23875f8",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "config",
+      "runtime",
+      "migration"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [
+      "task-20260722-170027-73424f86"
+    ],
+    "supersedes_task_ids": []
+  },
+  "title": "移除 managed_args 并统一 CLI one-shot 参数",
+  "goal": "公开 CLI 配置只保留 args，由 Runtime 自动推导并去重 Codex exec 与 Claude print mode，同时保持 direct、Session、tmux 和旧配置迁移契约一致",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "managed_args 和 args 是不是冲突了，  只保留一个 args 即可？",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "按照这个来修改",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-runtime",
+        "why": "用户明确授权修改 runtime 配置解析、迁移、Schema 与配置文档",
+        "what": "移除公开 managed_args，内部按命令适配器推导 one-shot mode，并补齐去重与迁移失败边界",
+        "how": "读取 loader、argv 组装、tmux/session 调用链与路由契约，使用 apply_patch 修改后执行定向测试、全量测试、真实 argv 预览和 release-check",
+        "status": "completed",
+        "result": "解析、argv、迁移、Schema、文档与发行验证均通过"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-finalize",
+        "why": "实质配置契约改造已完成，需要保存脱敏交付证据",
+        "what": "记录 working tree 状态、关键决策、验证和剩余边界",
+        "how": "写入 TaskRecord V2，不保存凭证、Provider transcript 或完整命令日志",
+        "status": "completed",
+        "result": "任务按 success 闭环"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "failed",
+        "summary": "首次定向回归发现 cx-spark 模板已是 xhigh 而测试仍期待 high；同步测试事实后继续验证",
+        "step_sequences": [
+          1
+        ],
+        "blockers": []
+      },
+      {
+        "sequence": 2,
+        "status": "success",
+        "summary": "定向包测试、全仓测试、真实 profile argv 预览、git diff 检查与完整 release-check 全部通过",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "公开 schema 与普通 loader 已彻底移除 managed_args；Codex 和 Claude one-shot 自动参数、显式 args 去重、interactive/session-open 不注入以及旧配置迁移边界均有测试和发行门禁证据"
+  },
+  "execution_result": {
+    "summary": "CLI profile 现在只用 args 表达固定参数；one-shot 与 session run/submit 自动补 exec 或 -p，已显式声明时不重复，generic/custom command 不猜厂商参数",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "resources/schema/provider-profile.schema.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "docs/cli-routing-contract.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "docs/configuration.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "internal/provider/config.go"
+      },
+      {
+        "path": "internal/provider/request.go"
+      },
+      {
+        "path": "internal/provider/tmux_provider.go"
+      },
+      {
+        "path": "internal/installbundle/migrate.go"
+      },
+      {
+        "path": "internal/provider/request_test.go"
+      },
+      {
+        "path": "internal/provider/config_test.go"
+      },
+      {
+        "path": "internal/installbundle/bundle_test.go"
+      },
+      {
+        "path": "internal/cli/root_test.go"
+      },
+      {
+        "path": "internal/cli/runtime_commands_test.go"
+      },
+      {
+        "path": "internal/agentrun/command_test.go"
+      },
+      {
+        "path": "resources/schema/provider-profile.schema.json"
+      },
+      {
+        "path": "README.md"
+      },
+      {
+        "path": "docs/configuration.md"
+      },
+      {
+        "path": "docs/cli-routing-contract.md"
+      },
+      {
+        "path": "docs/integration-arch.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "go test ./internal/provider ./internal/installbundle ./internal/cli ./internal/agentrun 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "go test ./... 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "SN_CLI_HOME 指向仓库模板时，profile command cx-spark 与 cc-glm 输出预期 exec/-p 最终 argv",
+        "status": "reported"
+      },
+      {
+        "summary": "make release-check 通过：串行全量测试、构建、安装迁移和隔离 home smoke 成功",
+        "status": "reported"
+      },
+      {
+        "summary": "git diff --check 通过",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "当前交付仍在 working tree，未形成 Git commit，也未安装或迁移 ~/.sn；live 配置未改变"
+      },
+      {
+        "summary": "旧配置中非默认 managed_args 会显式阻止自动迁移，需人工合并到 args 或拆分 profile，以避免静默改变语义"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "如需 live 生效，另行授权本地安装并执行 sn-cli system migrate-config"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": "~/go/run/runtime",
+        "branch": "main",
+        "base_commit": "b27cef1c182c61994152858dcc8def8e8028e754",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "internal/provider/config.go",
+          "internal/provider/request.go",
+          "internal/provider/tmux_provider.go",
+          "internal/installbundle/migrate.go",
+          "internal/provider/request_test.go",
+          "internal/provider/config_test.go",
+          "internal/installbundle/bundle_test.go",
+          "internal/cli/root_test.go",
+          "internal/cli/runtime_commands_test.go",
+          "internal/agentrun/command_test.go",
+          "resources/schema/provider-profile.schema.json",
+          "README.md",
+          "docs/configuration.md",
+          "docs/cli-routing-contract.md",
+          "docs/integration-arch.md"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "公开配置只保留 cli.args，one-shot mode 由 Runtime 内部推导",
+        "rationale": "exec 与 -p 是官方 CLI 的运行模式，不需要成为每个 profile 的重复配置；单一 args 避免两套参数来源冲突",
+        "alternatives": [
+          "保留 managed_args 作为高级覆盖字段",
+          "迁移时机械合并 managed_args 到 args"
+        ],
+        "evidence_refs": [
+          "internal/provider/request.go",
+          "resources/schema/provider-profile.schema.json",
+          "docs/cli-routing-contract.md"
+        ]
+      },
+      {
+        "summary": "只自动迁移默认或空 managed_args，非默认值明确失败",
+        "rationale": "非默认 one-shot 参数机械并入共用 args 会影响 interactive 路径，静默迁移无法保证语义等价",
+        "alternatives": [
+          "无条件追加到 args",
+          "丢弃所有旧 managed_args"
+        ],
+        "evidence_refs": [
+          "internal/provider/config.go",
+          "internal/installbundle/migrate.go",
+          "internal/installbundle/bundle_test.go"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不修改 ~/.sn，不执行 Git commit 或 push"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "docs/cli-routing-contract.md",
+        "summary": "direct interactive、one-shot、passthrough 与 session 路由及最终 argv 的规范源"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据全量测试与 release-check 判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/go/run/runtime",
+    "cwd_kind": "home_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-22T17:26:55+08:00",
+  "finalized_at": "2026-07-22T17:26:55+08:00",
+  "updated_at": "2026-07-22T17:26:55+08:00",
+  "expectation": {
+    "summary": "公开 CLI 配置只保留 args，由 Runtime 自动推导并去重 Codex exec 与 Claude print mode，同时保持 direct、Session、tmux 和旧配置迁移契约一致",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "公开 schema 与普通 loader 已彻底移除 managed_args；Codex 和 Claude one-shot 自动参数、显式 args 去重、interactive/session-open 不注入以及旧配置迁移边界均有测试和发行门禁证据"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

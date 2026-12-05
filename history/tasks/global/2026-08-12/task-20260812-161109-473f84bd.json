@@ -1,0 +1,273 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260812-161109-473f84bd",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "lark-report",
+      "scheduler",
+      "repair"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "修复周报调度的工作日缓存降级逻辑",
+  "goal": "修复 lark-weekly-report 在工作日刷新临时失败时误判有效缓存为不可用的问题，并验证调度恢复健康",
+  "expectation": {
+    "summary": "完成本地修复与验证，使有效的当周工作日缓存可在刷新失败时安全降级使用，同时保留缓存不可用时的失败保护",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "刷新失败且当周缓存有效时继续执行并记录 degraded/cache fallback",
+        "status": "met",
+        "evidence_refs": [
+          "apps/lark/tests/test_lark_automation.py",
+          "validation:unit"
+        ]
+      },
+      {
+        "summary": "刷新失败且缓存缺失时仍失败关闭",
+        "status": "met",
+        "evidence_refs": [
+          "apps/lark/tests/test_lark_automation.py",
+          "validation:unit"
+        ]
+      },
+      {
+        "summary": "真实非到期调度触发后 lark-weekly-report last_status=0 且未生成或发布周报",
+        "status": "met",
+        "evidence_refs": [
+          "task-20260812-160720-21506150",
+          "validation:live-scheduler"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "周报工作日状态解析修复及回归测试"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "代码回归、最小验证与真实非到期调度回读均通过，授权范围内目标已满足"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "是否可以完成修复呢",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "执行修复",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-work",
+        "why": "用户明确要求执行修复",
+        "what": "实现有效缓存降级逻辑、补充测试并执行真实非到期调度验证",
+        "how": "只修改周报 workflow 与对应测试；运行 49 个定向测试、py_compile、validation selector，并回读 launchd 与任务结果",
+        "status": "completed",
+        "result": "有效缓存可降级使用；缓存缺失仍失败；lark-weekly-report 恢复 healthy=true、last_status=0"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-finalize",
+        "why": "实质修复任务需要形成脱敏任务快照",
+        "what": "核对授权、变更、验证与剩余风险并写入 TaskRecord",
+        "how": "只记录相关用户输入、作用域文件、Git 证据和结构化验证摘要",
+        "status": "completed",
+        "result": "成功任务按契约闭环，不复制工具日志或无关工作区改动"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "一次实现完成并通过本地回归与真实非到期调度回读",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "实现逻辑和三类分支测试通过；两个相关测试模块共 49 项通过；真实调度任务 task-20260812-160720-21506150 返回 0，周报 job 健康且无远端产出"
+  },
+  "execution_result": {
+    "summary": "修复工作日刷新异常覆盖有效缓存的问题，新增显式 success/degraded/failed 诊断，保持缓存不可用时失败关闭，并恢复周报调度健康状态",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "wb/lark/workflow_weekly_report.py"
+      },
+      {
+        "kind": "artifact",
+        "ref": "apps/lark/tests/test_lark_automation.py"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "wb/lark/workflow_weekly_report.py"
+      },
+      {
+        "path": "apps/lark/tests/test_lark_automation.py"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "apps.lark.tests.test_lark_automation：23 项通过",
+        "status": "reported"
+      },
+      {
+        "summary": "apps.lark.tests.test_weekly_report_pipeline：26 项通过",
+        "status": "reported"
+      },
+      {
+        "summary": "py_compile：workflow 与测试文件通过",
+        "status": "reported"
+      },
+      {
+        "summary": "validation_selector：task-owned 文件检查通过",
+        "status": "reported"
+      },
+      {
+        "summary": "真实非到期调度：task-20260812-160720-21506150 success，launchd runs=3、last exit code=0、healthy=true，未生成周报输出",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "尚未等待下一次真正到期窗口验证模型生成与发布前流程；本轮仅验证非到期刷新与调度入口"
+      },
+      {
+        "summary": "scheduler doctor 的全局结果仍受无关 wb-governance-review last_status=1 影响，但 lark-weekly-report 单项已健康"
+      },
+      {
+        "summary": "lark-cli 1.0.85 与 skill 1.0.84 的非阻塞版本提示未纳入本次修复"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "在 2026-08-15 实际到期窗口回读一次周报任务结果；发布仍需遵守远端写入确认边界"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "只记录当前修复相关用户输入、作用域内文件和实际验证结果；未归入已有学习任务改动"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "eb9a44357e20fc4d225598b8c20d4c5acf289afa",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "wb/lark/workflow_weekly_report.py",
+          "apps/lark/tests/test_lark_automation.py"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "刷新异常仅在当前周缓存通过 schema、status 与 week_key 校验时降级使用",
+        "rationale": "临时网络故障不应覆盖已经验证有效的当周状态，但缺失、过期或无效缓存仍必须失败关闭",
+        "alternatives": [
+          "刷新失败一律终止",
+          "无条件使用任意缓存"
+        ],
+        "evidence_refs": [
+          "wb/lark/workflow_weekly_report.py",
+          "apps/lark/tests/test_lark_automation.py"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "未升级 lark-cli，未修改调度配置，未执行到期周报生成或任何远端发布"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "configs/schedule.yaml",
+        "summary": "lark-weekly-report 调度登记与启用状态"
+      },
+      {
+        "ref": "skills/baigong/lark-report/SKILL.md",
+        "summary": "周报流程与发布边界"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据代码测试和真实非到期调度回读判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-12T16:11:09+08:00",
+  "finalized_at": "2026-08-12T16:11:09+08:00",
+  "updated_at": "2026-08-12T16:11:09+08:00"
+}

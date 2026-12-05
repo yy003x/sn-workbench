@@ -1,0 +1,205 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260916-111805-7572f84d",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "skill-evolution",
+    "tags": [
+      "wb-naming"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [
+      "task-20260916-105526-b1d95da3"
+    ],
+    "supersedes_task_ids": []
+  },
+  "title": "补强 wb-naming 完整目录架构与设计质询契约",
+  "goal": "使 structure 默认覆盖目录集合、职责、文件归属、层级依据、架构取舍、依赖约束和可反驳的设计质询。",
+  "expectation": {
+    "summary": "将完整目录架构设计及逐项设计质询写入 wb-naming 的默认行为和验收标准。",
+    "source": "explicit",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "Source 已补充取证、架构比较、层级契约、文件覆盖与场景质询；生成物和投影已验证。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "用户补充：目录设计要包含整个骨架、文件放置、目录功能与层级，并能解释架构理念及设计依据。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "not_applicable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "sn-create-skill",
+        "why": "延续已授权的 Skill 演进并落实用户范围补充",
+        "what": "补强 wb-naming Source、元数据及生成物",
+        "how": "解析 evolve Stage，修改四个 Skill 文件，验证并同步受管投影",
+        "status": "completed",
+        "result": "Source 与投影一致，二次 sync --check 为 changed=0"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-naming",
+        "why": "将目录设计从命名层面扩展为完整的项目组织设计",
+        "what": "明确文件归属、层级依据、架构比较和场景质询",
+        "how": "回读契约并修正默认 scope、输出与完成条件；校核架构参考",
+        "status": "completed",
+        "result": "structure 默认完整设计；未知事实和关键矛盾不得算设计通过"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "本次 Skill 契约补强已完成；现有门禁通过，selector 仍保留此前已确认的无关基线失败。",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "本次 Skill 契约补强已完成；现有门禁通过，selector 仍保留此前已确认的无关基线失败。"
+  },
+  "execution_result": {
+    "summary": "wb-naming structure 默认要求目录职责、关键文件树、逐层依据、文件映射覆盖、依赖规则、替代方案、场景推演和复议条件。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "skills/public/wb-naming/references/repository-structure.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/public/wb-naming/SKILL.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "skills/public/wb-naming/SKILL.md"
+      },
+      {
+        "path": "skills/public/wb-naming/references/repository-structure.md"
+      },
+      {
+        "path": "skills/public/wb-naming/agents/openai.yaml"
+      },
+      {
+        "path": "skills/public/wb-naming/routing.yaml"
+      },
+      {
+        "path": "skills/index.json"
+      },
+      {
+        "path": "skills/internal/sn-chat/catalog/manifest.json"
+      },
+      {
+        "path": "skills/internal/sn-chat/catalog/skills.json"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "wb-naming 现有契约测试 6 项通过；Portable validator 无 findings。",
+        "status": "reported"
+      },
+      {
+        "summary": "make skill check 通过；Source 与 Codex 投影逐文件回读一致；二次 sync --check changed=0。",
+        "status": "reported"
+      },
+      {
+        "summary": "selector：路由测试 71 项、portable routing 36 项和 Public portability 通过；控制面聚合 195 项中仅既有 entry_surface web 计数断言失败。",
+        "status": "reported"
+      },
+      {
+        "summary": "同步 receipt spr_4864945e141b1f9c5a35e067；selector receipt vr_f0997ee6f9cd290ed434b0b5 状态 failed。",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "selector 未全绿：未改动的 test_entry_surface 仍断言 web 子命令数量为 4，注册表实际为 5。"
+      },
+      {
+        "summary": "本轮验证的是 Skill 文本契约、发现与投影；尚未以真实项目运行完整目录设计及其语义验收。"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [
+      {
+        "summary": "只修改目标 Skill 与必要生成物；保留此前未提交改动；未执行项目文件搬迁。"
+      }
+    ],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "已按用户补充完成 Skill 演进并回读；用户反馈不由 Agent 推断。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "sn-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-09-16T11:18:05+08:00",
+  "finalized_at": "2026-09-16T11:18:05+08:00",
+  "updated_at": "2026-09-16T11:18:05+08:00"
+}

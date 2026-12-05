@@ -1,0 +1,606 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260821-183527-4b9be39c",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "workbench-model-stage-host-execution",
+    "tags": [
+      "wb-model",
+      "host-subagent",
+      "wb-skill"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [
+      "task-20260821-155420-f8d0d568"
+    ],
+    "supersedes_task_ids": []
+  },
+  "title": "交互式 wb-* Model Stage 脱离 sn-cli 执行依赖",
+  "goal": "让 Codex/Claude 交互式 wb-* 业务 Model Stage 使用宿主原生 fresh subagent 或受限 host fallback，同时保持 headless sn-cli exec 与 Session 生命周期不变",
+  "expectation": {
+    "summary": "交互式业务 Model Stage 不依赖 sn-cli/default execution config，独立 Stage fresh 委派并由 owner 校验回填；headless 与 Session 行为不漂移。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "交互式 11 个登记 Stage 不读取默认 execution config、不探测或启动 sn-cli，并可返回与消费 host_task",
+        "status": "met",
+        "evidence_refs": [
+          "apps/agent/tests/test_wb_model_dispatch.py",
+          "vr_a5c7927b8cae4e18f2af859a"
+        ]
+      },
+      {
+        "summary": "每次独立 Stage 使用 fresh subagent；wb-design.review 仅接受 independent_reviewer subagent，缺能力时 fail closed",
+        "status": "met",
+        "evidence_refs": [
+          "apps/agent/agent_task.py",
+          "apps/agent/tests/test_design_controller.py",
+          "/private/tmp/wb-design-host-smoke.bL3erm"
+        ]
+      },
+      {
+        "summary": "preferred Stage 仅允许 prelaunch capability unavailable 时由主 agent 执行，启动后失败不重复语义调用；结果经 executor、digest、schema、路径和副作用校验",
+        "status": "met",
+        "evidence_refs": [
+          "apps/agent/agent_task.py",
+          "apps/agent/tests/test_agent_task.py",
+          "vr_a5c7927b8cae4e18f2af859a"
+        ]
+      },
+      {
+        "summary": "headless 11 个 Stage 的 profile、effort、fallback、timeout、recovery 与 sn-cli 命令不变；wb-session 继续使用 sn-cli session",
+        "status": "met",
+        "evidence_refs": [
+          "configs/skills-execution.yaml",
+          "apps/agent/conf/skill-runtime.yaml",
+          "apps/agent/tests/test_skill_execution.py",
+          "apps/api/tests/test_sn_cli_client.py"
+        ]
+      },
+      {
+        "summary": "当前 Codex 宿主完成真实端到端 subagent smoke；Claude 当前无原生交互环境，按约定仅做 contract/fixture 验证",
+        "status": "met",
+        "evidence_refs": [
+          "/private/tmp/wb-design-host-smoke.bL3erm",
+          "apps/agent/tests/test_agent_task.py"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "caller-first host Model Stage runtime 与 owner continuation"
+      },
+      {
+        "summary": "fresh subagent delegation/result contract 与 independent reviewer 门禁"
+      },
+      {
+        "summary": "交互式/headless/Session 边界文档、skill 说明和回归验证"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "已完成实现、真实 Codex subagent smoke、403 项扩展回归和 contract 级 selector 全通过；Claude 实机 smoke 按授权边界明确留作后续环境验证。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "按照已确认方案执行落地：交互式 11 个业务 Stage 绕过默认 skills-execution.yaml 与 sn-cli exec；review 必须使用独立 subagent；headless 与 wb-session 保持原契约；不执行 Git commit/push。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-work",
+        "why": "实现 caller-first 路由、owner continuation 与结果校验",
+        "what": "修改 Model Stage runtime、11 个 owner 路径、run journal 与交互式结果消费",
+        "how": "复用 WB_MODEL_CALLER、AgentTask、host_task、content_digest、owner validator 和既有 schema",
+        "status": "completed",
+        "result": "交互式默认路径不再加载 sn-cli/default execution config；headless 与 Session 路径保持独立。",
+        "stage": "implementation"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-create-skill",
+        "why": "同步 skill 发现面、central contract 与验证选择面",
+        "what": "精简并补齐 wb-model、wb-design、wb-repo、wb-git、wb-learning、wb-chat、lark-report-flow 文档和 selector 映射",
+        "how": "增量更新 canonical skill source、central design contracts 和生成索引，不创建静态 role 或第二套 registry",
+        "status": "completed",
+        "result": "交互式/建制化/headless/Session 边界一致，路由契约回归 28/28 通过。",
+        "stage": "contract-alignment"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-work",
+        "why": "验证 fresh context、fail-closed、无 sn-cli 子进程和 headless 不漂移",
+        "what": "执行真实 Codex reviewer subagent smoke、fresh-context probe、扩展单测与 validation selector",
+        "how": "在仓库外临时目录生成闭合任务和结果，owner 回填后运行 contract 级门禁",
+        "status": "completed",
+        "result": "真实 reviewer 结果通过 owner validator；第二个新实例无前一任务上下文；403 项扩展回归及 selector 31/31 命令通过。",
+        "stage": "validation"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "交互式 host-subagent 路径、11 个 owner continuation、独立 review 门禁、headless/Session 兼容和文档治理均已实现并验证。",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "目标范围已完成：Codex/Claude 交互式业务 Stage 已脱离 sn-cli/default config；真实 Codex subagent smoke 成功；headless 与 Session contract 未改变。"
+  },
+  "execution_result": {
+    "summary": "实现 caller-first host execution、fresh delegation 和 owner result continuation，覆盖 11 个登记 Stage及 design 独立 review；最终 validation receipt 为 vr_a5c7927b8cae4e18f2af859a。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "apps/agent/agent_task.py"
+      },
+      {
+        "kind": "artifact",
+        "ref": "apps/agent/skill_execution.py"
+      },
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/workbench-model-stage-contract.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "configs/skills-execution.yaml"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "apps/agent/agent_task.py"
+      },
+      {
+        "path": "apps/agent/skill_execution.py"
+      },
+      {
+        "path": "apps/agent/model_dispatch.py"
+      },
+      {
+        "path": "apps/agent/repo_model_stage.py"
+      },
+      {
+        "path": "apps/agent/design_controller.py"
+      },
+      {
+        "path": "apps/agent/learning.py"
+      },
+      {
+        "path": "apps/agent/governance_review.py"
+      },
+      {
+        "path": "apps/agent/skill_routing_evaluate.py"
+      },
+      {
+        "path": "apps/agent/repo_health.py"
+      },
+      {
+        "path": "apps/agent/repo_understand.py"
+      },
+      {
+        "path": "apps/agent/git_auto_commit.py"
+      },
+      {
+        "path": "apps/workspace/run_journal.py"
+      },
+      {
+        "path": "apps/workspace/config_layers.py"
+      },
+      {
+        "path": "apps/agent/conf/validation-selection.yaml"
+      },
+      {
+        "path": "configs/skills-execution.yaml"
+      },
+      {
+        "path": "baigong/apps/lark_runtime/workflow_daily_report.py"
+      },
+      {
+        "path": "baigong/apps/lark_runtime/workflow_weekly_report.py"
+      },
+      {
+        "path": "apps/agent/tests/test_agent_task.py"
+      },
+      {
+        "path": "apps/agent/tests/test_skill_execution.py"
+      },
+      {
+        "path": "apps/agent/tests/test_wb_model_dispatch.py"
+      },
+      {
+        "path": "apps/agent/tests/test_design_controller.py"
+      },
+      {
+        "path": "apps/agent/tests/test_wb_repo_model_stage.py"
+      },
+      {
+        "path": "apps/agent/tests/test_wb_repo_understand.py"
+      },
+      {
+        "path": "apps/agent/tests/test_repo_health.py"
+      },
+      {
+        "path": "apps/agent/tests/test_learning.py"
+      },
+      {
+        "path": "apps/agent/tests/test_governance_review.py"
+      },
+      {
+        "path": "apps/agent/tests/test_skill_routing_evaluate.py"
+      },
+      {
+        "path": "apps/agent/tests/test_wb_git_helpers.py"
+      },
+      {
+        "path": "apps/agent/tests/test_run_journal.py"
+      },
+      {
+        "path": "apps/agent/tests/test_validation_selector.py"
+      },
+      {
+        "path": "apps/workspace/tests/test_config_layers.py"
+      },
+      {
+        "path": "baigong/apps/lark_runtime/tests/test_daily_report_paths.py"
+      },
+      {
+        "path": "baigong/apps/lark_runtime/tests/test_weekly_report_pipeline.py"
+      },
+      {
+        "path": "skills/index.json"
+      },
+      {
+        "path": "skills/wb-model/SKILL.md"
+      },
+      {
+        "path": "skills/wb-design/README.md"
+      },
+      {
+        "path": "skills/wb-design/SKILL.md"
+      },
+      {
+        "path": "skills/wb-design/prompts/review.md"
+      },
+      {
+        "path": "skills/wb-design/references/context-pack-contract.md"
+      },
+      {
+        "path": "skills/wb-design/references/phase-validation.md"
+      },
+      {
+        "path": "skills/wb-repo/SKILL.md"
+      },
+      {
+        "path": "skills/wb-repo/references/stage-routing-guide.md"
+      },
+      {
+        "path": "skills/wb-repo/references/workflows.md"
+      },
+      {
+        "path": "skills/wb-git/SKILL.md"
+      },
+      {
+        "path": "skills/wb-git/references/commit-workflow.md"
+      },
+      {
+        "path": "skills/wb-git/references/git-boundary.md"
+      },
+      {
+        "path": "skills/wb-learning/SKILL.md"
+      },
+      {
+        "path": "skills/wb-learning/references/usage-review-loop.md"
+      },
+      {
+        "path": "skills/wb-chat/SKILL.md"
+      },
+      {
+        "path": "skills/wb-chat/references/workbench-skill-map.md"
+      },
+      {
+        "path": "skills/wb-create-skill/SKILL.md"
+      },
+      {
+        "path": "skills/wb-create-skill/references/creation-workflow.md"
+      },
+      {
+        "path": "skills/wb-create-skill/references/skill-contract.md"
+      },
+      {
+        "path": "skills/wb-create-skill/references/validation-gates.md"
+      },
+      {
+        "path": "skills/wb-create-skill/references/workflow-authoring.md"
+      },
+      {
+        "path": "skills/baigong/lark-report-flow/SKILL.md"
+      },
+      {
+        "path": "skills/baigong/lark-report-flow/references/daily-report-rule.md"
+      },
+      {
+        "path": "skills/baigong/lark-report-flow/references/report-capability-map.md"
+      },
+      {
+        "path": "skills/baigong/lark-report-flow/references/report-runtime-and-storage.md"
+      },
+      {
+        "path": "skills/baigong/lark-report-flow/references/report-targets.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-model-stage-contract.md"
+      },
+      {
+        "path": "documents/designs/contracts/runtime-current.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-skill-role-contract.md"
+      },
+      {
+        "path": "documents/designs/contracts/wb-design-sn-cli.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-agent-sn-cli.md"
+      },
+      {
+        "path": "documents/designs/contracts/wb-design-discussion-preparation-handoff.md"
+      },
+      {
+        "path": "documents/designs/contracts/ai-workbench-architecture.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-human-config-consolidation.md"
+      },
+      {
+        "path": "documents/designs/contracts/learning-control-plane-data-config.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-learning-profile-loop-design.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "扩展回归 403 tests passed。",
+        "status": "reported"
+      },
+      {
+        "summary": "validation-selector contract tier 31/31 commands passed; receipt=vr_a5c7927b8cae4e18f2af859a。",
+        "status": "reported"
+      },
+      {
+        "summary": "真实 Codex wb-design.review subagent smoke：subagent_required + independent_reviewer，digest/schema/executor/readback 全部通过；fresh-context probe 未发现前一实例上下文。",
+        "status": "reported"
+      },
+      {
+        "summary": "Claude 当前宿主无法进入原生交互环境；只完成 contract/fixture 覆盖，未使用 native exec 伪装。",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "Claude 原生交互宿主尚未做实机 smoke；当前结论只覆盖公共 contract 与 fixture。"
+      },
+      {
+        "summary": "fresh instance、不可复用和启动后不重试需要宿主遵守 host_task.delegation；仓库 validator 能验证回填证据，但这不是跨进程安全隔离。"
+      },
+      {
+        "summary": "本轮与既有脏改在部分文件叠加；已做 task-owned selector 和 diff 回读，但未执行全仓 --quick。"
+      },
+      {
+        "summary": "按用户要求未执行 Git commit/push，交付状态为 working_tree。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "在可用的 Claude 原生交互线程补一次同契约 smoke；若结果不一致，按 host capability adapter 事实修正，不引入 native exec fallback。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "机器事实来自当前源码、配置、测试、selector receipt 和真实 Codex subagent；未复制 Provider transcript。"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "a86acb2a7a2083ed5335201f88401a7ceade1e94",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "apps/agent/agent_task.py",
+          "apps/agent/skill_execution.py",
+          "apps/agent/model_dispatch.py",
+          "apps/agent/repo_model_stage.py",
+          "apps/agent/design_controller.py",
+          "apps/agent/learning.py",
+          "apps/agent/governance_review.py",
+          "apps/agent/skill_routing_evaluate.py",
+          "apps/agent/repo_health.py",
+          "apps/agent/repo_understand.py",
+          "apps/agent/git_auto_commit.py",
+          "apps/workspace/run_journal.py",
+          "apps/workspace/config_layers.py",
+          "apps/agent/conf/validation-selection.yaml",
+          "configs/skills-execution.yaml",
+          "baigong/apps/lark_runtime/workflow_daily_report.py",
+          "baigong/apps/lark_runtime/workflow_weekly_report.py",
+          "apps/agent/tests/test_agent_task.py",
+          "apps/agent/tests/test_skill_execution.py",
+          "apps/agent/tests/test_wb_model_dispatch.py",
+          "apps/agent/tests/test_design_controller.py",
+          "apps/agent/tests/test_wb_repo_model_stage.py",
+          "apps/agent/tests/test_wb_repo_understand.py",
+          "apps/agent/tests/test_repo_health.py",
+          "apps/agent/tests/test_learning.py",
+          "apps/agent/tests/test_governance_review.py",
+          "apps/agent/tests/test_skill_routing_evaluate.py",
+          "apps/agent/tests/test_wb_git_helpers.py",
+          "apps/agent/tests/test_run_journal.py",
+          "apps/agent/tests/test_validation_selector.py",
+          "apps/workspace/tests/test_config_layers.py",
+          "baigong/apps/lark_runtime/tests/test_daily_report_paths.py",
+          "baigong/apps/lark_runtime/tests/test_weekly_report_pipeline.py",
+          "skills/index.json",
+          "skills/wb-model/SKILL.md",
+          "skills/wb-design/README.md",
+          "skills/wb-design/SKILL.md",
+          "skills/wb-design/prompts/review.md",
+          "skills/wb-design/references/context-pack-contract.md",
+          "skills/wb-design/references/phase-validation.md",
+          "skills/wb-repo/SKILL.md",
+          "skills/wb-repo/references/stage-routing-guide.md",
+          "skills/wb-repo/references/workflows.md",
+          "skills/wb-git/SKILL.md",
+          "skills/wb-git/references/commit-workflow.md",
+          "skills/wb-git/references/git-boundary.md",
+          "skills/wb-learning/SKILL.md",
+          "skills/wb-learning/references/usage-review-loop.md",
+          "skills/wb-chat/SKILL.md",
+          "skills/wb-chat/references/workbench-skill-map.md",
+          "skills/wb-create-skill/SKILL.md",
+          "skills/wb-create-skill/references/creation-workflow.md",
+          "skills/wb-create-skill/references/skill-contract.md",
+          "skills/wb-create-skill/references/validation-gates.md",
+          "skills/wb-create-skill/references/workflow-authoring.md",
+          "skills/baigong/lark-report-flow/SKILL.md",
+          "skills/baigong/lark-report-flow/references/daily-report-rule.md",
+          "skills/baigong/lark-report-flow/references/report-capability-map.md",
+          "skills/baigong/lark-report-flow/references/report-runtime-and-storage.md",
+          "skills/baigong/lark-report-flow/references/report-targets.md",
+          "documents/designs/contracts/workbench-model-stage-contract.md",
+          "documents/designs/contracts/runtime-current.md",
+          "documents/designs/contracts/workbench-skill-role-contract.md",
+          "documents/designs/contracts/wb-design-sn-cli.md",
+          "documents/designs/contracts/workbench-agent-sn-cli.md",
+          "documents/designs/contracts/wb-design-discussion-preparation-handoff.md",
+          "documents/designs/contracts/ai-workbench-architecture.md",
+          "documents/designs/contracts/workbench-human-config-consolidation.md",
+          "documents/designs/contracts/learning-control-plane-data-config.md",
+          "documents/designs/contracts/workbench-learning-profile-loop-design.md"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "交互式使用 caller-first host continuation；headless 继续使用现有 execution policy。",
+        "rationale": "隔离交互式依赖而不改变 scheduler/profile/runtime 行为，也避免第二套 executor registry。",
+        "alternatives": [
+          "native codex exec/claude -p fallback",
+          "静态 per-stage agent role",
+          "统一长期 subagent"
+        ],
+        "evidence_refs": [
+          "documents/designs/contracts/workbench-model-stage-contract.md",
+          "configs/skills-execution.yaml"
+        ]
+      },
+      {
+        "summary": "wb-design.review 使用 subagent_required 与 independent_reviewer；其余业务 Stage 使用 subagent_preferred。",
+        "rationale": "review 必须保持独立上下文与角色；其它闭合只读任务在启动前能力缺失时允许受控 inline。",
+        "alternatives": [
+          "设计主线程自审",
+          "所有 Stage 一律 required"
+        ],
+        "evidence_refs": [
+          "apps/agent/agent_task.py",
+          "apps/agent/design_controller.py"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不新增通用编排 skill、Workflow Manifest、第二套 TaskRecord、静态 role、profile 或 executor registry。"
+      },
+      {
+        "summary": "不实现 codex exec、claude -p 等 native exec fallback。"
+      },
+      {
+        "summary": "不修改当前 profile、model、effort、fallback、timeout、recovery；不执行 Git commit/push。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/workbench-model-stage-contract.md",
+        "summary": "交互式 host delegation、result continuation 与 headless execution 的中央契约。"
+      },
+      {
+        "ref": "skills/wb-design/SKILL.md",
+        "summary": "独立 reviewer subagent required 以及三档 design 流程边界。"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据真实 subagent smoke、owner readback 与通过的 validation receipt 判定 success，默认闭环。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-21T18:35:27+08:00",
+  "finalized_at": "2026-08-21T18:35:27+08:00",
+  "updated_at": "2026-08-21T18:35:27+08:00"
+}

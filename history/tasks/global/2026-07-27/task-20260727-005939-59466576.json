@@ -1,0 +1,237 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260727-005939-59466576",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "git",
+      "reliability"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "修复自动提交规划器转录路径失败",
+  "goal": "消除模型复述长文件路径导致提交计划被拒绝的问题，同时保留严格路径安全门禁",
+  "expectation": {
+    "summary": "修复自动提交的小路径转录错误，使相同问题不再阻塞 commit",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "模型不再返回原始 path，由本地程序确定性映射稳定 path_id",
+        "status": "met",
+        "evidence_refs": [
+          "validation:wb-git-helper-tests",
+          "validation:dry-run"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "wb-git 自动提交规划契约与回归测试"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "实现已切换到稳定 path_id，42 个 wb-git helper 测试、selector、skill lint 与 stage 配置验证均通过"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "这个拦截是因为什么导致的，哪里产生的问题，我提交了这么久都没提交上去，这种小问题能不能不要犯了",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-create-skill",
+        "why": "更新现有 wb-git skill 的可复用提交规划契约",
+        "what": "将模型输出从原始路径改为稳定 path_id，并同步 prompt、文档与测试",
+        "how": "外层为排序后的 changed paths 分配 p0001 起的 ID，校验后确定性映射回真实路径；未知或重复 ID 继续拒绝",
+        "status": "completed",
+        "result": "5 个 task-owned 文件已更新"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-finalize",
+        "why": "按仓库契约持久化脱敏任务语义快照",
+        "what": "记录修复范围、验证证据与未提交状态",
+        "how": "通过 wb-finalize manager 写入 global TaskRecord",
+        "status": "completed",
+        "result": "成功任务直接闭环"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "首轮测试发现一处旧 prompt 文案断言，修正后完整验证通过",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "已消除长路径字符转录这一类失败入口，并保留未知、重复、遗漏 ID 的写入前拦截"
+  },
+  "execution_result": {
+    "summary": "wb-git 提交规划已改为稳定 path_id 协议；实现、prompt、契约和测试完成同步，全部验证通过，尚未提交",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-git/scripts/auto_commit.py"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "skills/wb-git/scripts/auto_commit.py"
+      },
+      {
+        "path": "skills/wb-git/prompts/auto-commit-plan.md"
+      },
+      {
+        "path": "skills/wb-git/SKILL.md"
+      },
+      {
+        "path": "skills/wb-git/references/commit-workflow.md"
+      },
+      {
+        "path": "apps/agent/tests/test_wb_git_helpers.py"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "wb.agent.validation_selector: ok；wb-git helper tests 42/42 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "wb.agent.skill_doctor lint: 0 error, 0 warn",
+        "status": "reported"
+      },
+      {
+        "summary": "wb.agent.skill_execution validate: ok, 17 stages",
+        "status": "reported"
+      },
+      {
+        "summary": "commit --dry-run: planner schema 使用 path_ids，未执行模型或 Git 写入",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "模型仍可能返回未知、重复或遗漏 ID；此时安全门禁会在 Git 写入前停止，但不会再因复述长 path 少字符而失败"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "c6ba3d4e7c1ca69d9dd5c0289a656589ec4dea9b",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "skills/wb-git/scripts/auto_commit.py",
+          "skills/wb-git/prompts/auto-commit-plan.md",
+          "skills/wb-git/SKILL.md",
+          "skills/wb-git/references/commit-workflow.md",
+          "apps/agent/tests/test_wb_git_helpers.py"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "使用稳定 path_id 替代模型转录原始路径",
+        "rationale": "路径属于安全边界，应由确定性代码持有；模糊匹配会引入错误暂存风险，继续让模型复述长路径则会重复出现字符遗漏",
+        "alternatives": [
+          "保留原始 path 并增加重试",
+          "对相似路径做模糊纠错"
+        ],
+        "evidence_refs": [
+          "validation:wb-git-helper-tests"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不放松路径范围校验，不做模糊路径匹配，不执行 Git commit 或 push"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "skills/wb-git/references/commit-workflow.md",
+        "summary": "模型仅返回 path_id，wrapper 本地映射真实路径并校验完整覆盖"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "已依据针对性回归测试和仓库验证判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-27T00:59:39+08:00",
+  "finalized_at": "2026-07-27T00:59:39+08:00",
+  "updated_at": "2026-07-27T00:59:39+08:00"
+}

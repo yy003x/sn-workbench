@@ -1,0 +1,254 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260801-174727-93a27390",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "design",
+    "tags": [
+      "wb-design-workflow",
+      "highest-score-baseline",
+      "pending-design",
+      "high-value-prompt-followup"
+    ]
+  },
+  "relations": {
+    "parent_task_id": "task-20260801-140618-1eb4c188",
+    "related_task_ids": [
+      "task-20260731-171938-825e4053"
+    ],
+    "supersedes_task_ids": []
+  },
+  "title": "按最高分 R3-v2 完成 wb-design pending 设计",
+  "goal": "停止继续评审，以当前最高分 R3-v2 为内容基线形成可审阅的正式 pending 设计，同时保留真实 critic 结论与实施门禁。",
+  "expectation": {
+    "summary": "使用最高分 R3-v2 完成正式设计文件，不伪造 pass；保留 F-002，并仅在合法门禁满足后才允许 wb-work。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "R3-v2 已转为完整 pending 设计，状态为 drafted+pending+not_started",
+        "status": "met",
+        "evidence_refs": [
+          "documents/designs/pending/wb-design-sn-cli.md",
+          "wb-design doctor:ok"
+        ]
+      },
+      {
+        "summary": "真实保留 score=89、critic=revise、F-002=open，不将最高分选择改写为 pass",
+        "status": "met",
+        "evidence_refs": [
+          "documents/designs/pending/wb-design-sn-cli.md#结论",
+          "documents/designs/pending/wb-design-sn-cli.md#F-002-剩余风险"
+        ]
+      },
+      {
+        "summary": "未通过实施门禁时不生成 implementation plan、不触发 wb-work",
+        "status": "met",
+        "evidence_refs": [
+          "documents/designs/pending/wb-design-sn-cli.md#停止条件"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "documents/designs/pending/wb-design-sn-cli.md"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "最高分版本已按用户要求固化为正式 pending；实现与自动交接不在本次满足范围，且被既有硬门禁正确阻止。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "按照当前最高分数的版本 完成设计。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "not_applicable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-design",
+        "why": "按用户选择把最高分候选固化为正式设计并遵守状态门禁",
+        "what": "核验 R3-v2/R3-c2、创建并填写 pending 设计、审计 checked 与 handoff 条件",
+        "how": "通过 wb-design manager 创建 drafted skeleton，按 R3-v2 转写完整流程、55 文件、验证、停止条件并回读全文",
+        "status": "completed",
+        "result": "形成 pending+drafted+not_started 设计；score=89、revise、F-002=open 均保持真实"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-finalize",
+        "why": "持久化本次最高分版本设计交付的脱敏语义结果",
+        "what": "关联原 R3 评审终止记录和高价值输入记录",
+        "how": "仅保存用户相关输入、设计路径、验证、风险和门禁，不复制 Provider transcript 或临时 artifact",
+        "status": "completed",
+        "result": "创建 TaskRecord V2，记录当前设计交付与剩余 F-002"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "停止 Loop 4 后续尝试，选中 R3-v2 并完成正式 pending 设计及验证。",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "用户要求的最高分版本设计文件已完成并通过 owner 验证；实施门禁未被越过。"
+  },
+  "execution_result": {
+    "summary": "R3-v2 已落为 documents/designs/pending/wb-design-sn-cli.md，保持 drafted；设计与 selector 验证通过，F-002 仍阻止 checked 和 wb-work。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/pending/wb-design-sn-cli.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "documents/designs/pending/wb-design-sn-cli.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "wb-design doctor --json: ok=true, 0 errors, 0 warnings",
+        "status": "reported"
+      },
+      {
+        "summary": "wb.agent.skill_doctor lint: 0 error, 0 warn",
+        "status": "reported"
+      },
+      {
+        "summary": "validation_selector 对唯一 task-owned 文件执行两项 git diff check: ok=true",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-design architecture/critic/implementation_plan 当前 Stage resolve 成功并如实为 host_agent",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "F-002 仍为 blocker：ArtifactRef normalization、terminal LF 与 Candidate/WorkflowState required fields 未形成唯一机器契约。"
+      },
+      {
+        "summary": "该设计当前不能标 checked、不能生成 implementation plan，也不能自动交给 wb-work。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "若要进入开发，先在 wb-design 中闭合 F-002 并获得有效 critic pass，再进行二次确认与自动 handoff。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "使用当前设计文件、owner doctor、selector 与现有 R3 结构化评审结论；未保存 Provider transcript、Session/Run 原文或临时 artifact。"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "851670b73aeb103f018248efd0caaff78c37cc48",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "documents/designs/pending/wb-design-sn-cli.md"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "终止新增评审尝试并选择 R3-v2 作为 pending 内容基线",
+        "rationale": "R3-v2 为当前最高分 89 且严格优于后续发生 F-006 回归的 R3-v3；用户明确要求按最高分版本完成设计。",
+        "alternatives": [
+          "继续增加 critic attempt",
+          "采用 R3-v3",
+          "把 revise 伪写为 pass"
+        ],
+        "evidence_refs": [
+          "documents/designs/pending/wb-design-sn-cli.md",
+          "task-20260801-140618-1eb4c188"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "产品默认 max_review_loops=3 保持不变；本次临时 6 轮授权不进入长期配置。"
+      },
+      {
+        "summary": "无 Git commit/push、远端写入或实现授权扩张。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/pending/wb-design-sn-cli.md",
+        "summary": "R3-v2 内容基线的 wb-design sn-cli Session 累积多 Agent 工作流 pending 设计"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "已依据设计文件和验证证据判定本次最高分版本设计交付成功；后续问题可直接补充。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-01T17:47:27+08:00",
+  "finalized_at": "2026-08-01T17:47:27+08:00",
+  "updated_at": "2026-08-01T17:47:27+08:00"
+}

@@ -1,0 +1,320 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260722-170027-73424f86",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "config",
+      "runtime",
+      "compatibility"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "收口 API auth 与 CLI command 配置契约",
+  "goal": "删除 API profile 的 auth 配置，把用户侧 cli.driver/cli.binary 收口为实际可执行 cli.command，并保留现有 Provider 行为和旧配置迁移能力",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "1.api 配置里面的 \"auth\": {\"header\": \"Authorization\", \"prefix\": \"Bearer \"} 去掉；2. cli 里面的 cli.driver 改为 cli.command，对于 generic 是什么，你详细说明下，我理解的 cli 都是通过官方的 command 定义的，就是二进制 generic 我不懂。",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-runtime",
+        "why": "用户明确要求修改 runtime 配置解析、schema 和发行 profile，需要在真实调用链上实现并验证",
+        "what": "将 user-facing CLI 配置改为 command string，内部按 basename 推导适配器；删除 API auth 字段并自动选择认证；同步迁移器、配置、schema、文档和测试",
+        "how": "读取配置 loader、request/executor、LLM client、迁移器与 CLI 路由契约，使用 apply_patch 修改，在定向测试后执行完整 release-check 和入口 smoke",
+        "status": "completed",
+        "result": "新旧配置路径、Codex/Claude/custom command 分流、Anthropic/OpenRouter 认证与发行安装均通过验证"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-finalize",
+        "why": "实质配置契约改造和完整验证已完成，需要保存脱敏完成证据",
+        "what": "记录 working tree 交付状态、关键设计决策、验证和剩余兼容边界",
+        "how": "写入 TaskRecord V2，不保存 Provider transcript、凭证或完整命令日志",
+        "status": "completed",
+        "result": "任务按 success 闭环"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "failed",
+        "summary": "首次定向测试暴露 cc-glm deadline 遗漏和 legacy nested command 报错断言不匹配；修正配置与测试期望后继续验证",
+        "step_sequences": [
+          1
+        ],
+        "blockers": []
+      },
+      {
+        "sequence": 2,
+        "status": "success",
+        "summary": "定向测试、全量测试、完整 release-check、开发 binary 重建以及 profile show/command smoke 全部通过",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "配置解析、显式迁移、schema、全部发行 profile、API 认证和公开 profile 视图均已同步；完整发布门禁及全量测试通过"
+  },
+  "execution_result": {
+    "summary": "CLI profile 现在直接配置真实 command，Codex/Claude 自动适配，其他命令走内部通用兜底；API profile 删除 auth，OpenRouter Anthropic 仍正确使用 Bearer",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "configs/*.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "resources/schema/provider-profile.schema.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "docs/configuration.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "internal/provider/api_auth.go"
+      },
+      {
+        "path": "internal/provider/config.go"
+      },
+      {
+        "path": "internal/provider/executor.go"
+      },
+      {
+        "path": "internal/provider/api_runtime.go"
+      },
+      {
+        "path": "internal/provider/native_provider.go"
+      },
+      {
+        "path": "internal/provider/request.go"
+      },
+      {
+        "path": "internal/installbundle/migrate.go"
+      },
+      {
+        "path": "internal/cli/namespaces.go"
+      },
+      {
+        "path": "resources/schema/provider-profile.schema.json"
+      },
+      {
+        "path": "configs/api-cc.json"
+      },
+      {
+        "path": "configs/*.json"
+      },
+      {
+        "path": "README.md"
+      },
+      {
+        "path": "docs/configuration.md"
+      },
+      {
+        "path": "docs/cli-routing-contract.md"
+      },
+      {
+        "path": "docs/integration-arch.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "go test ./internal/provider ./internal/installbundle ./internal/cli ./internal/agentrun 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "make release-check 通过：fmt、全量测试、go vet、四平台构建、安装迁移和隔离 home smoke 均成功",
+        "status": "reported"
+      },
+      {
+        "summary": "go test ./... -count=1 与 git diff --check 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "重建 bin/sn-cli 后 profile show cx 输出 command=codex/adapter=codex，profile command cx 输出预期 argv",
+        "status": "reported"
+      },
+      {
+        "summary": "OpenRouter Anthropic 集成测试确认 Authorization Bearer 且无 x-api-key；官方 Anthropic 路径确认 x-api-key 和 anthropic-version",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "当前交付仍在 working tree，尚未形成 Git commit，也未安装到 ~/.sn；live 生效需另行授权安装与迁移"
+      },
+      {
+        "summary": "非官方 wrapper 名不会继承 Codex/Claude 专属 effort 和 managed_args，这是为消除 driver 配置后的明确兼容边界"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "需要 live 生效时，再受控执行本地安装并运行 sn-cli system migrate-config"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": "~/go/run/runtime",
+        "branch": "main",
+        "base_commit": "b27cef1c182c61994152858dcc8def8e8028e754",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "configs",
+          "resources/schema/provider-profile.schema.json",
+          "internal/provider/api_auth.go",
+          "internal/provider/config.go",
+          "internal/provider/executor.go",
+          "internal/provider/api_runtime.go",
+          "internal/provider/native_provider.go",
+          "internal/provider/request.go",
+          "internal/installbundle/migrate.go",
+          "internal/cli/namespaces.go",
+          "internal/cli/runtime_commands.go",
+          "internal/provider/config_test.go",
+          "internal/provider/request_test.go",
+          "internal/installbundle/bundle_test.go",
+          "internal/cli/runtime_commands_test.go",
+          "README.md",
+          "docs/configuration.md",
+          "docs/cli-routing-contract.md",
+          "docs/integration-arch.md"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "cli.command 表示实际可执行命令，generic 只保留为内部兜底适配器",
+        "rationale": "用户配置应描述真正执行的 binary；Runtime 可由 basename 精确识别官方 codex/claude，并为其他命令提供不猜厂商参数的保守行为",
+        "alternatives": [
+          "仅把 driver 字段机械改名但仍保存适配器枚举",
+          "继续要求 generic driver 加 binary"
+        ],
+        "evidence_refs": [
+          "internal/provider/config.go",
+          "docs/configuration.md",
+          "resources/schema/provider-profile.schema.json"
+        ]
+      },
+      {
+        "summary": "删除 api.auth，由协议和 OpenRouter endpoint 自动选择认证",
+        "rationale": "OpenAI 与 Anthropic 官方默认认证不同，而 OpenRouter 的 Anthropic Messages 使用 Bearer；自动选择可保持 api-cc 可用且删除重复配置",
+        "alternatives": [
+          "只按 protocol 选择导致 OpenRouter api-cc 发送 x-api-key",
+          "保留 auth 高级字段",
+          "同时发送两个认证 header"
+        ],
+        "evidence_refs": [
+          "internal/provider/api_auth.go",
+          "internal/provider/executor.go",
+          "configs/api-cc.json"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不修改 ~/.sn 的 live binary 或配置，不执行 Git staging、commit 或 push"
+      },
+      {
+        "summary": "自定义 wrapper 的 basename 若不是精确 codex/claude，会进入内部 generic 适配器且不支持 effort"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "docs/cli-routing-contract.md",
+        "summary": "command argv 组装、动态 profile 和旧字段迁移边界已同步"
+      },
+      {
+        "ref": "resources/schema/provider-profile.schema.json",
+        "summary": "CLI 必填 command/model，API 不再接受 auth，未知字段严格拒绝"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据完整发布门禁与入口 smoke 判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/go/run/runtime",
+    "cwd_kind": "home_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-22T17:00:27+08:00",
+  "finalized_at": "2026-07-22T17:00:27+08:00",
+  "updated_at": "2026-07-22T17:00:27+08:00",
+  "expectation": {
+    "summary": "删除 API profile 的 auth 配置，把用户侧 cli.driver/cli.binary 收口为实际可执行 cli.command，并保留现有 Provider 行为和旧配置迁移能力",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "配置解析、显式迁移、schema、全部发行 profile、API 认证和公开 profile 视图均已同步；完整发布门禁及全量测试通过"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

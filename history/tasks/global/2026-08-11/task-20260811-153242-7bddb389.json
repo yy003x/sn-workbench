@@ -1,0 +1,224 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260811-153242-7bddb389",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "image_processing",
+    "tags": [
+      "content"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "调整锦鲤星期五长图上传规格",
+  "goal": "将用户提供的抽奖活动长图调整为750×1624像素、72dpi，并输出小于3MB的JPG和PNG，其中JPG严格控制在300KB以内且品质高于60。",
+  "expectation": {
+    "summary": "输出750×1624像素、72dpi的JPG和PNG；两者均小于3MB，严格上传版JPG不超过300KB且压缩品质高于60。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "JPG为750×1624、72dpi、292115字节、品质76",
+        "status": "met",
+        "evidence_refs": [
+          "Pillow元数据和文件大小验证"
+        ]
+      },
+      {
+        "summary": "PNG为750×1624、约72dpi、1603327字节，小于3MB",
+        "status": "met",
+        "evidence_refs": [
+          "Pillow元数据和文件大小验证"
+        ]
+      },
+      {
+        "summary": "画面完整无裁切，标题、书目、优惠券和按钮清晰可见",
+        "status": "met",
+        "evidence_refs": [
+          "原始分辨率视觉检查"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "outputs/锦鲤星期五-750x1624/锦鲤星期五抽奖活动-750x1624-72dpi-300KB内.jpg"
+      },
+      {
+        "summary": "outputs/锦鲤星期五-750x1624/锦鲤星期五抽奖活动-750x1624-72dpi.png"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "JPG严格满足全部数值条件；PNG满足尺寸、格式、72dpi和3MB限制，作为备用无损格式提供。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "尺寸： 750x1624,\n格式：JPG、PNG ；\n大小：小于3M\n分辨率：72dpi\n输出大小：≤300（输出品质>60）\n\n这个图按照上面的要求给我调整一下",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "image_understanding",
+      "text": "橙黄色锦鲤星期五抽奖活动长图，含本周五16点开奖、摩比爱识字、摩比爱专注力、同步字帖学练测、5折优惠券和点击参与抽奖等内容。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "not_applicable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-finalize",
+        "why": "本轮生成了图片交付物，需要保存脱敏任务记录并核对完成证据",
+        "what": "检查JPG和PNG的尺寸、DPI、文件大小、品质设置、可读取性和视觉完整性",
+        "how": "使用Pillow元数据验证和原始分辨率预览检查后调用manager记录",
+        "status": "completed",
+        "result": "两份图片验证通过，任务按success关闭"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "严格上传版JPG与备用PNG均已生成并验证，JPG满足≤300KB且品质>60。",
+        "step_sequences": [
+          1
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "严格上传版JPG与备用PNG均已生成并验证，JPG满足≤300KB且品质>60。"
+  },
+  "execution_result": {
+    "summary": "输出JPG 292115字节、品质76，以及PNG 1603327字节；均为750×1624和72dpi，画面完整。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "outputs/锦鲤星期五-750x1624/锦鲤星期五抽奖活动-750x1624-72dpi-300KB内.jpg"
+      },
+      {
+        "kind": "artifact",
+        "ref": "outputs/锦鲤星期五-750x1624/锦鲤星期五抽奖活动-750x1624-72dpi.png"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "work/resize_raffle_750x1624.py"
+      },
+      {
+        "path": "outputs/锦鲤星期五-750x1624/锦鲤星期五抽奖活动-750x1624-72dpi-300KB内.jpg"
+      },
+      {
+        "path": "outputs/锦鲤星期五-750x1624/锦鲤星期五抽奖活动-750x1624-72dpi.png"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "Pillow verify通过；两份输出均为750×1624像素。",
+        "status": "reported"
+      },
+      {
+        "summary": "JPG dpi=(72,72)、292115字节、品质参数76；PNG dpi约(72.009,72.009)、1603327字节。",
+        "status": "reported"
+      },
+      {
+        "summary": "原始分辨率预览检查通过：完整保留原图，无裁切，无明显压缩块或锐化光晕。",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "PNG格式不使用JPEG品质参数；如平台把“≤300”强制应用于所有格式，应使用已严格控制在300KB内的JPG版本。"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "输入为一张本地PNG及明确的尺寸、格式、大小、DPI与压缩品质要求。"
+    ]
+  },
+  "git_evidence": {
+    "status": "not_applicable",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "同时输出严格JPG和备用PNG",
+        "rationale": "“输出品质>60”对应JPEG压缩参数，因此用JPG满足≤300KB的严格限制，同时保留PNG以满足用户列出的两种格式需求。",
+        "alternatives": [
+          "仅输出JPG",
+          "将PNG调色板量化到300KB以内"
+        ],
+        "evidence_refs": [
+          "JPG品质76且292115字节",
+          "PNG为1603327字节且小于3MB"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不改变原有文案和构图；尺寸精确750×1624，72dpi，文件小于3MB。"
+      }
+    ],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "全部显式验收条件已有确定性验证证据，默认闭环。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/Documents/Codex/2026-07-20/ni-h",
+    "cwd_kind": "home_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-11T15:32:42+08:00",
+  "finalized_at": "2026-08-11T15:32:42+08:00",
+  "updated_at": "2026-08-11T15:32:42+08:00"
+}

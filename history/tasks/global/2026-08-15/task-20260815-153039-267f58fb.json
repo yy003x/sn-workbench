@@ -1,0 +1,293 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260815-153039-267f58fb",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "refactor",
+      "governance",
+      "design-driven"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "wb/ 顶级包退役：平台底座迁入 apps/workspace 并收敛契约",
+  "goal": "去掉 wb/ 顶级 Python 包，把 workspace 底座与治理面 validator 迁入 apps/workspace，同步落位登记、文档与契约",
+  "expectation": {
+    "summary": "wb/ 目录移除且代码迁入 apps/workspace；本地重构+文档同步+4 次迁移 commit（不 push）；设计经 wb-design align 收敛为 design_state=done 当前契约；机器面残留扫描 0 命中",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "四阶段实施完成、契约晋升、align 后残留扫描 0 命中；validate.sh --quick 本轮唯一失败项已由 ec9dde6 修复，其余 6 项为既有/环境问题（6f5f995 对照复现）",
+        "status": "met",
+        "evidence_refs": [
+          "commit:9013049",
+          "commit:ec9dde6",
+          "scan:residual-0-hits",
+          "doctor:wb-design-ok"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "documents/designs/contracts/retire-wb-package-into-apps-workspace.md（design_state=done）"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "授权域（本地重构+文档同步+迁移 commit+设计收口，不 push）内全部动作已执行并回读；无远端写入、无历史改写"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "当前项目 wb目录里面的代码有哪里使用到",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "我希望把 wb 目录去掉，里面的代码应该放在那里",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 3,
+      "kind": "text",
+      "text": "按照这个来",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 4,
+      "kind": "text",
+      "text": "确认，开始实施（推荐）（AskUserQuestion 确认 wb-work 四阶段实施授权）",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "not_applicable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-repo",
+        "why": "用户先问 wb/ 代码使用面，需全仓消费方证据",
+        "what": "扫描 wb.workspace/wb.cli/wb 包的全部 import、命令、配置与文档消费面",
+        "how": "rg 全仓扫描 + workspace.yaml/agent-commands/validator 登记核对",
+        "status": "completed",
+        "result": "确认 22 个底座模块 + 4 个治理面脚本的完整消费方清单"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-design",
+        "why": "结构性重构需先设计后实施",
+        "what": "define→clarify→design→review→confirm→plan 五阶段产出 pending 设计与 handoff plan",
+        "how": "wb-design controller（run-20260815-135638-39eb）+ sn-cli review 通过",
+        "status": "completed",
+        "result": "documents/designs/pending/retire-wb-package-into-apps-workspace.md 确认为 active"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-work",
+        "why": "已确认设计的实施授权",
+        "what": "四阶段迁移：门禁预放行→底座整体迁入→wb 目录退役登记→validate.sh quick 修复",
+        "how": "git mv 保历史 + import/登记全量改写 + 分阶段验证与 commit",
+        "status": "completed",
+        "result": "4 个迁移 commit（2b259c8/259105c/8e1da86/ec9dde6），工作树干净"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-design",
+        "why": "设计驱动任务必须 align 后晋升 contract",
+        "what": "align 回读 diff/验证证据，改写 skeleton 与 unified-entry 契约 wb 语义并同步 INDEX",
+        "how": "align→update→apply-align CAS 晋升 design_state=done",
+        "status": "completed",
+        "result": "commit 9013049；wb-design doctor ok；align 后残留扫描 0 命中"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "四阶段+设计收口连续完成，无阻断",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "目标、验收与授权域全部满足：wb/ 目录删除、22+4 模块迁入 apps/workspace、契约晋升 done、机器面残留 0 命中、5 个本地 commit 闭合且未 push"
+  },
+  "execution_result": {
+    "summary": "wb/ 顶级包退役完成：底座迁入 apps/workspace（PLATFORM_BASE 18 模块清单制），治理面在 apps/workspace/cli/，全部登记/文档/契约同步，设计晋升 design_state=done",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/retire-wb-package-into-apps-workspace.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/workbench-skeleton-contract-design.md（语义更新）"
+      },
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/agent-python-unified-entry-and-app-owned-runtimes.md（语义更新）"
+      }
+    ],
+    "changed_files": [],
+    "validations": [
+      {
+        "summary": "align 后残留扫描 wb.workspace|wb.cli|-m wb.|from wb import|import wb|wb/workspace|wb/cli 于机器/agent 消费面 0 命中",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-design doctor --json ok（28 designs，无 errors/warnings）",
+        "status": "reported"
+      },
+      {
+        "summary": "validate_entry_surface --strict-* 通过（Phase 2 后每阶段）",
+        "status": "reported"
+      },
+      {
+        "summary": "validate.sh --quick：本轮唯一失败项（validate.sh:289 stale wb/__init__.py 检查）已修复；其余 6 项失败为既有/环境问题",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "轮外既有问题未处理：test_data_lifecycle 26 errors、validate.sh --quick 剩余 6 项（scheduler live 配置漂移×4、sn-cli tmux 环境缺失、commit wrapper 标记漂移）"
+      },
+      {
+        "summary": "上一轮迁移悬空登记保持轮外：validation-selection.yaml 的 wb/agent 条目、knowledge-pdf-ingest.md 的 wb/knowledge 引用、learning-asset-matrix.json、routing-regression-cases.json"
+      },
+      {
+        "summary": "验证门禁触发过一次真实 shuheng-media-ingest（幂等 ingest，status success，无 Git 残留）"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "轮外既有失败与悬空登记可另行立项处理"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "6f5f995",
+        "result_commits": [
+          "2b259c8",
+          "259105c",
+          "8e1da86",
+          "ec9dde6",
+          "9013049"
+        ],
+        "related_commits": [],
+        "delivery": "committed",
+        "changed_paths": [
+          "apps/workspace/",
+          "apps/workspace/cli/",
+          "apps/workspace/conf/workspace.yaml",
+          "apps/workspace/conf/agent-commands.yaml",
+          "scripts/validate.sh",
+          "rules/",
+          "configs/",
+          "README.md",
+          "AGENTS.md",
+          "memory/summary.md",
+          "skills/",
+          "documents/designs/"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "平台底座采用 apps/workspace 顶层模块 + 显式 18 模块 PLATFORM_BASE 清单（deny-by-default），治理面在 apps/workspace/cli/",
+        "rationale": "保留底座封闭性（platform-base-no-upward-import）与契约可见的扩张门禁；不做兼容 shim（用户长期偏好：不允许透传 wrapper 形式化满足契约）",
+        "alternatives": [
+          "保留 wb/ 包仅改命名",
+          "apps/workspace 全包开放为底座（无清单）"
+        ],
+        "evidence_refs": [
+          "documents/designs/contracts/retire-wb-package-into-apps-workspace.md"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不 push、不改写历史；仅暂存 task-owned 文件"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/retire-wb-package-into-apps-workspace.md",
+        "summary": "wb/ 顶级包退役与 apps.workspace PLATFORM_BASE 底座契约"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据验证证据判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-15T15:30:39+08:00",
+  "finalized_at": "2026-08-15T15:30:39+08:00",
+  "updated_at": "2026-08-15T15:30:39+08:00"
+}

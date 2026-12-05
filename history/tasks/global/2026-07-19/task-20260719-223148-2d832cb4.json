@@ -1,0 +1,155 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260719-223148-2d832cb4",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "git",
+    "tags": [
+      "historical-backfill"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "检查并提交 ai-workbench 工作区变更",
+  "goal": "检查 ai-workbench whole-worktree 变化，按功能边界创建本地 commit，并保持不执行 push。",
+  "expectation": {
+    "summary": "检查 ai-workbench whole-worktree 变化，按功能边界创建本地 commit，并保持不执行 push。",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "git_local",
+    "assessment": {
+      "status": "met",
+      "summary": "已按单一功能边界完成全部暂存变化提交，生成 1 个本地 commit；工作区无剩余变更。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "检查 ai-workbench whole-worktree 变化，按功能边界创建本地 commit，并保持不执行 push。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-git",
+        "why": "历史 AgentRun 输入授权处理目标仓库 whole-worktree 变化",
+        "what": "检查变化并按功能边界创建本地 commit",
+        "how": "依据历史 AgentRun result.json 重建语义结果；不复制 Provider transcript 或工具日志",
+        "status": "completed",
+        "result": "已按单一功能边界完成全部暂存变化提交，生成 1 个本地 commit；工作区无剩余变更。"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "已按单一功能边界完成全部暂存变化提交，生成 1 个本地 commit；工作区无剩余变更。",
+        "step_sequences": [
+          1
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "已按单一功能边界完成全部暂存变化提交，生成 1 个本地 commit；工作区无剩余变更。"
+  },
+  "execution_result": {
+    "summary": "已按单一功能边界完成全部暂存变化提交，生成 1 个本地 commit；工作区无剩余变更。",
+    "artifacts": [],
+    "changed_files": [],
+    "validations": [
+      {
+        "summary": "历史 AgentRun result.json 报告 validation.passed=true。",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "历史结果来自派生记录，未重新执行当时的 Git 操作或验证命令。"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "derived",
+    "input_completeness": "partial",
+    "validation": "recorded",
+    "notes": [
+      "由历史 Codex AgentRun 输入与 result.json 重建；未复制 Provider transcript、原始工具日志或完整执行器 prompt。"
+    ]
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "历史回填：AgentRun result.json 可确定结果，不追补当时未收集的用户反馈。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {
+    "historical_backfill": {
+      "source_kind": "codex_rollout_agentrun",
+      "source_fingerprint": "2d832cb4a50517bf5d48dac9ac0a695e1d2be1498e031edf21d24bdff89655c4",
+      "source_session_fingerprint": "0b3cedbf8f1dfa169393a77c365172095c3c6cba7f68e82e1a7f282c267d9620",
+      "source_run_id": "task-20260719-223148-f53a71",
+      "observed_at": "2026-07-19T22:31:48+08:00",
+      "recorded_at": "2026-07-27T00:21:02+08:00",
+      "migration_window": "2026-06-26..2026-07-26"
+    }
+  },
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-19T22:31:48+08:00",
+  "finalized_at": "2026-07-19T22:31:48+08:00",
+  "updated_at": "2026-07-27T00:21:02+08:00"
+}

@@ -1,0 +1,229 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260724-121810-1b632a65",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "configuration-migration",
+    "tags": [
+      "config"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "落地 Workbench 三层配置体系",
+  "goal": "按实际应用场景统一 configs、project/conf、apps/owner/conf，并在完成后只保留长期配置契约",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "所有配置目录和配置文件均在本次处理范围",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "执行后删除待执行设计，只保留契约约束与 Git 历史",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-design",
+        "why": "冻结三层配置边界",
+        "what": "定义目录、格式、优先级和模型契约",
+        "how": "生成分阶段计划并在完成后收敛为单一契约",
+        "status": "completed",
+        "result": "长期契约已写入 contracts，pending 计划已删除"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-runtime",
+        "why": "实施全仓配置迁移",
+        "what": "迁移全局、项目、App 配置并统一 consumer",
+        "how": "建立严格 loader，迁移 Knowledge、Scheduler、Guanlan、Lark、wb-runtime 与门禁",
+        "status": "completed",
+        "result": "三层配置和消费链路已落地"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-git",
+        "why": "保护并行脏改并形成可追溯提交",
+        "what": "按本轮边界构造独立提交快照",
+        "how": "排除 workflow 并行实现，执行 staged secret scan 和 diff check",
+        "status": "completed",
+        "result": "实现、门禁修复和契约共三个本地提交"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "三层配置迁移、严格校验、consumer 适配、契约收口和本地 Git 交付均已完成",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "三层配置迁移、严格校验、consumer 适配、契约收口和本地 Git 交付均已完成"
+  },
+  "execution_result": {
+    "summary": "根配置统一为 configs；项目体验配置进入各项目 conf；App 启动基线与资源进入 apps owner conf；Knowledge 模型全集保留；执行计划已删除，仅保留长期契约",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/workbench-configuration-layering-contract.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "configs"
+      },
+      {
+        "path": "apps/knowledge/conf"
+      },
+      {
+        "path": "baigong/conf"
+      },
+      {
+        "path": "shuheng/conf"
+      },
+      {
+        "path": "guanlan/conf"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "config-doctor ok；root layout ok；三层 loader/workspace/Knowledge/Lark/Scheduler/Guanlan 定向测试通过",
+        "status": "reported"
+      },
+      {
+        "summary": "干净提交快照 quick gate 中配置、路径、索引、Python、Go、Web 门禁通过",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "medium/high 配置契约已测试，但 high 档 reranker 尚未在真实 M4Pro 机器完成下载与加载 smoke"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": null,
+        "base_commit": null,
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "unknown",
+        "changed_paths": []
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [
+      {
+        "summary": "保留 Knowledge models.json 当前支持的全部模型"
+      },
+      {
+        "summary": "不提交并行 workflow 工作区改动，不 push"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/workbench-configuration-layering-contract.md",
+        "summary": "Workbench 三层配置长期约束"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "验收标准已满足且验证证据完整",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {
+    "wb_learning": {
+      "schema_version": 1,
+      "resolutions": [
+        {
+          "fingerprint": "sha256:ec6a60b3daa5744218a9795bc21fdd18a22071e92e3cb875dd8eea9ebbc997c6",
+          "candidate_id": "lc-20260727-38c87da09c11",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-07-27T15:44:51+08:00"
+        }
+      ]
+    }
+  },
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-24T12:18:10+08:00",
+  "finalized_at": "2026-07-24T12:18:10+08:00",
+  "updated_at": "2026-07-27T15:44:51+08:00",
+  "expectation": {
+    "summary": "按实际应用场景统一 configs、project/conf、apps/owner/conf，并在完成后只保留长期配置契约",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "三层配置迁移、严格校验、consumer 适配、契约收口和本地 Git 交付均已完成"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

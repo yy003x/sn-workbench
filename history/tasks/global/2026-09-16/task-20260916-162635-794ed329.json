@@ -1,0 +1,201 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260916-162635-794ed329",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "skill_evolution",
+    "tags": [
+      "wb-naming"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [
+      "task-20260916-154448-e0bdb009"
+    ],
+    "supersedes_task_ids": []
+  },
+  "title": "补齐 wb-naming 中文案例与完整素材库",
+  "goal": "完整收录用户提供的十二个命名案例、六类候选素材和人物及后缀组合，保留既有命名与目录设计契约",
+  "expectation": {
+    "summary": "不再用每类两个示例替代完整素材；补齐案例与候选，区分文化意象和产品联想，并保留开放式生成与原评分",
+    "source": "explicit",
+    "acceptance_criteria": [],
+    "expected_artifacts": [
+      {
+        "summary": "skills/public/wb-naming/references/naming-patterns.md"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "逐项核对十二个案例、六类三十三个来源候选和七类命名组合均存在，另保留汇流；相关原规则与模式未变"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "落地",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "sn-create-skill",
+        "why": "执行用户批准的完整素材补齐",
+        "what": "扩展 naming-patterns reference 的案例表、六类素材及人物命名模板",
+        "how": "解析 evolve Stage，按用户提供清单编辑 Source，区分产品联想与文化意象并保留风险说明",
+        "status": "completed",
+        "result": "十二个案例、三十三个来源候选、既有汇流补充和七类组合完整收录；不默认继承外部名称占用，不限制表外生成"
+      },
+      {
+        "sequence": 2,
+        "skill": "sn-create-skill",
+        "why": "验证完整性、兼容性与受管投影",
+        "what": "清单覆盖检查、契约测试、Portable 验证、定向检查、同步与回读",
+        "how": "按分组核对名称，比较前后非目标内容与哈希，运行 make skill/check、selector、catalog 额外路由检查及 sync --check",
+        "status": "completed",
+        "result": "内容覆盖、目标测试六项、路由三十六及七十一项、Portable 和投影检查通过；selector 仅既有 web 计数失败"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "完整素材与案例已补齐并回读；既有无关验证失败已定位记录，不宣称全部验证通过",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "完整素材与案例已补齐并回读；既有无关验证失败已定位记录，不宣称全部验证通过"
+  },
+  "execution_result": {
+    "summary": "命名案例与体系解读、六类完整候选素材库、人物名和六组后缀模板已落地，六模式、英文规范、目录架构与原评分保持不变",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "skills/public/wb-naming/references/naming-patterns.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "skills/public/wb-naming/references/naming-patterns.md"
+      },
+      {
+        "path": "skills/internal/sn-chat/catalog/manifest.json"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "即时覆盖检查通过：十二个案例，六类三十三个来源名称，七类命名组合，原补充汇流保留；原风格规则及策略库之后的英文和评分等文本逐字一致",
+        "status": "reported"
+      },
+      {
+        "summary": "SKILL.md、repository-structure.md、测试和 owner 配置哈希与本轮开始时一致；生成 index、routing 和 catalog skills 内容不变，catalog manifest 随 owner refresh 更新",
+        "status": "reported"
+      },
+      {
+        "summary": "六项目标契约测试及 Portable 静态 validator 通过；make skill、make skill check、git diff --check 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "同步 receipt spr_bb4aa12bdd3e2850669a25ac；Source 与 Codex 投影 cmp 一致；sync --check changed=0，receipt spr_e6f1dfb71e69f079f58aacd1",
+        "status": "reported"
+      },
+      {
+        "summary": "reference selector receipt vr_ec2d321b5f109ff425e731d2 failed：控制面一百九十五项中仅既有 web 数量断言失败；公共可移植性通过",
+        "status": "reported"
+      },
+      {
+        "summary": "catalog manifest 经 selector select 后补跑差异检查：portable routing 三十六项、routing 七十一项及 fixture 通过；fixture semantic_gate=False，不代表真实模型路由效果",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "apps/workspace/tests/test_entry_surface.py:28 仍预期 web 子命令四个而实际五个；测试和注册表均已确认与 HEAD 一致，本轮未修改"
+      },
+      {
+        "summary": "本轮验证素材完整性、文本契约、机器测试与投影；未独立评估真实命名任务的模型输出，也未核验每个名称的文化出处或市场占用"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [
+      {
+        "summary": "仅手改命名 reference；保留既有工作树内容，不提交、不 push，不修改远端"
+      },
+      {
+        "summary": "不新增模式、不替换现有评分、不影响英文命名和目录架构、不加入运行时网络依赖"
+      }
+    ],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "已完成本轮明确授权修改和回读，用户后续完成度与满意度尚未评价",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "sn-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-09-16T16:26:35+08:00",
+  "finalized_at": "2026-09-16T16:26:35+08:00",
+  "updated_at": "2026-09-16T16:26:35+08:00"
+}

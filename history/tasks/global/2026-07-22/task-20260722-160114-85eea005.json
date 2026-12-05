@@ -1,0 +1,332 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260722-160114-85eea005",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "task-history",
+      "feedback-ux"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [
+      "task-20260722-153636-ed570a57"
+    ],
+    "supersedes_task_ids": []
+  },
+  "title": "将 wb-finalize 改为成功默认闭环与问题式反馈",
+  "goal": "成功任务不再要求用户确认完成度和满意度，只保留简短问题补充提示；用户后续反馈可更新有效结果",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "这次任务是否完成、你是否满意？请回复完成情况和满意度，例如“已完成且满意”“部分完成/部分满意”或“未完成/不满意”，也可以补充原因。 执行完会提示这个， 我觉得提示的文本太多， 一般来说，只有有问题才会补充说明， 如果没有模型本次任务都是成功success ，补充以后再修改success状态。 所以这个提示词，能主要是问题补充，简化一下。大多数情况是不会补充的。",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-finalize",
+        "why": "用户当前输入是上一任务的明确反馈",
+        "what": "把反馈绑定到原 TaskRecord",
+        "how": "以 completed/partial 更新 task-20260722-153636-ed570a57",
+        "status": "completed",
+        "result": "原记录已 closed，并产生 user_satisfaction:partial 学习信号"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-design",
+        "why": "反馈状态机属于长期 TaskRecord 数据契约",
+        "what": "定义成功默认闭环和有效结果派生语义",
+        "how": "保留 agent_assessment，使用 completion/satisfaction 确定性派生 effective_outcome",
+        "status": "completed",
+        "result": "正式契约已更新为问题式被动反馈"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-runtime",
+        "why": "用户明确要求执行改造",
+        "what": "实现状态机、有效结果视图和 CLI 输出",
+        "how": "修改 Python manager 与单测，并运行定向和全仓验证",
+        "status": "completed",
+        "result": "success 自动 closed；后续问题可把有效结果降为 partial/failed"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-create-skill",
+        "why": "wb-finalize 行为与用户可见提示发生变化",
+        "what": "同步 skill 入口、reference 和 UI prompt",
+        "how": "按 skill 契约更新源资产、刷新索引并运行 lint",
+        "status": "completed",
+        "result": "skill lint 0 error、0 warn"
+      },
+      {
+        "sequence": 5,
+        "skill": "wb-finalize",
+        "why": "记录本次行为改造与验证证据",
+        "what": "写入当前 TaskRecord",
+        "how": "使用 success + not-needed 验证新被动反馈输出",
+        "status": "completed",
+        "result": "收尾记录按新契约直接闭环"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "一次完成状态机、契约、skill 与测试改造；全部目标门禁通过",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "成功任务默认闭环、问题式短提示、闭环记录反馈更新和 effective_outcome 派生均已实现；15 个单测、skill/design/finalize doctor 与全仓 quick gate 通过。"
+  },
+  "execution_result": {
+    "summary": "wb-finalize 现在把 Agent 已验证的 success 直接记录为 closed，不再创建满意度待办；CLI 只返回“如有问题，请直接补充。”。partial/failed/blocked/unknown 才使用“请补充未完成、未解决或不满意的地方。”；用户后续问题通过 task_id 更新同一记录，并在不覆盖原始 agent_assessment 的前提下派生 partial/failed 有效结果。",
+    "artifacts": [],
+    "changed_files": [
+      {
+        "path": "wb/agent/finalize.py"
+      },
+      {
+        "path": "wb/agent/task_history.py"
+      },
+      {
+        "path": "apps/agent/tests/test_finalize.py"
+      },
+      {
+        "path": "skills/wb-finalize/SKILL.md"
+      },
+      {
+        "path": "skills/wb-finalize/agents/openai.yaml"
+      },
+      {
+        "path": "skills/wb-finalize/references/closeout-contract.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-task-history-contract-design.md"
+      },
+      {
+        "path": "history/README.md"
+      },
+      {
+        "path": "skills/index.json"
+      },
+      {
+        "path": "history/tasks/global/2026-07-22/task-20260722-153636-ed570a57.json"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "apps.agent.tests.test_finalize: 15 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "wb.agent skill lint: 0 error, 0 warn",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-design doctor: ok",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-finalize doctor: 99 records, 0 error, 0 warning",
+        "status": "reported"
+      },
+      {
+        "summary": "bash scripts/validate.sh --quick: passed",
+        "status": "reported"
+      },
+      {
+        "summary": "git diff --check: passed",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "14 条旧 pending 记录保留创建时的历史事实；未在本轮未经单独确认批量关闭"
+      },
+      {
+        "summary": "工作区还有其它并发重构和前序 history 改动，本轮未暂存、未提交、未 push"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "4691d5f7f1c8411d6e04be5f3ebd058a65b62e27",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "wb/agent/finalize.py",
+          "wb/agent/task_history.py",
+          "apps/agent/tests/test_finalize.py",
+          "skills/wb-finalize/SKILL.md",
+          "skills/wb-finalize/agents/openai.yaml",
+          "skills/wb-finalize/references/closeout-contract.md",
+          "documents/designs/contracts/workbench-task-history-contract-design.md",
+          "history/README.md",
+          "skills/index.json",
+          "history/tasks/global/2026-07-22/task-20260722-153636-ed570a57.json"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "success 默认闭环，不创建待反馈项",
+        "rationale": "绝大多数成功任务不会有用户补充，强制满意度确认只会制造提示噪声和 pending 堆积",
+        "alternatives": [
+          "继续要求完成度和满意度确认",
+          "只缩短文案但仍保持 pending"
+        ],
+        "evidence_refs": [
+          "apps/agent/tests/test_finalize.py",
+          "skills/wb-finalize/references/closeout-contract.md"
+        ]
+      },
+      {
+        "summary": "后续问题通过派生有效结果修正 success",
+        "rationale": "agent_assessment 是原始验证证据，不应被覆盖；effective_outcome 可准确表达用户反馈后的当前结果",
+        "alternatives": [
+          "直接覆盖 agent_assessment",
+          "新增第四份持久化状态"
+        ],
+        "evidence_refs": [
+          "wb/agent/task_history.py",
+          "documents/designs/contracts/workbench-task-history-contract-design.md"
+        ]
+      },
+      {
+        "summary": "不批量改写既有 pending 记录",
+        "rationale": "旧记录反映创建时的真实追问状态，批量关闭属于独立数据迁移，需要单独确认",
+        "alternatives": [
+          "自动关闭所有旧 success pending"
+        ],
+        "evidence_refs": [
+          "history/README.md"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "成功任务的最终提示只保留“如有问题，请直接补充。”，不要求用户回复"
+      },
+      {
+        "summary": "无法明确绑定历史任务时不静默选择最近记录，已关闭任务反馈必须携带 task_id"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "skills/wb-finalize/references/closeout-contract.md",
+        "summary": "成功默认闭环与问题反馈契约"
+      },
+      {
+        "ref": "documents/designs/contracts/workbench-task-history-contract-design.md",
+        "summary": "TaskRecord 状态与有效结果派生契约"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据全部验证证据判定 success；默认闭环，后续只接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {
+    "wb_learning": {
+      "schema_version": 1,
+      "resolutions": [
+        {
+          "fingerprint": "sha256:20b8da2d6e7795d4b84f908799bb47da35689781ec1e82d6ee7db22c99d561c5",
+          "candidate_id": "lc-20260812-12b7570bd14e",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-08-21T11:56:00+08:00"
+        },
+        {
+          "fingerprint": "sha256:b419b7060573e7771de449e697447596d5e6714522d1a15e6b7454b4d100155f",
+          "candidate_id": "lc-20260727-0a42e3af93e0",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-07-27T15:45:14+08:00"
+        }
+      ]
+    }
+  },
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-22T16:01:14+08:00",
+  "finalized_at": "2026-07-22T16:01:14+08:00",
+  "updated_at": "2026-08-21T11:56:00+08:00",
+  "expectation": {
+    "summary": "成功任务不再要求用户确认完成度和满意度，只保留简短问题补充提示；用户后续反馈可更新有效结果",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "成功任务默认闭环、问题式短提示、闭环记录反馈更新和 effective_outcome 派生均已实现；15 个单测、skill/design/finalize doctor 与全仓 quick gate 通过。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

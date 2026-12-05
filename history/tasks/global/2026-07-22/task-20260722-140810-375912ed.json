@@ -1,0 +1,239 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260722-140810-375912ed",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "config",
+      "runtime"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [
+      "task-20260722-123249-c29b21b7"
+    ],
+    "supersedes_task_ids": []
+  },
+  "title": "收口 runtime 发行 profile 为四个模板",
+  "goal": "configs 顶层 Provider 配置只保留 cx、cc、api-cx、api-cc，并同步测试、脚本和文档",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "text": "看下当前configs 目录下面的所有配置，只保留cx cc 和 api-cx api-cc 这4个即可。其他的我自己添加",
+      "redaction_applied": false,
+      "kind": "text"
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-execute",
+        "why": "用户明确要求实施配置收口",
+        "what": "删除其余发行 profile，新增 api-cx/api-cc，并同步测试、脚本、文档和离线测试 fixture",
+        "how": "基于当前仓库真实加载与打包路径修改文件，执行静态检查、Go 测试、隔离安装与完整 release-check",
+        "status": "completed",
+        "result": "configs 顶层 Provider JSON 收口为四个，完整 release-check 通过"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-spark",
+        "why": "快速补充仓库影响面、测试入口和最终差异审查",
+        "what": "检查 profile 引用、建议验证命令并审查最终差异",
+        "how": "使用隔离临时二进制和临时 HOME 运行只读 Spark 分析",
+        "status": "completed",
+        "result": "未发现实现阻塞；确认新增未跟踪依赖文件将来需随同提交"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-finalize",
+        "why": "为实质实施任务保留脱敏完成证据并请求用户验收",
+        "what": "写入 TaskRecord V2",
+        "how": "使用本机 wb-finalize record，不依赖 sn-cli 或 Provider transcript",
+        "status": "completed",
+        "result": "任务记录已写入并进入待反馈状态"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "发行 profile 收口及其测试、文档、打包链路同步完成",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "仓库顶层 Provider JSON 精确为 api-cc、api-cx、cc、cx；定向测试、隔离 profile/migrate smoke 与 make release-check 全部通过"
+  },
+  "execution_result": {
+    "summary": "仅发布四个核心 profile；API 模板映射为 OpenRouter 的 OpenAI-compatible 与 Anthropic-compatible 配置，release-check 使用不发布的测试 fixture 保持离线运行验证",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "configs/api-cx.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "configs/api-cc.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "configs/cx.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "configs/cc.json"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "configs 顶层 Provider JSON 模板集合"
+      },
+      {
+        "path": "internal/provider/config_test.go"
+      },
+      {
+        "path": "scripts/provider-smoke.sh"
+      },
+      {
+        "path": "scripts/release-check.sh"
+      },
+      {
+        "path": "test/fixtures/native-mock-profile.json"
+      },
+      {
+        "path": "README.md 与相关 docs"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "jq empty configs/*.json configs/schema/*.json test/fixtures/native-mock-profile.json",
+        "status": "reported"
+      },
+      {
+        "summary": "yq eval '.' configs/runtime.yaml",
+        "status": "reported"
+      },
+      {
+        "summary": "bash -n scripts/provider-smoke.sh scripts/release-check.sh",
+        "status": "reported"
+      },
+      {
+        "summary": "go test ./internal/provider ./internal/installbundle ./internal/cli/... -count=1",
+        "status": "reported"
+      },
+      {
+        "summary": "隔离 HOME 下 profile list 精确返回 api-cc、api-cx、cc、cx，system migrate-config 无变更",
+        "status": "reported"
+      },
+      {
+        "summary": "make release-check",
+        "status": "reported"
+      },
+      {
+        "summary": "git diff --check",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "未改动 ~/.sn；安装器为 sync_missing 追加语义，仓库删除模板不会自动清理已有 live profile"
+      },
+      {
+        "summary": "真实 API provider smoke 需要网络和有效凭证，本轮未执行"
+      },
+      {
+        "summary": "尚未 Git 提交；新增未跟踪的 schema、配置文档与测试 fixture 需要在后续提交时一并纳入"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "用户确认 api-cx/api-cc 的 OpenRouter 与模型映射是否符合预期"
+      },
+      {
+        "summary": "如需交付 Git，再按功能边界纳入全部关联文件并提交"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据完成证据判定 success；默认闭环，用户后续补充问题时再更新有效结果。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/go/run/runtime",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2",
+    "cwd_kind": "home_relative"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-22T14:08:10+08:00",
+  "finalized_at": "2026-07-22T14:08:10+08:00",
+  "updated_at": "2026-07-22T14:08:10+08:00",
+  "expectation": {
+    "summary": "configs 顶层 Provider 配置只保留 cx、cc、api-cx、api-cc，并同步测试、脚本和文档",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "仓库顶层 Provider JSON 精确为 api-cc、api-cx、cc、cx；定向测试、隔离 profile/migrate smoke 与 make release-check 全部通过"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

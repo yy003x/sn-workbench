@@ -1,0 +1,337 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260724-231044-765e4e0d",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "configuration",
+      "governance"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "集中 Skill 数据目录配置",
+  "goal": "以 configs/skill-access.yaml 为唯一人读事实源，清理分散 scope/ownership 配置，并保持现有数据生产路径可解析",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "1. configs/skill-access.yaml 作为唯一配置源，2. scope.yaml 可以全部清理（评估）3 ownership.yaml 可以清理，或者skill增加一个owner配置（ownership.yaml 肯定要清理）， 4 read_path 当前skill是否会使用，如果不使用清理， 使用保留， 5. <project> <project-id> 是一个意思吗，是的话统一，不是说明。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "1.项目根目录改为 <repo> 项目改为<project>",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 3,
+      "kind": "text",
+      "text": "当前配置的skill生效，没有配置的skill 不生效，例如 wb-runtime 就是要执行修改整个项目的，他不在这个配置里面，自然不受限制。当前配置主要是针对数据契约里面体现的skill，都是标准化的文档输出、知识库数据这些。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 4,
+      "kind": "text",
+      "text": "好的，按照这个来实现",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-runtime",
+        "why": "用户已确认实施集中配置改造",
+        "what": "新增单一 skill access 配置和 loader，迁移 owner/project/run 消费链，删除旧配置并同步契约与测试",
+        "how": "核对实际读写消费者后采用 opt-in skill->operation->read_path/write_path 结构；owner 路径动态推导，manager 固定数据独立保留",
+        "status": "completed",
+        "result": "19 个数据 producer 已集中；24 个 scope.yaml 与 ownership.yaml 已删除；未配置 skill 不受限制"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-finalize",
+        "why": "仓库约定要求实质实施任务保存脱敏收尾证据",
+        "what": "记录本次配置改造、验证和未提交 Git 状态",
+        "how": "使用 TaskRecord V2，只保存相关输入、语义摘要与便携路径",
+        "status": "completed",
+        "result": "成功任务直接 closed"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "集中配置、运行时迁移、旧源清理、契约同步和针对性验证均完成",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "单一配置可解析 19 个 skill；仅 content-generate 保留真实 read_path；旧 scope/ownership 文件已清空；project/access、配置、run journal、finalize、design manager 测试及 selector 验证均通过。"
+  },
+  "execution_result": {
+    "summary": "完成 skill 数据目录配置收口：人读配置使用扁平 YAML，owner 与路径同处一源，manager 固定数据留在 app conf，未配置通用 skill 保持不受限。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "configs/skill-access.yaml"
+      },
+      {
+        "kind": "artifact",
+        "ref": "apps/workspace/conf/managers.yaml"
+      },
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/workbench-configuration-layering-contract.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "configs/skill-access.yaml"
+      },
+      {
+        "path": "apps/workspace/conf/managers.yaml"
+      },
+      {
+        "path": "apps/workspace/conf/ownership.yaml"
+      },
+      {
+        "path": "wb/workspace/skill_access.py"
+      },
+      {
+        "path": "wb/workspace/write_policy.py"
+      },
+      {
+        "path": "wb/workspace/project_scope.py"
+      },
+      {
+        "path": "wb/workspace/fact_owner.py"
+      },
+      {
+        "path": "wb/workspace/run_journal.py"
+      },
+      {
+        "path": "wb/workspace/config_store.py"
+      },
+      {
+        "path": "wb/agent/design_manager.py"
+      },
+      {
+        "path": "wb/agent/skill_doctor.py"
+      },
+      {
+        "path": "apps/workspace/tests/test_project_scope_allowlist.py"
+      },
+      {
+        "path": "scripts/validate.sh"
+      },
+      {
+        "path": "AGENTS.md"
+      },
+      {
+        "path": "configs/README.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-configuration-layering-contract.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "validation_selector: git diff check、bash syntax、config-doctor、workspace layout 全部通过",
+        "status": "reported"
+      },
+      {
+        "summary": "apps.workspace.tests.test_project_scope_allowlist: 13 tests passed",
+        "status": "reported"
+      },
+      {
+        "summary": "config layers/configuration: 11 tests passed",
+        "status": "reported"
+      },
+      {
+        "summary": "run_journal/finalize: 22 tests passed",
+        "status": "reported"
+      },
+      {
+        "summary": "design manager: 9 tests passed",
+        "status": "reported"
+      },
+      {
+        "summary": "skill access、fact owner、project scope、run journal、rules、workspace path doctors 均通过",
+        "status": "reported"
+      },
+      {
+        "summary": "Content read_path 与 Knowledge 内部派生路径回读正确",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "仓库存在本任务之外的并行未提交改动；本次未暂存、未提交、未推送。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "如需 Git 交付，按 task-owned 文件与并行改动边界复核后再提交。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "证据来自本轮实际文件、loader 输出和针对性验证；未使用整个脏工作树推断任务结果。"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "df7fe978db8b89a1cc742edafebe1ea24210a5ec",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "configs/skill-access.yaml",
+          "apps/workspace/conf/managers.yaml",
+          "apps/workspace/conf/ownership.yaml",
+          "wb/workspace/skill_access.py",
+          "wb/workspace/write_policy.py",
+          "wb/workspace/project_scope.py",
+          "wb/workspace/fact_owner.py",
+          "wb/workspace/run_journal.py",
+          "scripts/validate.sh"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "skill access 采用 opt-in 单一事实源",
+        "rationale": "只约束标准化数据 producer；通用执行和控制 skill 不应因未配置而受限",
+        "alternatives": [
+          "全 skill 权限门禁",
+          "继续分散 scope 与 owner registry"
+        ],
+        "evidence_refs": [
+          "configs/skill-access.yaml",
+          "documents/designs/contracts/workbench-configuration-layering-contract.md"
+        ]
+      },
+      {
+        "summary": "只保留真实 read_path",
+        "rationale": "代码审计确认直接运行时消费者只有 content-generate.knowledge_root，其余说明性读取不进入配置",
+        "alternatives": [
+          "迁移全部旧 read_targets"
+        ],
+        "evidence_refs": [
+          "wb/content/content_runtime.py",
+          "configs/skill-access.yaml"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "所有目录路径从 <repo> 开始；<project> 同时表示 project id 和仓库根下同名目录。"
+      },
+      {
+        "summary": "skill-access.yaml 不加载本机覆盖，不使用 enabled 或 schema_version。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/workbench-configuration-layering-contract.md",
+        "summary": "人读、机器数据、本机覆盖及 skill access 当前契约"
+      },
+      {
+        "ref": "documents/designs/contracts/workbench-project-data-contract-design.md",
+        "summary": "项目数据 producer、owner 与运行态落点契约"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "已依据明确产物和验证判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {
+    "wb_learning": {
+      "schema_version": 1,
+      "resolutions": [
+        {
+          "fingerprint": "sha256:4576bf13cf19820004790c0dbacff5c1e38f1addd7f2da830dacd2352a87fee6",
+          "candidate_id": "lc-20260727-38c87da09c11",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-07-27T15:44:51+08:00"
+        }
+      ]
+    }
+  },
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-24T23:10:44+08:00",
+  "finalized_at": "2026-07-24T23:10:44+08:00",
+  "updated_at": "2026-07-27T15:44:51+08:00",
+  "expectation": {
+    "summary": "以 configs/skill-access.yaml 为唯一人读事实源，清理分散 scope/ownership 配置，并保持现有数据生产路径可解析",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "单一配置可解析 19 个 skill；仅 content-generate 保留真实 read_path；旧 scope/ownership 文件已清空；project/access、配置、run journal、finalize、design manager 测试及 selector 验证均通过。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

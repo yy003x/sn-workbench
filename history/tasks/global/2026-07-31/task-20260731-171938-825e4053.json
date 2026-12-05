@@ -1,0 +1,176 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260731-171938-825e4053",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "design-input",
+    "tags": [
+      "high-value-prompt",
+      "learning-review-requested",
+      "wb-design-workflow"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "记录 wb-design 多 Agent 工作流高价值输入",
+  "goal": "脱敏保留用户关于 wb-design 多 Agent 串联、readiness、设计审查回路与自动执行授权的原始输入，供后续设计与学习复盘引用。",
+  "expectation": {
+    "summary": "先把本次高价值输入以特殊标记写入 history，再分阶段评估和细化 wb-design workflow。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "原始输入已脱敏保存在 global TaskRecord，并具有可检索的高价值 Prompt 与 learning review 标记",
+        "status": "met",
+        "evidence_refs": [
+          "classification:high-value-prompt",
+          "classification:learning-review-requested"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "history/tasks/global 下的 TaskRecord V2"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "高价值输入记录子任务已按用户要求完成；wb-design 方案分析作为后续当前任务继续。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "我希望对wb-design 先进行细化， 因为设计比较重要。 我希望使用 sn-cli 连串连 wb-design 的 workflow里面的流转，你可以结合cluade codex两个agent各自擅长的领域，来对wb-design提出建设性的建议。 我自己不成熟的想法： wb-design 第一个模式提供的功能，先判断确认当前是否是一个要实现功能的需求，如果是的话，通过理解整个仓库的目录结构，代码规则，当前代码事实(wb-repo)收集repo上下文信息，再结合需求判断是否要发起追问，知道收集的信息和理解的功能，能够达到一个分数才结束追问。  第二个阶段，就是已经收集了足够上下文，通过上一轮写入到一个文件，这样就能实现通过任意模型，只要标注化的prompt配合文件，就可以理解，然后使用设计模式，完成功能的设计文档（主要是AI的执行文档）。 第三个阶段，使用另一个工具（模型）对第一 第二阶段产出进行审查，打分。如果无法达到，给出结论，再交给第二阶段补充（这个最多loop 2轮）之后以最高分的版本来交付。 第四阶段，通过判断用户输入，记录是否可以自动交由wb-work 去执行。这里面要记住，如果有非常敏感操作，要在第一阶段发起追问，如果确认之后，可以自动执行，不必因为敏感操作而阻塞。 该阶段判断的是用户是否确认要自动执行，而非安全敏感会阻塞自动执行（我的描述可能不清楚）。 \n\n你看下还有什么阶段需要补充的吗？  \n还有我这个输入自我感觉还是有点价值的，我希望能够记录到history里面，增加一个特殊标记。 这种有价值的高效输入prompt 希望能够保留，后续能够为我提供prompt的思路，也能对agent 自我学习进化提供很大的帮助。\n还是希望你能够多补充信息，发起提问，分阶段 步骤完成上面两个事情（肯定是先完成第二个，发现优质输入的时候，可以优先执行wb-finalize）。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-finalize",
+        "why": "用户明确要求优先保留本次高价值输入并增加特殊标记",
+        "what": "创建脱敏 TaskRecord V2，并使用受支持的 classification tags 标记",
+        "how": "通过 wb-finalize record 写入 global history，不扩展 schema、不复制完整会话",
+        "status": "completed",
+        "result": "原始输入与特殊标记已进入 canonical TaskRecord"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "使用现有 TaskRecord classification tags 完成记录，无需扩 schema",
+        "step_sequences": [
+          1
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "TaskRecord 已按受支持 schema 生成；原始输入被限定为当前任务相关文本，并附加三项特殊标签。"
+  },
+  "execution_result": {
+    "summary": "已保存 wb-design 多 Agent workflow 高价值输入，标记为 high-value-prompt、learning-review-requested 和 wb-design-workflow。",
+    "artifacts": [],
+    "changed_files": [],
+    "validations": [],
+    "risks": [
+      {
+        "summary": "当前没有专用高价值 Prompt 聚合视图，后续检索暂依赖 classification tags。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "后续 wb-learning 可基于该 TaskRecord 判断是否创建可复用 Prompt 设计 candidate。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "not_recorded",
+    "notes": [
+      "原始输入来自当前可见用户消息；未包含附件、图片或 Provider transcript。"
+    ]
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "使用 classification.tags 表达高价值 Prompt 和学习复盘请求",
+        "rationale": "现有 schema 原生支持可检索 tags，而 learning namespace 禁止保存 Prompt 正文；避免创建未治理 extension",
+        "alternatives": [
+          "新增专用 TaskRecord 字段",
+          "写入 extensions.prompt_signal"
+        ],
+        "evidence_refs": [
+          "skills/wb-finalize/references/closeout-contract.md",
+          "apps/agent/conf/task-record/v2.schema.json"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "该记录只表达本次输入的保存与复盘意图，不自动修改 Skill、规则、memory 或创建长期 insight。"
+      }
+    ],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "高价值输入记录子任务已完成并可由后续 TaskRecord 问题补充机制更新。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-31T17:19:38+08:00",
+  "finalized_at": "2026-07-31T17:19:38+08:00",
+  "updated_at": "2026-07-31T17:19:38+08:00"
+}

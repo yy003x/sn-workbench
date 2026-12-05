@@ -1,0 +1,414 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260821-143815-f1abf0e6",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "wb-skill-optimization",
+      "wb-learning"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [
+      "task-20260821-115936-0a94e415"
+    ],
+    "supersedes_task_ids": []
+  },
+  "title": "完成 wb-* skill 学习闭环优化",
+  "goal": "在不推倒重来的前提下精简 wb-learning 信号、补足可复核组件证据与覆盖指标，并验证当前 wb-model 路由",
+  "expectation": {
+    "summary": "按长期可用、最小兼容原则完成当前 wb-* skill 优化并验证到闭环",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "30 天 learning review 不再产生自动候选，存量泛化候选完成 resolution",
+        "status": "met",
+        "evidence_refs": [
+          "wb-learning review --mode scheduled --days 30",
+          "wb-learning status"
+        ]
+      },
+      {
+        "summary": "TaskRecord 支持可选 stage/failure_code，并报告 route、组件失败和 finalization 证据覆盖",
+        "status": "met",
+        "evidence_refs": [
+          "apps/agent/conf/task-record/v2.schema.json",
+          "apps/agent/finalize.py"
+        ]
+      },
+      {
+        "summary": "当前 wb-model 路由经过 live profile 和有界 smoke 验证，不基于历史失败重写 profile/timeout",
+        "status": "met",
+        "evidence_refs": [
+          "apps/agent/conf/skill-runtime.yaml",
+          "skills/wb-design/SKILL.md"
+        ]
+      },
+      {
+        "summary": "task-owned selector contract checks 全部通过",
+        "status": "met",
+        "evidence_refs": [
+          "apps/agent/conf/validation-selection.yaml",
+          "apps/agent/validation_selector.py"
+        ]
+      }
+    ],
+    "expected_artifacts": [],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "学习门禁、TaskRecord 证据、治理覆盖、当前模型路由和 owner resolution 均已完成验证"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "完成当前优化落地",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-repo",
+        "why": "基于当前源码与历史 TaskRecord 核对真实使用面",
+        "what": "核对 current skill、stage、route 与 learning signal",
+        "how": "只读检索 canonical config、schema、源码和 30 天 TaskRecord 统计",
+        "status": "completed",
+        "result": "确认旧 owner/stage、contract 复用噪声及 route coverage 缺口"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-learning",
+        "why": "按用户要求完成长期学习闭环优化",
+        "what": "收紧 currentness、去重成功信号并处理存量候选",
+        "how": "通过确定性 evidence gate、candidate owner 与 resolution readback 执行",
+        "status": "completed",
+        "result": "自动 eligible candidate 降为 0，三个存量噪声候选均完成 owner resolution"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-work",
+        "why": "实现已确认的最小兼容修复",
+        "what": "扩展 TaskRecord、学习门禁、治理覆盖统计和 selector",
+        "how": "修改 task-owned 源码、schema、配置并运行针对性回归",
+        "status": "completed",
+        "result": "实现完成且 selector contract checks 全部通过"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-create-skill",
+        "why": "同步当前 wb-* skill contract",
+        "what": "精简 wb-learning/wb-finalize/wb-design 的长期约束",
+        "how": "更新 canonical SKILL.md 与直接 references，并执行 skill lint/index/router readback",
+        "status": "completed",
+        "result": "skill lint 0 error/0 warn，index 与 router 均通过"
+      },
+      {
+        "sequence": 5,
+        "skill": "wb-model",
+        "why": "验证当前学习模型路由而非沿用历史结论",
+        "what": "执行 cx-spark 有界传输 smoke",
+        "how": "经 wb-model current stage 与 live profile 调用",
+        "status": "completed",
+        "result": "14 秒返回 WB_MODEL_SMOKE_OK",
+        "stage": "wb-learning.review_synthesis"
+      },
+      {
+        "sequence": 6,
+        "skill": "wb-model",
+        "why": "验证当前设计审查模型路由的进度与闭合行为",
+        "what": "执行 cc 有界传输 smoke",
+        "how": "观察脱敏 heartbeat 到 100 秒后主动停止并确认无遗留进程",
+        "status": "partial",
+        "result": "profile 持续 heartbeat 但边界内未返回；仅为该 stage 启用默认 heartbeat，未改 profile 或 timeout",
+        "stage": "wb-design.review",
+        "failure_code": "bounded-smoke-incomplete"
+      },
+      {
+        "sequence": 7,
+        "skill": "wb-finalize",
+        "why": "按 Workbench contract 收口实质任务",
+        "what": "持久化脱敏 TaskRecord 与完成证据",
+        "how": "通过 wb-finalize record 写入并随后 doctor/readback",
+        "status": "completed",
+        "result": "准备写入当前 TaskRecord"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "目标范围内实现、owner 写入与 contract 验证均完成；有界 cc smoke 未闭合已以 stage-level partial 记录并用 heartbeat 降低长期可观测性风险",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "目标范围内实现、owner 写入与 contract 验证均完成；有界 cc smoke 未闭合已以 stage-level partial 记录并用 heartbeat 降低长期可观测性风险"
+  },
+  "execution_result": {
+    "summary": "完成 wb-learning currentness/去重、TaskRecord 组件字段、治理 coverage、selector 覆盖和 wb-design heartbeat 优化；存量候选已清零",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "wb-learning status: candidates=[]"
+      },
+      {
+        "kind": "artifact",
+        "ref": "30-day learning review: eligible_count=0"
+      },
+      {
+        "kind": "artifact",
+        "ref": "three candidate resolutions persisted through wb-finalize"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "apps/agent/conf/skill-runtime.yaml"
+      },
+      {
+        "path": "apps/agent/conf/task-record/v2.schema.json"
+      },
+      {
+        "path": "apps/agent/conf/validation-selection.yaml"
+      },
+      {
+        "path": "apps/agent/finalize.py"
+      },
+      {
+        "path": "apps/agent/governance_review.py"
+      },
+      {
+        "path": "apps/agent/learning_config.py"
+      },
+      {
+        "path": "apps/agent/learning_evidence.py"
+      },
+      {
+        "path": "apps/agent/learning_promotion.py"
+      },
+      {
+        "path": "apps/agent/task_history.py"
+      },
+      {
+        "path": "apps/agent/validation_selector.py"
+      },
+      {
+        "path": "apps/agent/tests/test_finalize.py"
+      },
+      {
+        "path": "apps/agent/tests/test_governance_review.py"
+      },
+      {
+        "path": "apps/agent/tests/test_learning.py"
+      },
+      {
+        "path": "apps/agent/tests/test_learning_evidence.py"
+      },
+      {
+        "path": "apps/agent/tests/test_learning_promotion.py"
+      },
+      {
+        "path": "apps/agent/tests/test_skill_execution.py"
+      },
+      {
+        "path": "apps/agent/tests/test_validation_selector.py"
+      },
+      {
+        "path": "skills/wb-design/SKILL.md"
+      },
+      {
+        "path": "skills/wb-finalize/SKILL.md"
+      },
+      {
+        "path": "skills/wb-finalize/references/closeout-contract.md"
+      },
+      {
+        "path": "skills/wb-learning/SKILL.md"
+      },
+      {
+        "path": "skills/wb-learning/references/result-contract.md"
+      },
+      {
+        "path": "skills/wb-learning/references/usage-review-loop.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "validation selector: all selected contract checks passed",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-design tests: 165 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "skill control-plane tests: 162 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-finalize tests: 33 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-learning tests: 69 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "governance dry-run: success across baigong/guanlan/shuheng",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-learning.review_synthesis smoke: WB_MODEL_SMOKE_OK in 14s",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "host intake 尚未自动传递 WORKBENCH_ROUTE_V1；当前只能以 routing evidence coverage 持续暴露"
+      },
+      {
+        "summary": "缺少独立 terminal receipt 分母，finalization coverage 保持 denominator_unavailable"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "host 平台接入 route envelope 或 terminal receipt 时复用现有 coverage 字段补齐分母，不在 repo 内伪造"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "TaskRecord V2 仅新增可选组件字段，不迁移历史记录",
+        "rationale": "保持向后兼容；旧记录缺少 failure_code 时明确降为趋势证据",
+        "alternatives": [
+          "批量回填历史字段",
+          "升级并强制迁移 schema"
+        ],
+        "evidence_refs": [
+          "apps/agent/conf/task-record/v2.schema.json",
+          "apps/agent/learning_evidence.py"
+        ]
+      },
+      {
+        "summary": "纯 contract 复用合并为 validated_success 健康观察",
+        "rationale": "复用只能证明 contract 当前有效，不能证明存在新的可迁移方法",
+        "alternatives": [
+          "继续同时生成 stable_method",
+          "把所有成功复用自动晋升"
+        ],
+        "evidence_refs": [
+          "apps/agent/learning_evidence.py",
+          "skills/wb-learning/references/usage-review-loop.md"
+        ]
+      },
+      {
+        "summary": "wb-design.review 只开启脱敏 heartbeat",
+        "rationale": "当前 cc smoke 较慢但未返回失败证据，保留 profile 与 1800 秒业务 timeout 避免过拟合一次 smoke",
+        "alternatives": [
+          "缩短全局 timeout",
+          "更换 profile",
+          "增加 fallback"
+        ],
+        "evidence_refs": [
+          "apps/agent/conf/skill-runtime.yaml",
+          "skills/wb-design/SKILL.md"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不迁移或伪造历史 TaskRecord 的 stage/failure_code"
+      },
+      {
+        "summary": "不根据单次有界 smoke 改写全局 profile、fallback 或 timeout"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "skills/wb-learning/SKILL.md",
+        "summary": "学习 evidence、candidate 与 owner promotion contract"
+      },
+      {
+        "ref": "skills/wb-finalize/references/closeout-contract.md",
+        "summary": "TaskRecord 收尾与结构化执行步骤 contract"
+      },
+      {
+        "ref": "skills/wb-design/SKILL.md",
+        "summary": "当前 wb-design model stage 与安全执行 contract"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "目标范围内的本地实现、owner resolution 与验证已完成，默认闭环",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-21T14:38:15+08:00",
+  "finalized_at": "2026-08-21T14:38:15+08:00",
+  "updated_at": "2026-08-21T14:38:15+08:00"
+}

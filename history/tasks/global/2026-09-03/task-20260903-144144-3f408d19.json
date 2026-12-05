@@ -1,0 +1,372 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260903-144144-3f408d19",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "skill-governance",
+      "portable-skill",
+      "routing"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "完成 17 个 wb-* Skill 通用化、路由恢复与 Git 提交链路收口",
+  "goal": "在不修改 Mozi official Skill 的前提下，将 17 个 wb-* 改造成跨 Host、跨项目可用的 Public Skill，保留 wb-chat route/refresh，并完成安全投影、验证和本地 Git 交付。",
+  "expectation": {
+    "summary": "17 个 wb-* 成为自包含 Public Skill；Workbench 专属能力改为可选 binding；wb-chat 保留 route/refresh；四个 Host surface 可同步；commit 通过 wb-git.commit 与 sn-cli 完成本地提交且不 push。",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "17 个 wb-* 均为 Public Source，Workbench Source 为 0，Project Skill 保持 19 个",
+        "status": "met",
+        "evidence_refs": [
+          "skill-control-plane:public=17,workbench=0,project=19",
+          "validation:vr_30c805382e8392c3a144a6d1"
+        ]
+      },
+      {
+        "summary": "四个精确 Host surface 各有 17 个有效 wb-* symlink，projection doctor 为 87 ready 且 sync changed=0",
+        "status": "met",
+        "evidence_refs": [
+          "skill-governance:spr_9ac0f916b336cf90c7489452",
+          "skill-governance:spr_e6f1dfb71e69f079f58aacd1"
+        ]
+      },
+      {
+        "summary": "wb-chat 仅保留 route 与 refresh 两个 Stage，并可从 17 项 committed catalog 完成轻问答、直接分流或单次澄清",
+        "status": "met",
+        "evidence_refs": [
+          "wb-chat:catalog-sha256:e879f0f5058d3963cc759475573c7aaa4579ab701b84ff31cf9ce0402c2fe375",
+          "routing-evaluation:21/21"
+        ]
+      },
+      {
+        "summary": "commit 入口经 wb-git.commit、wb-model 和 sn-cli exec commit 完成本地交付，显式授权引用和 message helper 均已真实回读",
+        "status": "met",
+        "evidence_refs": [
+          "git:5772affa977f60afcf4b39cd8ce5c3dcaf1e6c48",
+          "git:20b8160134626c2fda4dc7cb97ccd90cc5c0054b",
+          "git:7fe6211e34c9ce92994264c4e90097586b3978c8"
+        ]
+      },
+      {
+        "summary": "Mozi official 保持不变，目标用户目录失效 Skill 软链复扫为 0",
+        "status": "met",
+        "evidence_refs": [
+          "mozi:sha256:07e4bc8ba191cdb6ae9ab0c29147659efcc59f34f5875ce7e11f7ed61583cb0e",
+          "symlink-audit:broken=0"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "public/wb-chat"
+      },
+      {
+        "summary": "public/wb-git"
+      },
+      {
+        "summary": "configs/skills.yaml"
+      }
+    ],
+    "authorization_scope": "mixed",
+    "assessment": {
+      "status": "met",
+      "summary": "所有功能、投影、路由、验证与本地提交验收均已达到；未执行 push。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "用户确认执行已制定的优化方案，并授权在冲突时调整当前工作树改动以及完成本地提交。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "not_applicable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-create-skill",
+        "why": "统一治理 Public Skill 的 Source、Scope、dependency 与 Host Projection",
+        "what": "将 17 个 wb-* 迁移到 public 并补齐便携契约、schema、validator、tests 和 Workbench bindings",
+        "how": "按 lifecycle 执行 move、validate、sync、doctor 与 source/readback 校验",
+        "status": "completed",
+        "result": "Public=17、Workbench=0、Project=19，四个 Host surface 共 68 个 wb-* projection，治理面 87 ready",
+        "stage": "move"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-rules",
+        "why": "规则资产必须通过 owner manager 安全更新",
+        "what": "把活动规则中的旧 Workbench Source 引用切换到 Public Source",
+        "how": "执行 preview hash、apply 与 readback doctor",
+        "status": "completed",
+        "result": "规则路径 current，manager doctor 无错误"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-git",
+        "why": "用户明确要求本地提交并验收新的 commit 链路",
+        "what": "通过 .bin/commit、wb-git.commit、wb-model、sn-cli exec commit 完成功能提交并强化消息门禁",
+        "how": "执行 whole_worktree preflight、secret scan、显式 pathspec 分批、message helper 与 Git readback",
+        "status": "completed",
+        "result": "形成 3 个本地 result commit；最终 message subject/body 结构经原始 commit 对象确认，未 push",
+        "stage": "commit"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "partial",
+        "summary": "首轮实现和两个本地 commit 已完成；readback 发现 commit message 的 subject/body 缺少空行，因此继续强化机器门禁。",
+        "step_sequences": [
+          1,
+          2,
+          3
+        ],
+        "blockers": [
+          "commit-message-boundary-drift"
+        ]
+      },
+      {
+        "sequence": 2,
+        "status": "failed",
+        "summary": "格式门禁修复后的兼容 envelope 因缺少显式 authorization_ref 在首次 Git 写入前终止，readback 确认 index 与 worktree 未被提交操作改变。",
+        "step_sequences": [
+          3
+        ],
+        "blockers": [
+          "authorization-ref-missing"
+        ]
+      },
+      {
+        "sequence": 3,
+        "status": "success",
+        "summary": "改用规范 AGENT_TASK_V1 显式传递 authorization_ref、whole_worktree scope 与 canonical helper 后，真实 sn-cli 链路完成提交并验证消息结构。",
+        "step_sequences": [
+          3
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "17 个 wb-* Public 化、wb-chat 通用目录路由、Host projection、Workbench binding 和 commit 执行链均已完成并通过回读。"
+  },
+  "execution_result": {
+    "summary": "17 个通用 Public Skill 已发布到四个用户级 Host surface；wb-chat 可对 17 项 catalog 做轻量回答、单 owner 分流和澄清；Git 链路已创建 3 个本地 commit，未 push。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "public/wb-chat/catalog/skills.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "public/wb-git/prompts/commit.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/index.json"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "public"
+      },
+      {
+        "path": "configs/skills.yaml"
+      },
+      {
+        "path": "apps/agent"
+      },
+      {
+        "path": "apps/workspace"
+      },
+      {
+        "path": ".bin/commit"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "17 个 Skill-local validator 全部通过，17 套单测共 167/167 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "full validation selector passed: vr_30c805382e8392c3a144a6d1",
+        "status": "reported"
+      },
+      {
+        "summary": "commit follow-up selector passed: vr_0b0093dee439c12574a53f9b",
+        "status": "reported"
+      },
+      {
+        "summary": "repository quick gate: 167 passed, 3 warnings, 0 failed",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-chat evaluation: accuracy 100%, accepted precision 100%, coverage 80.95%, 21/21 measured",
+        "status": "reported"
+      },
+      {
+        "summary": "Mozi official 960 files aggregate sha256 unchanged; broken Skill symlink count 0",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "当前已经打开的 AI 对话通常不会热加载新 Skill discovery；需在新会话或 Host reload 后验证原生加载。"
+      },
+      {
+        "summary": "skill-doctor 仍有 34 条推荐章节结构 warning；Skill-local strict validator 和全仓阻断门禁均为通过。"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "只记录脱敏任务语义、receipt 和 Git 引用，不保存 Provider transcript、diff 或工具原始日志。"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "043891a2ab4087ead779f7f827168e5ef5fda776",
+        "result_commits": [
+          "5772affa977f60afcf4b39cd8ce5c3dcaf1e6c48",
+          "20b8160134626c2fda4dc7cb97ccd90cc5c0054b",
+          "7fe6211e34c9ce92994264c4e90097586b3978c8"
+        ],
+        "related_commits": [],
+        "delivery": "committed",
+        "changed_paths": [
+          "public",
+          "configs/skills.yaml",
+          "apps/agent",
+          "apps/workspace",
+          ".bin/commit",
+          "history/tasks/global/2026-09-03"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "把通用业务能力全部放入 Public Source",
+        "rationale": "任意 Host 和项目都能加载同一自包含 Skill；Workbench 的项目、数据与运行时信息只通过 bindings.workbench 叠加",
+        "alternatives": [
+          "继续保留 Workbench Source",
+          "把 Workbench 路径硬编码进 Public Skill"
+        ],
+        "evidence_refs": [
+          "configs/skills.yaml",
+          "documents/designs/contracts/workbench-skill-scope-projection-contract.md"
+        ]
+      },
+      {
+        "summary": "wb-chat 保留 route 与 refresh 两个 Stage",
+        "rationale": "catalog refresh 提供用户级 Skill 注册能力，route 只读已提交 catalog 并保守选择单一 owner，二者共同构成通用分流器",
+        "alternatives": [
+          "只保留轻量问答",
+          "运行时扫描当前项目"
+        ],
+        "evidence_refs": [
+          "public/wb-chat/SKILL.md",
+          "public/wb-chat/stages.yaml"
+        ]
+      },
+      {
+        "summary": "Mozi official 只读借鉴，不做任何修改",
+        "rationale": "用户明确指定 Mozi 是不可修改参考源，优化只落在 wb-*",
+        "alternatives": [],
+        "evidence_refs": [
+          "mozi:sha256:07e4bc8ba191cdb6ae9ab0c29147659efcc59f34f5875ce7e11f7ed61583cb0e"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不修改 /Users/yang/.mozi/skills/official。"
+      },
+      {
+        "summary": "只清理失效 Skill 软链；复扫为 0，因此未删除任何软链。"
+      },
+      {
+        "summary": "Git 只做本地 commit，不 push、不改写历史。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "public/wb-create-skill/SKILL.md",
+        "summary": "Public Skill lifecycle、Scope 与 Projection owner contract"
+      },
+      {
+        "ref": "public/wb-chat/SKILL.md",
+        "summary": "portable catalog refresh 与单 owner routing contract"
+      },
+      {
+        "ref": "public/wb-git/SKILL.md",
+        "summary": "local-only commit、message gate 与 readback contract"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "机器验收与持久副作用回读均已完成，Agent assessment 为 success，默认闭环；用户反馈仍可后续追加。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-09-03T14:41:44+08:00",
+  "finalized_at": "2026-09-03T14:41:44+08:00",
+  "updated_at": "2026-09-03T14:41:44+08:00"
+}

@@ -1,0 +1,360 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260724-174938-ca8aeb50",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "workflow",
+      "governance",
+      "runtime"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "收口 wb-workflow 模型 Stage 与 understand 复合流程",
+  "goal": "将所有已配置模型 Stage 纳入统一契约门禁，迁移 wb-runtime understand 复合 workflow，并验证当前 sn-cli/runtime 链路",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "我希望先实现一个 wb-workflow 的skill来控制整体这件事情，然后用wb-workflow和他里面的契约来对wb-*skill做重构。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "整个P1-Pn 你看看有什么需要确认，如果没有需要确认的，你完成整个流程。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 3,
+      "kind": "text",
+      "text": "我已经提交了，你继续接下来的工作。",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-workflow",
+        "why": "统一治理所有 workflow 和 atomic Stage",
+        "what": "补齐 12 个模型 Stage 契约、understand merge Stage、复合 manifest、enforcement 与生成索引",
+        "how": "按 Stage Contract 和 Workflow Manifest schema 登记并执行全量验证",
+        "status": "completed",
+        "result": "9 个 workflow、69 个 Stage，0 error、0 warning"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-model",
+        "why": "让所有 sn-cli 模型调用先经过统一执行契约",
+        "what": "在 dispatch 前校验 Stage 存在且 executor=model，并调整当前 profile 映射",
+        "how": "复用 WorkflowValidator.validate_stage，逐个预览 17 个配置 Stage",
+        "status": "completed",
+        "result": "17 个配置 Stage 均通过契约门禁；understand report 使用 cc 主 profile、cx-adv fallback"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-runtime",
+        "why": "把 understand 从开放式模型扫描改造成可恢复、输入闭合的复合流程",
+        "what": "实现确定性 inventory、6 分片 evidence、严格路径归一、merge、48KB report projection 与完整报告验证",
+        "how": "先补单元测试，再执行两次真实全流程并根据首轮失败收紧 report 输入",
+        "status": "completed",
+        "result": "第二次完整真实运行成功，6 个 evidence 分片、merge、projection、report 全部完成"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-doctor",
+        "why": "区分 Workbench 编排问题与 sn-cli/provider 执行问题",
+        "what": "定位 evidence schema fallback 与 report timeout/profile-exit",
+        "how": "结合阶段结果、stderr 分类、输入体积和真实 profile 行为逐层排查",
+        "status": "completed",
+        "result": "确认主要边界是 report 上下文过大与 cx 超时；通过输入投影和 profile 调整解决"
+      },
+      {
+        "sequence": 5,
+        "skill": "wb-create-skill",
+        "why": "保证 skill 源资产、文档和契约登记符合仓库治理",
+        "what": "更新 wb-chat、wb-doctor、wb-model、wb-runtime、wb-workflow 等 skill 文档与 workflow 资产",
+        "how": "运行 skill-creator quick_validate、skill_doctor 和仓库 quick validation",
+        "status": "completed",
+        "result": "相关 skill 均通过结构校验；仅保留 wb-workflow 命名例外的既有提示"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "partial",
+        "summary": "首次完整 understand 已完成 inventory、6 个 evidence 分片和 merge，但 report 阶段 cx 超时且 cc 在未投影的大上下文下 profile-exit。",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "blockers": [
+          "report 输入上下文过大",
+          "cx report 超时"
+        ]
+      },
+      {
+        "sequence": 2,
+        "status": "success",
+        "summary": "加入输入闭合的 48KB report projection 后，第二次完整运行通过；cc fallback 在约 51 秒内生成并通过九段式报告校验。",
+        "step_sequences": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "wb-workflow 后续收口已完成：所有配置模型 Stage 进入中央契约门禁，understand 复合 workflow 可真实端到端执行。"
+  },
+  "execution_result": {
+    "summary": "新增并迁移 workflow/Stage 契约，修复当前 sn-cli 公共命令兼容性，完成输入闭合的 understand 分片、合并与报告流程；全量 workflow、单元测试、Guanlan smoke 和仓库 quick validation 均通过。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/workbench-workflow-kernel.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-runtime/workflows/wb-runtime.inspect.understand.workflow.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/workflow-index.json"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "configs/skill-execution.yaml"
+      },
+      {
+        "path": "configs/workflow.yaml#enforcement"
+      },
+      {
+        "path": "skills/wb-model/scripts/dispatch.py"
+      },
+      {
+        "path": "skills/wb-runtime/scripts/understand.py"
+      },
+      {
+        "path": "skills/wb-runtime/scripts/inspect.sh"
+      },
+      {
+        "path": "skills/wb-runtime/workflows/stages.json"
+      },
+      {
+        "path": "skills/wb-runtime/workflows/wb-runtime.inspect.understand.workflow.json"
+      },
+      {
+        "path": "skills/wb-chat/workflows/stages.json"
+      },
+      {
+        "path": "skills/wb-doctor/workflows/stages.json"
+      },
+      {
+        "path": "skills/workflow-index.json"
+      },
+      {
+        "path": "wb/workflow/validator.py"
+      },
+      {
+        "path": "wb/task/sn_cli.py"
+      },
+      {
+        "path": "scripts/bootstrap.sh"
+      },
+      {
+        "path": "scripts/validate.sh"
+      },
+      {
+        "path": "apps/guanlan/internal/codexexec/runner.go"
+      },
+      {
+        "path": "apps/guanlan/internal/runjournal/runjournal.go"
+      },
+      {
+        "path": "apps/guanlan/internal/runjournal/runjournal_test.go"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "scripts/validate.sh --quick：192 通过，0 警告，0 失败",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-workflow validate --all：9 workflows，69 stages，0 errors，0 warnings",
+        "status": "reported"
+      },
+      {
+        "summary": "模型 Stage、workflow、runtime、Git 相关组合测试：76 passed；sn-cli client：14 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "Guanlan go test ./... 与 cmd/smoke.sh 通过；gofmt -d 无输出",
+        "status": "reported"
+      },
+      {
+        "summary": "真实 wb-runtime inspect understand 完整运行通过：6 evidence + merge + projection + report",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "最终 projection 在成功实跑后进一步改为按类别公平保留；该调整通过单元测试与 quick validation，但未再次做第三次完整模型实跑。"
+      },
+      {
+        "summary": "工作区存在用户并行的 submodule 删除与 root-layout/AGENTS/Makefile 改动，本任务未修改、回滚或纳入交付。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "如需 Git 交付，可由 wb-git 仅暂存本任务文件并生成本地 Conventional Commit；当前不自动提交。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "基于当前源码、配置、测试结果和两次真实 understand 执行；未复制 provider transcript。"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "ca9c8bc8bbe37d049b46a238d196478142e6a312",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "configs/skill-execution.yaml",
+          "configs/workflow.yaml#enforcement",
+          "skills/wb-model/scripts/dispatch.py",
+          "skills/wb-runtime/scripts/understand.py",
+          "skills/wb-runtime/workflows/wb-runtime.inspect.understand.workflow.json",
+          "skills/workflow-index.json",
+          "wb/workflow/validator.py",
+          "wb/task/sn_cli.py"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "Atomic 模型任务只登记 Stage Contract，不重复创建 Workflow Manifest；只有复合、状态、gate 或副作用流程才创建 manifest。",
+        "rationale": "避免配置臃肿，同时保留统一 ID、执行策略和审计边界。",
+        "alternatives": [
+          "为每个单步骤模型调用创建一份单步 manifest"
+        ],
+        "evidence_refs": [
+          "documents/designs/contracts/workbench-workflow-kernel.md",
+          "skills/wb-workflow/references/stage-contract.md"
+        ]
+      },
+      {
+        "summary": "understand.report 使用 cc 为 primary、cx-adv 为 fallback。",
+        "rationale": "两次真实 cx report 均超时，而相同输入投影下 cc 在约 51 秒完成并通过输出校验。",
+        "alternatives": [
+          "继续使用 cx primary",
+          "恢复已退役 cx-spark"
+        ],
+        "evidence_refs": [
+          "configs/skill-execution.yaml",
+          "skills/wb-runtime/scripts/understand.py"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不修改 ~/.sn live 配置，不在 Workbench 中重建已退役的 cx-spark/native-mock profile。"
+      },
+      {
+        "summary": "不触碰用户并行的 .gitmodules、domain-refactor、AGENTS.md、Makefile、configs/workspace.yaml 和 wb/cli/validate_root_layout.py 改动。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/workbench-workflow-kernel.md",
+        "summary": "WB Workflow Lifecycle、Workflow Envelope、Stage Contract、Result Envelope、Profile 与迁移边界。"
+      },
+      {
+        "ref": "skills/wb-workflow/references/stage-contract.md",
+        "summary": "Atomic Stage 的统一字段、executor 和独立调用边界。"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "目标已完成且有端到端成功证据；无需阻塞式追问。",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-24T17:49:38+08:00",
+  "finalized_at": "2026-07-24T17:49:38+08:00",
+  "updated_at": "2026-07-24T17:49:38+08:00",
+  "expectation": {
+    "summary": "将所有已配置模型 Stage 纳入统一契约门禁，迁移 wb-runtime understand 复合 workflow，并验证当前 sn-cli/runtime 链路",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "wb-workflow 后续收口已完成：所有配置模型 Stage 进入中央契约门禁，understand 复合 workflow 可真实端到端执行。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

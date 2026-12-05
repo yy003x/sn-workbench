@@ -1,0 +1,222 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260902-234206-6fece206",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "skill-governance",
+      "scope",
+      "projection"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "落地 Workbench Skill Scope 与 Codex Projection 架构",
+  "goal": "建立 Public、Workbench、Project 三层 Skill Source、依赖边界与 owned Codex Projection，并让 wb-create-skill 成为统一治理入口，同时保留现有业务分类和执行 contract。",
+  "expectation": {
+    "summary": "建立 Public、Workbench、Project 三层 Skill Source、依赖边界与 owned Codex Projection，并让 wb-create-skill 成为统一治理入口，同时保留现有业务分类和执行 contract。",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "三层 Source 和 Codex Projection 已落地，36 个现有 Skill 全部通过 Scope、dependency、source 与 projection doctor；旧 repo-owned discovery links 已清理，重复 sync 为零变更，完整 quick gate 为 167 通过、3 个非阻断运行态警告、0 失败。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "请落地 Workbench Skill 的 Scope、目录和 Codex Projection 机制，并改造 wb-create-skill 使其成为这套机制的统一治理入口。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "不要重新设计现有 Skill 业务能力，不要调整现有子项目 Skill 的分类逻辑。直接完成最终架构落地。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-create-skill",
+        "why": "用户要求由统一 Skill lifecycle owner 落地结构 Scope、依赖和 Projection",
+        "what": "迁移 Source 目录，扩展 registry/schema，新增 governance CLI、ownership manifest、portability/dependency gates 与回归测试",
+        "how": "按 source-of-truth、derived projection、outward-only dependency 和 no-reclassification contract 实现并回读",
+        "status": "completed",
+        "result": "Public/Workbench/Project 结构契约与 create/inspect/validate/doctor/sync/move/set-dependencies 全部可用"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-rules",
+        "why": "active rule 文件必须通过其 manager 更新",
+        "what": "校正 Skill Source、Stage policy 与 learning asset owner 路径",
+        "how": "通过 wb-rules apply 写入并执行 show/check/doctor 回读",
+        "status": "completed",
+        "result": "repo rule doctor 通过且无 warning"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "三层 Source 和 Codex Projection 已落地，36 个现有 Skill 全部通过 Scope、dependency、source 与 projection doctor；旧 repo-owned discovery links 已清理，重复 sync 为零变更，完整 quick gate 为 167 通过、3 个非阻断运行态警告、0 失败。",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "三层 Source 和 Codex Projection 已落地，36 个现有 Skill 全部通过 Scope、dependency、source 与 projection doctor；旧 repo-owned discovery links 已清理，重复 sync 为零变更，完整 quick gate 为 167 通过、3 个非阻断运行态警告、0 失败。"
+  },
+  "execution_result": {
+    "summary": "三层 Source 和 Codex Projection 已落地，36 个现有 Skill 全部通过 Scope、dependency、source 与 projection doctor；旧 repo-owned discovery links 已清理，重复 sync 为零变更，完整 quick gate 为 167 通过、3 个非阻断运行态警告、0 失败。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/workbench-skill-scope-projection-contract.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/index.json"
+      },
+      {
+        "kind": "artifact",
+        "ref": ".agents/skills owned projection surfaces"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "configs/skills.yaml"
+      },
+      {
+        "path": "apps/agent/skill_scope.py"
+      },
+      {
+        "path": "apps/agent/skill_governance.py"
+      },
+      {
+        "path": "apps/agent/scaffold_skill.py"
+      },
+      {
+        "path": "apps/agent/tests/test_skill_governance.py"
+      },
+      {
+        "path": "workbench/wb-create-skill/SKILL.md"
+      },
+      {
+        "path": "public/README.md"
+      },
+      {
+        "path": "workbench/README.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "skill-governance doctor: 36 ready, 0 findings",
+        "status": "reported"
+      },
+      {
+        "summary": "second projection sync: changed=0",
+        "status": "reported"
+      },
+      {
+        "summary": "targeted final regression: 77 tests passed",
+        "status": "reported"
+      },
+      {
+        "summary": "validation selector: all checks passed, no unmatched files",
+        "status": "reported"
+      },
+      {
+        "summary": "scripts/validate.sh --quick: 167 passed, 3 non-blocking runtime warnings, 0 failed",
+        "status": "reported"
+      },
+      {
+        "summary": "validation-selector passed (16/16 checks; receipt=vr_b96eef0e0b2143d3bd65c9c8)",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "按不重新分类约束，当前 registry 没有既有 Public Source；global ~/.agents projection 已由隔离测试覆盖，会在首次创建 Public Skill 时物化。"
+      },
+      {
+        "summary": "quick gate 的 3 个非阻断 warning 属于 KB/sn-cli 外部或可选运行态，不影响本次 Scope/Projection contract。"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "owner result receipt records verified success",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-09-02T23:42:06+08:00",
+  "finalized_at": "2026-09-02T23:42:06+08:00",
+  "updated_at": "2026-09-02T23:42:06+08:00"
+}

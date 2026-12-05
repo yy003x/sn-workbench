@@ -1,0 +1,373 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260722-180901-09d011fb",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "task-history",
+      "storage-boundary",
+      "wb-finalize"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [
+      "task-20260722-160114-85eea005"
+    ],
+    "supersedes_task_ids": []
+  },
+  "title": "移除 history 派生状态并迁移 wb-finalize 运行锁",
+  "goal": "让 history 只保存可随 Git 同步的 canonical TaskRecord，pending 即时派生，并把并发锁迁到 runs/global/wb-finalize/state",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "/history/state/ 如果随着每个人执行都会更改，不是固化的数据， 建议放到 runs/wb-finalize下面 你觉得呢。",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "text",
+      "text": "好的， 按照这个来。",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-design",
+        "why": "需要确认 TaskRecord 与可变运行态的 owner 和存储边界",
+        "what": "确定 history 只保留 canonical 快照、pending 即时派生、并发锁归 runs",
+        "how": "回读现有设计、路径约定和 closeout contract，并采用 runs/<project-id|global>/<skill> 结构",
+        "status": "completed",
+        "result": "形成 history/tasks 与 runs/global/wb-finalize/state 的唯一边界"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-runtime",
+        "why": "用户明确要求按确认方案实施",
+        "what": "删除 pending 缓存读写和 rebuild-state，迁移生产锁路径",
+        "how": "修改 TaskRecordStore、TaskHistoryStore、CLI 和测试，并删除旧 state 文件与 schema",
+        "status": "completed",
+        "result": "pending 直接扫描 V2 TaskRecord；生产锁解析到 runs/global/wb-finalize/state/.task-history.lock"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-create-skill",
+        "why": "实现改变了 wb-finalize 的长期工作流契约",
+        "what": "同步 SKILL.md、scope.yaml 与 closeout contract",
+        "how": "移除缓存和 rebuild-state 描述，声明 runtime_state 与派生 pending",
+        "status": "completed",
+        "result": "skill 契约与代码、规则和路径策略一致"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-finalize",
+        "why": "实质实现与验证已到收尾阶段",
+        "what": "记录本次脱敏任务快照与验证边界",
+        "how": "依据目标范围判定 success，并保留仓库总校验的外部 sn-cli 漂移风险",
+        "status": "completed",
+        "result": "当前任务按新格式闭环，默认不追问满意度"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "实现、定向测试、TaskRecord doctor、规则与路径 doctor 均通过；仓库总校验的范围外失败已定位为 installed sn-cli 命令面漂移",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "history 现仅保留 canonical TaskRecord；pending、反馈和 doctor 均不依赖缓存，新锁路径已由单测和生产 doctor 证实。任务范围内验证通过。"
+  },
+  "execution_result": {
+    "summary": "删除 history/state、pending-feedback V2 schema 与 rebuild-state 命令；pending 改为从 TaskRecord V2 即时派生；并发锁迁移到 runs/global/wb-finalize/state；同步代码、测试、规则、路径策略、设计和文档。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "history/tasks/"
+      },
+      {
+        "kind": "artifact",
+        "ref": "runs/global/wb-finalize/state/.task-history.lock"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": ".gitignore"
+      },
+      {
+        "path": "AGENTS.md"
+      },
+      {
+        "path": "README.md"
+      },
+      {
+        "path": "apps/agent/README.md"
+      },
+      {
+        "path": "apps/agent/conf/task-record/pending-feedback-v2.schema.json"
+      },
+      {
+        "path": "apps/agent/tests/test_finalize.py"
+      },
+      {
+        "path": "config/root-layout.json"
+      },
+      {
+        "path": "config/write-policy.json"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-information-architecture-design.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-project-data-contract-design.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-skeleton-contract-design.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-task-history-contract-design.md"
+      },
+      {
+        "path": "history/README.md"
+      },
+      {
+        "path": "rules/core-safety.md"
+      },
+      {
+        "path": "rules/runs-write-mandatory.yaml"
+      },
+      {
+        "path": "rules/runs-write.md"
+      },
+      {
+        "path": "scripts/validate.sh"
+      },
+      {
+        "path": "skills/wb-design/references/storage-boundary.md"
+      },
+      {
+        "path": "skills/wb-finalize/SKILL.md"
+      },
+      {
+        "path": "skills/wb-finalize/references/closeout-contract.md"
+      },
+      {
+        "path": "skills/wb-finalize/scope.yaml"
+      },
+      {
+        "path": "wb/agent/finalize.py"
+      },
+      {
+        "path": "wb/agent/task_history.py"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "wb-finalize 单元测试 16/16 通过，py_compile 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-finalize doctor：104 条既有 TaskRecord 全部有效，14 条 pending 由记录派生，0 error/0 warning",
+        "status": "reported"
+      },
+      {
+        "summary": "write-policy、fact-owner、workspace-path、root-layout、wb-rules、wb-design、skill-doctor、run-journal 检查全部通过",
+        "status": "reported"
+      },
+      {
+        "summary": "bash scripts/validate.sh --quick 与完整模式均完成 174 项通过；6 项失败共同源于当前 installed sn-cli 已改为 profile/system 命令面，而仓库旧检查仍调用 profiles/config/doctor",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "仓库级 validate 当前返回非零：观澜 mock smoke 与 5 项 sn-cli 检查受 installed sn-cli 命令面漂移影响；与本轮 history/wb-finalize 改动无关，需独立任务同步调用契约。"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "81a3cf7d3c80cc8c0c4b78da9b64aa3505f64850",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          ".gitignore",
+          "AGENTS.md",
+          "README.md",
+          "apps/agent/README.md",
+          "apps/agent/conf/task-record/pending-feedback-v2.schema.json",
+          "apps/agent/tests/test_finalize.py",
+          "config/root-layout.json",
+          "config/write-policy.json",
+          "documents/designs/contracts/workbench-information-architecture-design.md",
+          "documents/designs/contracts/workbench-project-data-contract-design.md",
+          "documents/designs/contracts/workbench-skeleton-contract-design.md",
+          "documents/designs/contracts/workbench-task-history-contract-design.md",
+          "history/README.md",
+          "rules/core-safety.md",
+          "rules/runs-write-mandatory.yaml",
+          "rules/runs-write.md",
+          "scripts/validate.sh",
+          "skills/wb-design/references/storage-boundary.md",
+          "skills/wb-finalize/SKILL.md",
+          "skills/wb-finalize/references/closeout-contract.md",
+          "skills/wb-finalize/scope.yaml",
+          "wb/agent/finalize.py",
+          "wb/agent/task_history.py"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "history 只保留 canonical TaskRecord，pending 不单独持久化",
+        "rationale": "pending 可从 lifecycle_status 确定性派生，缓存会制造第二事实源和跨设备噪声",
+        "alternatives": [
+          "保留 history/state 并加入 Git",
+          "把 pending 缓存迁到 runs"
+        ],
+        "evidence_refs": [
+          "history/README.md",
+          "documents/designs/contracts/workbench-task-history-contract-design.md"
+        ]
+      },
+      {
+        "summary": "并发锁使用 runs/global/wb-finalize/state，而不是 runs/wb-finalize",
+        "rationale": "仓库统一运行态结构为 runs/<project-id|global>/<skill>，global 明确任务不属于单项目",
+        "alternatives": [
+          "runs/wb-finalize",
+          "history/state"
+        ],
+        "evidence_refs": [
+          "rules/runs-write.md",
+          "config/write-policy.json"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "不改写已有 TaskRecord；不复制 Provider transcript；不执行 Git commit 或 push。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "history/README.md",
+        "summary": "history 仅保存 Git 同步的 TaskRecord，pending 即时派生"
+      },
+      {
+        "ref": "skills/wb-finalize/references/closeout-contract.md",
+        "summary": "并发锁属于 runs 运行态，成功任务默认闭环"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "任务范围内实现与验证证据充分，Agent 判定 success；仅在后续出现问题时补充反馈",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {
+    "wb_learning": {
+      "schema_version": 1,
+      "resolutions": [
+        {
+          "fingerprint": "sha256:6ca1c547a4b343a617d0f0f154d7ed253cd10a757505ea0d7608dbe1dcb89f53",
+          "candidate_id": "lc-20260812-12b7570bd14e",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-08-21T11:56:00+08:00"
+        },
+        {
+          "fingerprint": "sha256:abcdbdc8170dd351ad1de1a3d141acc91abca4be9cdc18eca15a1372cdbec71c",
+          "candidate_id": "lc-20260727-0a42e3af93e0",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-07-27T15:45:14+08:00"
+        },
+        {
+          "fingerprint": "sha256:e0a6fb9be26f047167058f38eac42c068faabf9c9eaec1418b967ec58d6a165e",
+          "candidate_id": "lc-20260727-3627c280b2b3",
+          "status": "rejected",
+          "target_ref": null,
+          "resolved_at": "2026-07-27T15:45:14+08:00"
+        }
+      ]
+    }
+  },
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-22T18:09:01+08:00",
+  "finalized_at": "2026-07-22T18:09:01+08:00",
+  "updated_at": "2026-08-21T11:56:00+08:00",
+  "expectation": {
+    "summary": "让 history 只保存可随 Git 同步的 canonical TaskRecord，pending 即时派生，并把并发锁迁到 runs/global/wb-finalize/state",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "history 现仅保留 canonical TaskRecord；pending、反馈和 doctor 均不依赖缓存，新锁路径已由单测和生产 doctor 证实。任务范围内验证通过。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}

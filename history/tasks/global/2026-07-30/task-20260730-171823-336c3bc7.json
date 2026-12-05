@@ -1,0 +1,207 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260730-171823-336c3bc7",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "image_processing",
+    "tags": [
+      "content"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "调整锦鲤星期五优惠券抽奖图尺寸",
+  "goal": "将用户提供的活动图调整为520×416px且小于2MB，并尽量保持清晰度",
+  "expectation": {
+    "summary": "获得一张准确为520×416px、文件小于2MB且内容清晰完整的PNG图片",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "输出图片为520×416px且文件小于2MB",
+        "status": "met",
+        "evidence_refs": [
+          "validation:image-dimensions",
+          "validation:file-size"
+        ]
+      },
+      {
+        "summary": "主标题、优惠券和书封内容完整，无明显裁切或锐化伪影",
+        "status": "met",
+        "evidence_refs": [
+          "validation:visual-review"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "outputs/锦鲤星期五抽奖优惠券-520x416/锦鲤星期五抽奖优惠券-520x416.png"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "产物经视觉与Pillow验证为520×416px、395.3KiB，内容完整清晰。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "这个图尺寸调整为520 × 416px，大小不超过2m",
+      "redaction_applied": false
+    },
+    {
+      "sequence": 2,
+      "kind": "image_understanding",
+      "text": "红金色锦鲤星期五抽奖活动图，包含0731期、抽奖活动、0.1折优惠券、7折购书券及多套书籍。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "not_applicable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-finalize",
+        "why": "本轮生成了图片交付物，需要保存脱敏任务记录并核对完成证据",
+        "what": "检查尺寸、大小、可读取性与视觉完整性并记录收尾",
+        "how": "读取产物元数据、运行Pillow验证和视觉检查后调用manager记录",
+        "status": "completed",
+        "result": "验证通过，任务按success关闭"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "从1402×1122原图进行双阶段高质量缩放、局部对比度与适度锐化，生成精确尺寸PNG",
+        "step_sequences": [
+          1
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "图片已按要求生成，尺寸、大小、视觉完整性和可读取性验证全部通过。"
+  },
+  "execution_result": {
+    "summary": "生成520×416px PNG活动图，大小395.3KiB；主标题、优惠券、书籍与装饰元素完整。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "outputs/锦鲤星期五抽奖优惠券-520x416/锦鲤星期五抽奖优惠券-520x416.png"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "work/resize_raffle_coupon_520x416.py"
+      },
+      {
+        "path": "outputs/锦鲤星期五抽奖优惠券-520x416/锦鲤星期五抽奖优惠券-520x416.png"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "视觉检查通过，主标题、优惠券与书封完整且无明显裁切",
+        "status": "reported"
+      },
+      {
+        "summary": "Pillow verify通过，图片可正常读取",
+        "status": "reported"
+      },
+      {
+        "summary": "像素尺寸为520×416",
+        "status": "reported"
+      },
+      {
+        "summary": "文件大小395.3KiB，小于2MB",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "固定520×416像素会限制极小书封文字的可读性，但不影响主视觉内容"
+      }
+    ],
+    "next_steps": []
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "输入图片仅保存脱敏语义，不保存原始图片或附件路径。"
+    ]
+  },
+  "git_evidence": {
+    "status": "not_applicable",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "采用确定性双阶段缩放与锐化，不使用生成式重绘",
+        "rationale": "活动图包含大量中文标题、书名和券面文字，生成式重绘存在文字变形或内容改错风险",
+        "alternatives": [
+          "生成式重绘",
+          "单次缩放"
+        ],
+        "evidence_refs": [
+          "validation:visual-review"
+        ]
+      }
+    ],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent已依据尺寸、大小、视觉与可读取性验证判定success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": "~/Documents/Codex/2026-07-20/ni-h",
+    "cwd_kind": "home_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-30T17:18:23+08:00",
+  "finalized_at": "2026-07-30T17:18:23+08:00",
+  "updated_at": "2026-07-30T17:18:23+08:00"
+}

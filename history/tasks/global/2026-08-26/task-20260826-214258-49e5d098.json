@@ -1,0 +1,219 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260826-214258-49e5d098",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "skill-rename",
+    "tags": [
+      "wb-plan",
+      "wb-design",
+      "routing"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "将 plan Skill 改名为 wb-plan 并审计规划设计边界",
+  "goal": "把 skills/plan 的正式 Skill ID、目录、注册、路由和 Codex/Claude 投影迁移为 wb-plan，并基于当前源码梳理 wb-plan 与 wb-design 的能力、Stage、使用方式和冲突边界。",
+  "expectation": {
+    "summary": "把 skills/plan 的正式 Skill ID、目录、注册、路由和 Codex/Claude 投影迁移为 wb-plan，并基于当前源码梳理 wb-plan 与 wb-design 的能力、Stage、使用方式和冲突边界。",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "wb-plan 改名已完成，旧 plan 投影已清理，新 ID 已通过显式与精确短语路由；能力审计确认 wb-plan 具有六个逻辑阶段但无正式 Model Stage，wb-design 具有五个 controller/schema Stage。"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "用户要求 skills/plan/ 改为 wb-plan，并详细列出 wb-design 与 wb-plan 的全部能力、Stage、使用方式和冲突场景。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-create-skill",
+        "why": "完成路由给当前 owner 的用户目标",
+        "what": "把 skills/plan 的正式 Skill ID、目录、注册、路由和 Codex/Claude 投影迁移为 wb-plan，并基于当前源码梳理 wb-plan 与 wb-design 的能力、Stage、使用方式和冲突边界。",
+        "how": "按照 wb-create-skill contract 执行并回读结果",
+        "status": "completed",
+        "result": "wb-plan 改名已完成，旧 plan 投影已清理，新 ID 已通过显式与精确短语路由；能力审计确认 wb-plan 具有六个逻辑阶段但无正式 Model Stage，wb-design 具有五个 controller/schema Stage。"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "wb-plan 改名已完成，旧 plan 投影已清理，新 ID 已通过显式与精确短语路由；能力审计确认 wb-plan 具有六个逻辑阶段但无正式 Model Stage，wb-design 具有五个 controller/schema Stage。",
+        "step_sequences": [
+          1
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "wb-plan 改名已完成，旧 plan 投影已清理，新 ID 已通过显式与精确短语路由；能力审计确认 wb-plan 具有六个逻辑阶段但无正式 Model Stage，wb-design 具有五个 controller/schema Stage。"
+  },
+  "execution_result": {
+    "summary": "wb-plan 改名已完成，旧 plan 投影已清理，新 ID 已通过显式与精确短语路由；能力审计确认 wb-plan 具有六个逻辑阶段但无正式 Model Stage，wb-design 具有五个 controller/schema Stage。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-plan/SKILL.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-plan/references/workflow.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-plan/references/integration.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "skills/wb-plan/"
+      },
+      {
+        "path": "configs/skills.yaml"
+      },
+      {
+        "path": "skills/index.json"
+      },
+      {
+        "path": "apps/agent/conf/skill-routing.yaml"
+      },
+      {
+        "path": "apps/workspace/conf/agent-commands.yaml"
+      },
+      {
+        "path": "rules/core-routing.md"
+      },
+      {
+        "path": "rules/routing-policy.md"
+      },
+      {
+        "path": "skills/wb-chat/"
+      },
+      {
+        "path": "apps/agent/conf/validation-selection.yaml"
+      },
+      {
+        "path": "apps/agent/validation_selector.py"
+      },
+      {
+        "path": "apps/agent/tests/test_validation_selector.py"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "validation-selector passed (receipt=vr_68ed0e7ab4a4675975738387)",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-plan tests: 7 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "routing tests: 64 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "skill control-plane tests: 139 passed",
+        "status": "reported"
+      },
+      {
+        "summary": "skill doctor: 0 errors, 0 warnings",
+        "status": "reported"
+      },
+      {
+        "summary": "Codex and Claude projections resolve to skills/wb-plan",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "wb-design interactive role and delegation strategy are still defined in design_controller rather than skills/wb-subagent/config/stages.json; central model tier and effort selection therefore do not apply to those stages."
+      },
+      {
+        "summary": "Semantic routing evaluation remains partial because only 22 of 65 cases have captured predictions."
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "If desired, separately migrate wb-design interactive stage execution policy into wb-subagent without changing its business Stage contracts."
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": []
+  },
+  "git_evidence": {
+    "status": "not_recorded",
+    "repositories": []
+  },
+  "decision_context": {
+    "decisions": [],
+    "constraints": [],
+    "contracts": []
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "owner result receipt records verified success",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-26T21:42:58+08:00",
+  "finalized_at": "2026-08-26T21:42:58+08:00",
+  "updated_at": "2026-08-26T21:42:58+08:00"
+}

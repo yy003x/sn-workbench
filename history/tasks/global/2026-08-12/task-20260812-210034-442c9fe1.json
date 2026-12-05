@@ -1,0 +1,379 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260812-210034-442c9fe1",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "governance",
+      "skill"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": [
+      "task-20260812-193831-cb48ef05"
+    ]
+  },
+  "title": "落地 wb-design 五阶段设计工作流与 cc 独立审查",
+  "goal": "将 wb-design 收敛为需求定义、架构设计、独立审查、设计确认与落地计划、实现后 contract 收敛五阶段，并建立三轮原位审查状态机",
+  "expectation": {
+    "summary": "五阶段语义、状态流、同一 pending 原位改造、max=3 自动通过和 cc 审查 prompt 均完成落地且可验证",
+    "source": "explicit",
+    "acceptance_criteria": [
+      {
+        "summary": "五个 Stage 的 executor 映射与状态机符合用户定义",
+        "status": "met",
+        "evidence_refs": [
+          "configs/skills-execution.yaml",
+          "wb/agent/design_controller.py"
+        ]
+      },
+      {
+        "summary": "critic 通过隔离的 sn-cli exec cc 返回强约束结构化审查结果",
+        "status": "met",
+        "evidence_refs": [
+          "skills/wb-design/prompts/critic.md",
+          "validation:real-cc-smoke"
+        ]
+      },
+      {
+        "summary": "设计不通过时原位修改同一 pending，最多三轮后进入 passed_by_limit 并保留 findings",
+        "status": "met",
+        "evidence_refs": [
+          "apps/agent/tests/test_design_controller.py"
+        ]
+      }
+    ],
+    "expected_artifacts": [
+      {
+        "summary": "wb-design 五阶段 controller、skill、prompt、配置、schema、tests 与 current contracts"
+      }
+    ],
+    "authorization_scope": "local_write",
+    "assessment": {
+      "status": "met",
+      "summary": "task-owned diff 已通过 selector 全套验证，live cc profile 与真实审查 smoke 均通过"
+    }
+  },
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "好的，对于整个工作阶段我希望这样定义：阶段一需求定义；阶段二架构设计；阶段三审查且不通过时原位改造；阶段四最多三轮后自动通过并生成落地步骤；阶段五对照 diff、tests 和 pending design 给出 contract 收敛建议。按照这个来落地，并判断每一步使用 host_agent 还是 sn-cli；审查建议使用 sn-cli exec cc。",
+      "redaction_applied": false
+    }
+  ],
+  "routing_trace": {
+    "status": "not_applicable",
+    "entries": [],
+    "final_owner": null
+  },
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-design",
+        "why": "用户明确要求重构 wb-design 工作阶段与状态流",
+        "what": "定义五阶段语义、executor 边界、原位审查循环与授权门禁",
+        "how": "回读现行 controller、配置、active schema-v2 状态和 current contracts 后更新 canonical workflow",
+        "status": "completed",
+        "result": "五阶段与状态契约已一致"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-create-skill",
+        "why": "改动涉及 skill prompt、references、执行配置与生成索引约束",
+        "what": "同步 wb-design skill 文案、五个 prompt、references 和 stage 配置",
+        "how": "按 source skill 与 config owner 更新并运行 skill index/router/doctor 校验",
+        "status": "completed",
+        "result": "skill 控制面验证通过"
+      },
+      {
+        "sequence": 3,
+        "skill": "wb-work",
+        "why": "用户已明确授权本地落地与修复",
+        "what": "实现 controller、schema、配置和回归测试",
+        "how": "使用 task-owned 文件范围修改并执行定向测试与 validation selector",
+        "status": "completed",
+        "result": "controller 与测试已完成"
+      },
+      {
+        "sequence": 4,
+        "skill": "wb-finalize",
+        "why": "实质实现任务完成后需要持久化脱敏语义快照",
+        "what": "记录本次预期、执行证据、决策与未提交 Git 状态",
+        "how": "通过 wb-finalize manager 写入 TaskRecord V2 并回读验证",
+        "status": "completed",
+        "result": "TaskRecord 已闭环"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "完成五阶段落地、失败重试修正、全套验证和真实 cc smoke",
+        "step_sequences": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "五阶段 controller、状态机、cc 审查隔离、prompt、文档与回归测试均已落地并通过机器验证"
+  },
+  "execution_result": {
+    "summary": "wb-design 已按五阶段运行：四个连续性阶段使用 host_agent，critic 使用 fail-closed sn-cli exec cc；设计在同一 pending 上最多三轮原位收敛，确认后生成计划，实现后进入 contract_update_pending",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "documents/designs/contracts/wb-design-sn-cli.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-design/SKILL.md"
+      },
+      {
+        "kind": "artifact",
+        "ref": "skills/wb-design/prompts/critic.md"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": "wb/agent/design_controller.py"
+      },
+      {
+        "path": "configs/skills-execution.yaml"
+      },
+      {
+        "path": "configs/wb-design.yaml"
+      },
+      {
+        "path": "apps/agent/conf/skill-runtime.yaml"
+      },
+      {
+        "path": "apps/agent/conf/schemas/wb-design-workflow.schema.json"
+      },
+      {
+        "path": "apps/agent/tests/test_design_controller.py"
+      },
+      {
+        "path": "apps/agent/tests/test_skill_execution.py"
+      },
+      {
+        "path": "apps/agent/tests/test_wb_model_dispatch.py"
+      },
+      {
+        "path": "skills/wb-design/SKILL.md"
+      },
+      {
+        "path": "skills/wb-design/README.md"
+      },
+      {
+        "path": "skills/wb-design/prompts/readiness-review.md"
+      },
+      {
+        "path": "skills/wb-design/prompts/architecture.md"
+      },
+      {
+        "path": "skills/wb-design/prompts/critic.md"
+      },
+      {
+        "path": "skills/wb-design/prompts/implementation-plan.md"
+      },
+      {
+        "path": "skills/wb-design/prompts/reconcile-review.md"
+      },
+      {
+        "path": "skills/wb-design/references/context-pack-contract.md"
+      },
+      {
+        "path": "skills/wb-design/references/feature-design-template.md"
+      },
+      {
+        "path": "skills/wb-design/references/phase-validation.md"
+      },
+      {
+        "path": "skills/wb-design/references/requirements-intake.md"
+      },
+      {
+        "path": "skills/wb-design/references/storage-boundary.md"
+      },
+      {
+        "path": "documents/designs/contracts/runtime-current.md"
+      },
+      {
+        "path": "documents/designs/contracts/wb-design-discussion-preparation-handoff.md"
+      },
+      {
+        "path": "documents/designs/contracts/wb-design-sn-cli.md"
+      },
+      {
+        "path": "documents/designs/contracts/workbench-agent-sn-cli.md"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "76 个定向 controller/skill dispatch tests 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "validation selector：151 个 wb-design/API tests 与 147 个 skill control-plane tests 通过",
+        "status": "reported"
+      },
+      {
+        "summary": "wb-design doctor、skill index/router/doctor、skill execution validate、config doctor 全部通过",
+        "status": "reported"
+      },
+      {
+        "summary": "live sn-cli profile check cc 通过，真实 sn-cli exec cc smoke 返回 schema-valid revise 与 4 条 findings",
+        "status": "reported"
+      },
+      {
+        "summary": "sandbox-exec workspace 写入拒绝测试通过，真实 smoke 前后 guarded files 与 worktree status 未变化",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "passed_by_limit 可能保留 unresolved findings；后续用户确认和 implementation 授权仍是独立门禁"
+      },
+      {
+        "summary": "critic 当前依赖 macOS sandbox-exec 与 live cc profile，任一不可用时 fail closed 并要求显式重试"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "如需 Git 交付，另行授权本地 commit；当前未暂存、未提交、未 push"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "仅记录 task-owned 文件和本轮实际验证；未把工作区其它并发改动归入本任务"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "9be5cdbe4540fb27228eeaf912b1a2190d44d428",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          "wb/agent/design_controller.py",
+          "configs/skills-execution.yaml",
+          "configs/wb-design.yaml",
+          "apps/agent/conf/skill-runtime.yaml",
+          "apps/agent/conf/schemas/wb-design-workflow.schema.json",
+          "apps/agent/tests/test_design_controller.py",
+          "apps/agent/tests/test_skill_execution.py",
+          "apps/agent/tests/test_wb_model_dispatch.py",
+          "skills/wb-design/SKILL.md",
+          "skills/wb-design/prompts/critic.md",
+          "skills/wb-design/references/phase-validation.md",
+          "documents/designs/contracts/wb-design-sn-cli.md"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "仅阶段三 critic 使用 sn-cli exec cc，其余四阶段由 host_agent 完成",
+        "rationale": "需求和确认阶段依赖当前对话与授权连续性；critic 输入闭合且需要独立视角，适合一次性 CLI 审查",
+        "alternatives": [
+          "全部使用 host_agent",
+          "全部使用 sn-cli Session Stage"
+        ],
+        "evidence_refs": [
+          "configs/skills-execution.yaml",
+          "validation:profile-check-cc"
+        ]
+      },
+      {
+        "summary": "第三轮 revise 标记 passed_by_limit，但不覆盖用户确认或实施授权",
+        "rationale": "满足有界收敛要求，同时保留 unresolved findings 与既有安全授权边界",
+        "alternatives": [
+          "无限循环",
+          "第三轮无条件授予实施权限"
+        ],
+        "evidence_refs": [
+          "wb/agent/design_controller.py",
+          "skills/wb-design/SKILL.md"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "blocked 只表示缺少权威事实或用户决策，不计入三轮自动通过"
+      },
+      {
+        "summary": "未执行 Git commit 或 push；保留并发存在的无关工作区改动"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "documents/designs/contracts/wb-design-sn-cli.md",
+        "summary": "五阶段混合执行、三轮审查和状态流的当前契约"
+      },
+      {
+        "ref": "skills/wb-design/SKILL.md",
+        "summary": "wb-design 当前人读 Workflow 与安全边界"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据 selector 与真实 cc smoke 判定 success，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "routing_quality": "unknown",
+    "expected_skill": null,
+    "comment": "",
+    "responses": [],
+    "received_at": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-08-12T21:00:34+08:00",
+  "finalized_at": "2026-08-12T21:00:34+08:00",
+  "updated_at": "2026-08-12T21:00:34+08:00"
+}

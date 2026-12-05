@@ -1,0 +1,255 @@
+{
+  "schema_version": 2,
+  "task_id": "task-20260724-163455-59e1ede7",
+  "project_id": "global",
+  "scope": {
+    "kind": "global",
+    "primary_project_id": null,
+    "project_ids": []
+  },
+  "classification": {
+    "task_type": "implementation",
+    "tags": [
+      "git",
+      "submodule",
+      "cleanup"
+    ]
+  },
+  "relations": {
+    "parent_task_id": null,
+    "related_task_ids": [],
+    "supersedes_task_ids": []
+  },
+  "title": "移除 domain-refactor Git submodule",
+  "goal": "从 ai-workbench 完整移除 domain-refactor 子模块登记、工作树和父仓集成依赖，同时保护并行未提交改动。",
+  "original_inputs": [
+    {
+      "sequence": 1,
+      "kind": "text",
+      "text": "把当前仓库里面的 git submodule 去掉吧， 我不需要domain-refactor 这个子模块了",
+      "redaction_applied": false
+    }
+  ],
+  "execution_process": {
+    "steps": [
+      {
+        "sequence": 1,
+        "skill": "wb-git",
+        "why": "目标是删除父仓中的 Git submodule 及相关 Git/目录契约",
+        "what": "核对子模块本地状态后注销并删除 gitlink、.gitmodules 和父仓中的初始化、投影、验证、目录引用",
+        "how": "确认子模块 clean 且 HEAD 与 origin/main 一致，执行 git submodule deinit 与 git rm；使用定点补丁清理父仓引用，并将 .git/modules 缓存移入废纸篓",
+        "status": "completed",
+        "result": "domain-refactor 不再注册为 submodule，工作树与 live 引用已清除"
+      },
+      {
+        "sequence": 2,
+        "skill": "wb-finalize",
+        "why": "实质删除任务完成后保存脱敏结果、验证与未提交状态",
+        "what": "记录删除范围、可恢复元数据、验证和并行脏改保护情况",
+        "how": "通过 TaskRecord V2 manager 写入 global history，不复制 diff 或无关工作区内容",
+        "status": "completed",
+        "result": "任务按 success 闭环"
+      }
+    ],
+    "attempts": [
+      {
+        "sequence": 1,
+        "status": "success",
+        "summary": "子模块及父仓集成引用已完整移除，定向验证和 quick gate 全部通过",
+        "step_sequences": [
+          1,
+          2
+        ],
+        "blockers": []
+      }
+    ]
+  },
+  "agent_assessment": {
+    "status": "success",
+    "summary": "domain-refactor 的 .gitmodules 登记、160000 gitlink、工作树、父仓初始化/投影/验证/目录契约均已移除；192 项 quick gate 全部通过。"
+  },
+  "execution_result": {
+    "summary": "ai-workbench 已不再包含或初始化 domain-refactor submodule；本机模块元数据已移入废纸篓以便必要时恢复。",
+    "artifacts": [
+      {
+        "kind": "artifact",
+        "ref": "domain-refactor submodule removal"
+      }
+    ],
+    "changed_files": [
+      {
+        "path": ".gitmodules"
+      },
+      {
+        "path": "domain-refactor"
+      },
+      {
+        "path": "AGENTS.md"
+      },
+      {
+        "path": "Makefile"
+      },
+      {
+        "path": "README.md"
+      },
+      {
+        "path": "configs/workspace.yaml"
+      },
+      {
+        "path": "scripts/bootstrap.sh"
+      },
+      {
+        "path": "scripts/validate.sh"
+      },
+      {
+        "path": "wb/cli/validate_root_layout.py"
+      }
+    ],
+    "validations": [
+      {
+        "summary": "子模块删除前确认工作树 clean，HEAD=d3dbfef 与 origin/main 一致",
+        "status": "reported"
+      },
+      {
+        "summary": "git submodule status、git ls-files -s 和 local submodule config 均无 domain-refactor 输出",
+        "status": "reported"
+      },
+      {
+        "summary": "live rg 扫描排除 history/runs 后无 domain-refactor、domain-service-extraction、skip-submodules 或 Git submodule 残留",
+        "status": "reported"
+      },
+      {
+        "summary": "root layout JSON 与 validator 通过；bash -n、make skill check、bootstrap 两种 dry-run 均通过",
+        "status": "reported"
+      },
+      {
+        "summary": "bash scripts/validate.sh --quick: 192 passed, 0 warnings, 0 failed",
+        "status": "reported"
+      }
+    ],
+    "risks": [
+      {
+        "summary": "本轮未提交：.gitmodules 与 domain-refactor 删除已由 git rm 暂存；父仓集成文件保持 unstaged，其中 README.md、scripts/bootstrap.sh、scripts/validate.sh 含并行既有改动。"
+      }
+    ],
+    "next_steps": [
+      {
+        "summary": "如需 Git 交付，应只按本轮路径和实际 diff 处理，并继续保护并行脏改；本轮未执行 commit 或 push。"
+      }
+    ]
+  },
+  "evidence_quality": {
+    "source": "native",
+    "input_completeness": "complete",
+    "validation": "recorded",
+    "notes": [
+      "只记录本轮 submodule 清理文件；未把其它工作树改动归入本任务。"
+    ]
+  },
+  "git_evidence": {
+    "status": "recorded",
+    "repositories": [
+      {
+        "repository": ".",
+        "branch": "main",
+        "base_commit": "ca9c8bc8bbe37d049b46a238d196478142e6a312",
+        "result_commits": [],
+        "related_commits": [],
+        "delivery": "working_tree",
+        "changed_paths": [
+          ".gitmodules",
+          "domain-refactor",
+          "AGENTS.md",
+          "Makefile",
+          "README.md",
+          "configs/workspace.yaml",
+          "scripts/bootstrap.sh",
+          "scripts/validate.sh",
+          "wb/cli/validate_root_layout.py"
+        ]
+      }
+    ]
+  },
+  "decision_context": {
+    "decisions": [
+      {
+        "summary": "移除父仓中的全部 domain-refactor 集成，不仅删除 gitlink。",
+        "rationale": "仅删除 gitlink 会让 make skill、bootstrap、quick validation、root layout 和 AGENTS 继续引用不存在的目录。",
+        "alternatives": [
+          "只删除 gitlink 并保留失效引用",
+          "永久删除本机 .git/modules 元数据"
+        ],
+        "evidence_refs": [
+          ".gitmodules",
+          "Makefile",
+          "scripts/bootstrap.sh",
+          "scripts/validate.sh",
+          "configs/workspace.yaml"
+        ]
+      }
+    ],
+    "constraints": [
+      {
+        "summary": "保护当前工作树中的并行未提交改动，不暂存或覆盖无关文件内容。"
+      }
+    ],
+    "contracts": [
+      {
+        "ref": "configs/workspace.yaml",
+        "summary": "移除 .gitmodules 根文件和 domain-refactor 根目录声明。"
+      }
+    ]
+  },
+  "user_feedback": {
+    "status": "not_requested",
+    "reason": "Agent 已依据 Git 状态、引用扫描和完整 quick gate 判定删除完成，默认闭环；后续仅接收问题补充",
+    "question": null,
+    "completion": "unknown",
+    "satisfaction": "unknown",
+    "comment": "",
+    "responses": [],
+    "received_at": null,
+    "routing_quality": "unknown",
+    "expected_skill": null
+  },
+  "learning_signal": {
+    "needs_review": false,
+    "reasons": [],
+    "candidate_refs": [],
+    "insight_refs": []
+  },
+  "extensions": {},
+  "lifecycle_status": "closed",
+  "provenance": {
+    "recorder": "wb-finalize",
+    "cwd": ".",
+    "cwd_kind": "workspace_relative",
+    "runtime_dependency": "none",
+    "record_kind": "task_semantic_snapshot",
+    "record_format": "workbench-task-record/v2"
+  },
+  "safety": {
+    "redaction_applied": false,
+    "redaction_count": 0,
+    "contains_provider_transcript": false
+  },
+  "created_at": "2026-07-24T16:34:55+08:00",
+  "finalized_at": "2026-07-24T16:34:55+08:00",
+  "updated_at": "2026-07-24T16:34:55+08:00",
+  "expectation": {
+    "summary": "从 ai-workbench 完整移除 domain-refactor 子模块登记、工作树和父仓集成依赖，同时保护并行未提交改动。",
+    "source": "derived_from_goal",
+    "acceptance_criteria": [],
+    "expected_artifacts": [],
+    "authorization_scope": "unknown",
+    "assessment": {
+      "status": "met",
+      "summary": "domain-refactor 的 .gitmodules 登记、160000 gitlink、工作树、父仓初始化/投影/验证/目录契约均已移除；192 项 quick gate 全部通过。"
+    }
+  },
+  "routing_trace": {
+    "status": "unavailable",
+    "entries": [],
+    "final_owner": null
+  }
+}
