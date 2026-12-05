@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wb-skills.local/wb-work/execution-progress.schema.json",
+  "title": "wb-work-progress/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "plan_digest", "status", "tasks"],
+  "properties": {
+    "schema_version": {"const": "wb-work-progress/v1"},
+    "plan_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "status": {"enum": ["running", "success", "partial", "failed", "blocked"]},
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["task_id", "status", "dependencies", "changed_paths", "validation", "blockers"],
+        "properties": {
+          "task_id": {"type": "string", "pattern": "^T[1-9][0-9]*$"},
+          "status": {"enum": ["pending", "running", "completed", "skipped", "failed", "blocked"]},
+          "dependencies": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+          "changed_paths": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+          "validation": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["command", "status"],
+              "properties": {
+                "command": {"type": "string", "minLength": 1},
+                "status": {"enum": ["pass", "fail", "not_run"]}
+              }
+            }
+          },
+          "blockers": {"type": "array", "items": {"type": "string"}},
+          "skip_evidence": {"type": "string"}
+        }
+      }
+    }
+  }
+}

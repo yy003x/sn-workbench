@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-workbench.local/schemas/session-evidence-export-v1.json",
+  "title": "SessionEvidenceExport v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "source", "thread_id", "created_at", "updated_at", "status", "source_digest", "messages"],
+  "properties": {
+    "schema_version": {"const": "SessionEvidenceExport/v1"},
+    "source": {"enum": ["codex-app-server", "sn-cli"]},
+    "thread_id": {"type": "string", "minLength": 1},
+    "created_at": {"type": "string", "format": "date-time"},
+    "updated_at": {"type": "string", "format": "date-time"},
+    "status": {"type": "string", "minLength": 1},
+    "source_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "messages": {"type": "array", "items": {"type": "object"}}
+  }
+}

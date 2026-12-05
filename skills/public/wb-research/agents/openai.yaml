@@ -1,0 +1,4 @@
+interface:
+  display_name: "wb-research"
+  short_description: "外部事实 evidence、来源计划和证据包整理"
+  default_prompt: "使用 $wb-research 处理 source-check、evidence-pack、claim map 和设计输入证据。"

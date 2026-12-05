@@ -1,0 +1,500 @@
+# GENERATED FROM configs/skills.yaml; DO NOT EDIT.
+schema_version: 1
+description: Workbench 确定性短语路由、语义候选边界与路由质量门槛；由 Agent Runtime 读取，不接受本机覆盖。
+exact_match_policy: globally unique normalized complete phrase
+fallback_skill: sn-chat
+intent_families:
+- id: ask
+  label: 问、查、了解
+  entry_skill: sn-chat
+  skills:
+  - sn-chat
+  - wb-repo
+  - sn-knowledge
+  - wb-research
+- id: design
+  label: 讨论、判断、设计、规划
+  entry_skill: wb-plan
+  skills:
+  - wb-plan
+  - wb-instruction
+  - wb-naming
+- id: work
+  label: 做、改、修、验证
+  entry_skill: wb-work
+  skills:
+  - wb-work
+- id: operate
+  label: 看运行、停止、恢复
+  entry_skill: sn-cli-ops
+  skills:
+  - sn-cli-ops
+- id: deliver
+  label: 提交
+  entry_skill: wb-git
+  skills:
+  - wb-git
+- id: learn
+  label: 复盘、优化自己
+  entry_skill: sn-learning
+  skills:
+  - sn-learning
+automatic_skills:
+- sn-finalize
+explicit_only_skills: []
+semantic_only_skills: []
+quality_gate:
+  metric: top1_owner_accuracy
+  minimum: 0.95
+  minimum_accepted_precision: 0.95
+  minimum_coverage: 0.7
+  minimum_route_contract_accuracy: 1.0
+  dataset: apps/agent/conf/skill-routing-cases.json
+  semantic_predictions_required: true
+  zero_false_positive_skills:
+  - wb-git
+  - sn-cli-ops
+routes:
+- id: engineering-naming
+  target:
+    skill: wb-naming
+  exact_phrases:
+  - 给这个项目起名
+  - 给项目起名
+  - 评审这个产品名
+  - 优化项目命名
+  kind: business
+- id: repository-structure-design
+  target:
+    skill: wb-naming
+    mode: structure
+  exact_phrases:
+  - 设计项目目录骨架
+  - 给项目设计目录骨架
+  - 根据项目功能设计目录骨架
+  kind: business
+- id: repository-convention-audit
+  target:
+    skill: wb-naming
+    mode: audit
+  exact_phrases:
+  - 审计项目命名和目录结构
+  - 检查项目命名和目录结构
+  kind: business
+- id: repository-understand
+  target:
+    skill: wb-repo
+    mode: context
+    workflow: understand
+  exact_phrases:
+  - 看下当前项目实现了什么功能
+  - 看一下当前项目实现了什么功能
+  - 看看当前项目实现了什么功能
+  - 看下当前项目都实现了什么功能
+  - 看下这项目实现了什么功能
+  - 看看这项目实现了什么功能
+  - 看看这个项目实现了什么功能
+  - 这个项目实现了什么功能
+  - 看下项目实现了什么功能
+  - 看看项目实现了什么功能
+  - 看下当前仓库实现了什么功能
+  - 当前项目实现了哪些功能
+  - 看下当前项目有哪些功能
+  - 这个项目提供了什么功能
+  - 看下项目提供什么服务
+  - 看下当前项目提供了哪些服务
+  - 帮我梳理当前项目的功能
+  - 帮我梳理这个项目实现的功能
+  - 了解一下当前项目
+  - 帮我理解当前项目
+  - 完整理解当前项目
+  kind: business
+- id: repository-summary
+  target:
+    skill: wb-repo
+    mode: context
+    workflow: summary
+  exact_phrases:
+  - 快速看下当前项目结构
+  - 看下当前项目结构
+  - 快速总结当前项目
+  kind: business
+- id: explain-code
+  target:
+    skill: wb-repo
+    mode: context
+    workflow: explain-code
+  exact_phrases:
+  - 解释一下这段代码
+  - 看下这段代码做了什么
+  kind: business
+- id: read-document
+  target:
+    skill: wb-repo
+    mode: context
+    workflow: read-doc
+  exact_phrases:
+  - 看下这个文档
+  - 读一下这个文档
+  kind: business
+- id: work-implement
+  target:
+    skill: wb-work
+    mode: implement
+  exact_phrases:
+  - 按照方案实现
+  - 执行这个修改
+  - 修改当前项目
+  kind: business
+- id: work-repair
+  target:
+    skill: wb-work
+    mode: repair
+  exact_phrases:
+  - 按照诊断修复
+  - 修复这个问题
+  kind: business
+- id: work-validate
+  target:
+    skill: wb-work
+    mode: validate
+  exact_phrases:
+  - 运行相关验证
+  - 验证当前改动
+  kind: business
+- id: repository-diagnose
+  target:
+    skill: wb-repo
+    mode: diagnose
+  exact_phrases:
+  - 帮我定位这个问题
+  - 看下为什么报错
+  - 诊断这个问题
+  kind: business
+- id: repository-health
+  target:
+    skill: wb-repo
+    mode: health
+  exact_phrases:
+  - 扫描当前项目质量
+  - 检查当前项目健康状态
+  - 看下当前项目有哪些问题
+  kind: business
+- id: knowledge-search
+  target:
+    skill: sn-knowledge
+    mode: search
+  exact_phrases:
+  - 查一下项目知识库
+  - 搜索项目知识库
+  kind: business
+- id: knowledge-sync
+  target:
+    skill: sn-knowledge
+    mode: sync
+  exact_phrases:
+  - 重建项目知识索引
+  - 同步本地知识库
+  kind: business
+- id: data-management
+  target:
+    skill: sn-lifecycle
+  exact_phrases:
+  - 预览可归档数据
+  - 扫描项目历史数据
+  - 查看项目瘦身状态
+  kind: operator
+- id: external-research
+  target:
+    skill: wb-research
+  exact_phrases:
+  - 查一下最新官方资料
+  - 调研这个外部工具
+  kind: business
+- id: planning-discuss
+  target:
+    skill: wb-plan
+    mode: discuss
+  exact_phrases:
+  - 一起讨论一下这个存储模型
+  - 先讨论这个架构，不形成计划
+  kind: business
+- id: planning-decision
+  target:
+    skill: wb-plan
+    mode: decide
+  exact_phrases:
+  - 帮我判断这个方案
+  - 评估这个方案
+  - 看看这个方案是否合理
+  - 帮我做个技术判断
+  - 这个 owner 划分合理吗
+  - 这个方案 A 和 B 哪个更好
+  - Kafka 和 NATS 这个项目应该选哪个
+  kind: business
+- id: planning-design
+  target:
+    skill: wb-plan
+    mode: design
+  exact_phrases:
+  - 帮我设计实现方案
+  - 把这个想法整理成方案
+  - 帮我设计一个 Agent Runtime
+  - 给 Context Compact 做一个技术方案
+  - 这个 API 怎么重构比较好
+  - 先给我设计方案，不执行
+  kind: business
+- id: execution-plan
+  target:
+    skill: wb-plan
+    mode: plan
+  exact_phrases:
+  - 先规划这个功能
+  - 先给我规划
+  - 帮我做个执行计划
+  - 把这个需求整理成可执行计划
+  - 帮我规划 Redis 缓存怎么加
+  - 给这个需求出执行计划
+  - 给我完整的落地计划
+  kind: business
+- id: task-instruction
+  target:
+    skill: wb-instruction
+  exact_phrases:
+  - 把这段需求整理成 Task Instruction
+  - 把这段需求整理成任务指令
+  - 把我的描述整理成给 AI 执行的任务指令
+  - 只把下面内容整理成任务指令，不要执行
+  kind: business
+- id: cli-ops
+  target:
+    skill: sn-cli-ops
+  exact_phrases:
+  - 查看 sn-cli session
+  - 查看 sn-cli run
+  - tmux 里的 sn-cli task 卡住了
+  - Workbench API 服务起来了吗
+  kind: operator
+- id: git
+  target:
+    skill: wb-git
+  exact_phrases:
+  - 提交当前改动
+  - 暂存并提交当前改动
+  - 查看当前 git 状态
+  - 提交当前未提交代码
+  - 提交当前代码
+  - 提交所有修改
+  kind: operator
+- id: learning
+  target:
+    skill: sn-learning
+  exact_phrases:
+  - 查看 learning candidates
+  - 拒绝 learning candidate
+  kind: operator
+- id: learning-training
+  target:
+    skill: sn-training
+  exact_phrases:
+  - 执行 learning candidate
+  - 训练 learning candidate
+  kind: operator
+semantic_routing:
+  enabled: true
+  stage: sn-chat.route
+  self_accept_threshold: 0.92
+  model_accept_threshold: 0.8
+  minimum_margin: 0.15
+  max_history_messages: 8
+  max_message_chars: 2000
+  max_task_records: 3
+  max_task_age_days: 30
+  max_context_bytes: 24000
+  model_timeout_seconds: 60
+skill_policies:
+  wb-plan:
+    category: public
+    visibility: public
+    semantic: global
+    object_gate: null
+    explicit_user: allow
+    canonical: global
+    scope: global
+    projects:
+    - global
+  sn-chat:
+    category: public
+    visibility: public
+    semantic: never
+    object_gate: null
+    explicit_user: allow
+    canonical: never
+    scope: global
+    projects: []
+  wb-instruction:
+    category: public
+    visibility: public
+    semantic: global
+    object_gate: null
+    explicit_user: allow
+    canonical: global
+    scope: global
+    projects: []
+  sn-create-skill:
+    category: internal_service
+    visibility: hidden
+    semantic: never
+    object_gate: null
+    explicit_user: deny
+    canonical: never
+    scope: internal
+    projects: []
+  sn-finalize:
+    category: internal_service
+    visibility: developer
+    semantic: never
+    object_gate: null
+    explicit_user: operator
+    canonical: never
+    scope: global
+    projects: []
+  wb-git:
+    category: internal_service
+    visibility: developer
+    semantic: never
+    object_gate: null
+    explicit_user: operator
+    canonical: never
+    scope: global
+    projects: []
+  sn-knowledge:
+    category: scoped_service
+    visibility: developer
+    semantic: scoped
+    object_gate: null
+    explicit_user: gated
+    canonical: scoped
+    scope: project
+    projects:
+    - global
+  sn-learning:
+    category: internal_service
+    visibility: developer
+    semantic: never
+    object_gate: null
+    explicit_user: operator
+    canonical: never
+    scope: global
+    projects: []
+  sn-training:
+    category: internal_service
+    visibility: developer
+    semantic: never
+    object_gate: null
+    explicit_user: operator
+    canonical: never
+    scope: global
+    projects: []
+  sn-memory:
+    category: internal_service
+    visibility: developer
+    semantic: never
+    object_gate: null
+    explicit_user: operator
+    canonical: never
+    scope: global
+    projects:
+    - global
+  sn-model:
+    category: internal_adapter
+    visibility: hidden
+    semantic: never
+    object_gate: null
+    explicit_user: deny
+    canonical: never
+    scope: internal
+    projects: []
+  wb-naming:
+    category: public
+    visibility: public
+    semantic: global
+    object_gate: null
+    explicit_user: allow
+    canonical: global
+    scope: global
+    projects: []
+  wb-repo:
+    category: public
+    visibility: public
+    semantic: global
+    object_gate: null
+    explicit_user: allow
+    canonical: global
+    scope: global
+    projects:
+    - global
+  wb-research:
+    category: public
+    visibility: public
+    semantic: global
+    object_gate: null
+    explicit_user: allow
+    canonical: global
+    scope: global
+    projects:
+    - global
+  sn-subagent:
+    category: internal_adapter
+    visibility: hidden
+    semantic: never
+    object_gate: null
+    explicit_user: deny
+    canonical: never
+    scope: internal
+    projects: []
+  sn-rules:
+    category: internal_service
+    visibility: hidden
+    semantic: never
+    object_gate: null
+    explicit_user: deny
+    canonical: never
+    scope: internal
+    projects: []
+  sn-cli-ops:
+    category: scoped_service
+    visibility: developer
+    semantic: gated
+    object_gate:
+      type: host_runtime_object
+      objects:
+      - sn_cli_session
+      - sn_cli_run
+      - sn_cli_tmux
+      - sn_cli_runtime
+      - sn_cli_server
+      - workbench_service
+    explicit_user: allow
+    canonical: scoped
+    scope: host
+    projects: []
+  wb-work:
+    category: public
+    visibility: public
+    semantic: global
+    object_gate: null
+    explicit_user: allow
+    canonical: global
+    scope: global
+    projects: []
+  sn-lifecycle:
+    category: internal_service
+    visibility: developer
+    semantic: never
+    object_gate: null
+    explicit_user: operator
+    canonical: never
+    scope: global
+    projects:
+    - global

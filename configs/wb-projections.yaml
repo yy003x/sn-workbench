@@ -1,0 +1,5 @@
+# 用途：Skill owner 配置或共享数据坐标；由全仓清单装配，不单独授予写权限。
+---
+control_plane:
+  projections:
+    home_envs: []

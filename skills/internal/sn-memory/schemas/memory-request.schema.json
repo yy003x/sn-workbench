@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-workbench.local/schemas/wb-memory-request-v1.json",
+  "title": "sn-memory request v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "operation"],
+  "properties": {
+    "schema_version": {"const": "wb-memory-request/v1"},
+    "operation": {"enum": ["upsert_memory", "sync_session_index"]},
+    "entry": {"type": "object"},
+    "entries": {"type": "array", "items": {"type": "object"}}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"operation": {"const": "upsert_memory"}}},
+      "then": {"required": ["entry"], "not": {"required": ["entries"]}}
+    },
+    {
+      "if": {"properties": {"operation": {"const": "sync_session_index"}}},
+      "then": {"required": ["entries"], "not": {"required": ["entry"]}}
+    }
+  ]
+}

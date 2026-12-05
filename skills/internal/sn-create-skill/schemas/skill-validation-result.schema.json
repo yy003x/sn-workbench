@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "skill-validation-result.schema.json",
+  "title": "PortableSkillValidationV2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "contract",
+    "assurance",
+    "skill",
+    "required_profile",
+    "capabilities",
+    "status",
+    "profiles",
+    "findings",
+    "warnings"
+  ],
+  "properties": {
+    "schema_version": {"const": 2},
+    "contract": {"const": "PORTABLE_SKILL_VALIDATION_V2"},
+    "assurance": {"const": "static"},
+    "skill": {"type": "string", "minLength": 1},
+    "required_profile": {"enum": ["compatible", "portable", "verified"]},
+    "capabilities": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+      "uniqueItems": true
+    },
+    "status": {"enum": ["pass", "fail"]},
+    "profiles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["compatible", "portable", "verified"],
+      "properties": {
+        "compatible": {"enum": ["pass", "fail"]},
+        "portable": {"enum": ["pass", "fail"]},
+        "verified": {"enum": ["pass", "fail", "review_required", "not_applicable"]}
+      }
+    },
+    "findings": {"$ref": "#/$defs/issues"},
+    "warnings": {"$ref": "#/$defs/issues"}
+  },
+  "$defs": {
+    "issues": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/issue"}
+    },
+    "issue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profile", "severity", "code", "path", "message"],
+      "properties": {
+        "profile": {"enum": ["compatible", "portable", "verified"]},
+        "severity": {"enum": ["error", "warning", "review"]},
+        "code": {"type": "string", "minLength": 1},
+        "path": {"type": "string", "minLength": 1},
+        "message": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

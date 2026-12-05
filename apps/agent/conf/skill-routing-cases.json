@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "naming",
+      "input": "给这个项目起名",
+      "context": {},
+      "expected_decision": "direct",
+      "expected_skill": "wb-naming",
+      "expected_contract": {
+        "project_id": null,
+        "mode": null,
+        "workflow": null
+      }
+    },
+    {
+      "id": "structure-design",
+      "input": "设计项目目录骨架",
+      "context": {},
+      "expected_decision": "direct",
+      "expected_skill": "wb-naming",
+      "expected_contract": {
+        "project_id": null,
+        "mode": "structure",
+        "workflow": null
+      }
+    },
+    {
+      "id": "convention-audit",
+      "input": "审计项目命名和目录结构",
+      "context": {},
+      "expected_decision": "direct",
+      "expected_skill": "wb-naming",
+      "expected_contract": {
+        "project_id": null,
+        "mode": "audit",
+        "workflow": null
+      }
+    },
+    {
+      "id": "missing-project",
+      "input": "帮我整理飞书周报",
+      "context": {},
+      "expected_decision": "clarify",
+      "expected_skill": "sn-chat",
+      "expected_contract": {
+        "project_id": null
+      }
+    },
+    {
+      "id": "ambiguous",
+      "input": "帮我处理一下",
+      "context": {},
+      "expected_decision": "clarify",
+      "expected_skill": "sn-chat",
+      "expected_contract": {
+        "project_id": null
+      }
+    }
+  ]
+}

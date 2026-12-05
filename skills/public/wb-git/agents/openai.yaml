@@ -1,0 +1,4 @@
+interface:
+  display_name: "wb-git"
+  short_description: "Git 全量本地提交与 Agent 直接分批交付"
+  default_prompt: "使用 $wb-git 在 Host 已验证授权的 Git worktree 中按明确 whole_worktree/scoped 范围本地提交并回读；authorization_ref 仅作引用，执行方式由 Host 明确选择。"

@@ -1,0 +1,6 @@
+interface:
+  display_name: "sn-chat"
+  short_description: "轻量问答、Workbench Skill 单 owner 分流与澄清入口"
+  default_prompt: "使用 $sn-chat 的 route Stage 回答轻量问题、从已刷新 Workbench catalog 选择唯一 owner，或澄清关键歧义。遵守已登记的目标 Stage 入口，不替业务 owner 选择模型或扩大授权。"
+policy:
+  allow_implicit_invocation: true

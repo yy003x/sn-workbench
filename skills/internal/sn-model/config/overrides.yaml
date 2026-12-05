@@ -1,0 +1,18 @@
+{
+  "schema_version": "wb-model-overrides/v1",
+  "overrides": {
+    "wb-git.commit": {
+      "profile": "commit",
+      "effort": null,
+      "fallback_profile": null,
+      "live_progress": true,
+      "timeout_seconds": 600,
+      "recover_on_failure": false
+    },
+    "sn-learning.review_synthesis": {
+      "profile": "cx-spark",
+      "effort": "xhigh",
+      "fallback_profile": null
+    }
+  }
+}

@@ -1,0 +1,60 @@
+# 用途：Skill owner 配置或共享数据坐标；由全仓清单装配，不单独授予写权限。
+---
+skills:
+  sn-knowledge:
+    enabled: true
+    structure:
+      scope: workbench
+      dependencies: []
+    contract_mode: stage
+    entry_stages:
+      default: inspect
+      status: inspect
+      doctor: inspect
+      validate-config: inspect
+      search: inspect
+      read: inspect
+      related: inspect
+      validate: inspect
+      process: prepare
+      prepare-pdf: prepare
+      prepare-pdf-batch: prepare
+      curate.scaffold: prepare
+      ingest: ingest
+      promote: ingest
+      archive: ingest
+      sync: ingest
+      curate.commit: ingest
+      mirror.promote: ingest
+      mirror.normalize: ingest
+      index: index
+      gc: index
+      curate.validate: validate
+    projects:
+    - global
+    data:
+      process:
+        runs: "<repo>/runs/<project>/knowledge"
+        run_journal: "<repo>/runs/<project>/wb-knowledge"
+      output:
+        knowledge_root: "@shared:project_knowledge"
+    taxonomy:
+      category: scoped_service
+      role: project_knowledge
+    visibility: developer
+    routing:
+      semantic: scoped
+    invocation:
+      explicit_user: gated
+    ownership:
+      canonical: scoped
+    scope:
+      kind: project
+    permissions:
+      operations:
+      - search
+      - read
+      - sync
+      - ingest
+      - validate
+    owner: knowledge

@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/sn-knowledge/knowledge-result.schema.json",
+  "title": "wb-knowledge-result/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "request_id",
+    "operation",
+    "processing_mode",
+    "status",
+    "target_root",
+    "sources",
+    "items",
+    "matches",
+    "fusion_records",
+    "writes",
+    "validation",
+    "receipt",
+    "unresolved"
+  ],
+  "properties": {
+    "schema_version": {"const": "wb-knowledge-result/v1"},
+    "request_id": {"type": "string", "minLength": 1, "maxLength": 160},
+    "operation": {
+      "enum": ["search", "read", "ingest", "sync", "index", "status", "doctor"]
+    },
+    "processing_mode": {"enum": ["single", "batch", "fusion"]},
+    "status": {"enum": ["success", "partial", "blocked", "failed"]},
+    "target_root": {"type": ["string", "null"]},
+    "sources": {
+      "type": "array",
+      "items": {"$ref": "source-identity.schema.json"}
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source_id", "status", "artifacts", "error"],
+        "properties": {
+          "source_id": {"type": "string"},
+          "status": {"enum": ["success", "skipped", "blocked", "failed"]},
+          "artifacts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["relative_path", "sha256", "media_type"],
+              "properties": {
+                "relative_path": {"type": "string", "minLength": 1},
+                "sha256": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+                "media_type": {"type": "string", "minLength": 3}
+              }
+            }
+          },
+          "error": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "matches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source_id", "location", "score", "readback"],
+        "properties": {
+          "source_id": {"type": "string"},
+          "location": {"type": "string", "minLength": 1},
+          "score": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+          "readback": {"type": "boolean"}
+        }
+      }
+    },
+    "fusion_records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["record_id", "source_ids", "statement", "provenance", "conflict_status"],
+        "properties": {
+          "record_id": {"type": "string", "minLength": 1},
+          "source_ids": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+          "statement": {"type": "string", "minLength": 1},
+          "provenance": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+          "conflict_status": {"enum": ["aligned", "conflicting", "unknown"]}
+        }
+      }
+    },
+    "writes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action", "relative_path", "sha256", "readback"],
+        "properties": {
+          "action": {"enum": ["create", "update", "index", "skip"]},
+          "relative_path": {"type": "string", "minLength": 1},
+          "sha256": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "readback": {"enum": ["match", "mismatch", "not_applicable"]}
+        }
+      }
+    },
+    "validation": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["check", "status", "evidence"],
+        "properties": {
+          "check": {"type": "string", "minLength": 1},
+          "status": {"enum": ["pass", "fail", "not_run"]},
+          "evidence": {"type": "string"}
+        }
+      }
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["input_digest", "actions", "checkpoints", "incomplete"],
+      "properties": {
+        "input_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "actions": {"type": "array", "items": {"type": "string"}},
+        "checkpoints": {"type": "array", "items": {"type": "string"}},
+        "incomplete": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "unresolved": {"type": "array", "items": {"type": "string"}}
+  }
+}

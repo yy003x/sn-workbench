@@ -1,0 +1,26 @@
+{
+  "id": "agent",
+  "type": "python-cli",
+  "source_roots": [
+    "apps/agent"
+  ],
+  "cmd": {
+    "agent": "apps.agent.__main__:main",
+    "finalize": "apps.agent.finalize:main",
+    "learning": "apps.agent.learning:main",
+    "rules": "apps.agent.rules_manager:main",
+    "context_project_summary": "apps.agent.context_project_summary:main",
+    "skill_index": "apps.agent.skill_index:main",
+    "skill_doctor": "apps.agent.skill_doctor:main",
+    "skill_governance": "apps.agent.skill_governance:main",
+    "skill_router": "apps.agent.skill_router:main",
+    "skill_routing_regression": "apps.agent.skill_routing_regression:main",
+    "tool_registry": "apps.agent.tool_registry:main",
+    "module": "python -m apps.agent"
+  },
+  "config_root": "apps/agent/conf",
+  "tool_metadata_roots": [
+    "apps/agent/conf/tools"
+  ],
+  "python_owner": "apps/agent"
+}

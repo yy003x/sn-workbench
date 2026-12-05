@@ -1,0 +1,339 @@
+# 用途：全仓 Skill 配置清单、跨项目数据坐标与路由治理；config_sources 是唯一显式装配清单。
+# Skill 专属配置由清单指向各 owner；禁止隐式扫描、本机覆盖和重复字段覆盖。
+schema_version: 4
+config_sources:
+  - configs/sn-learning-pipeline.yaml
+  - skills/public/wb-plan/config/workbench.yaml
+  - skills/internal/sn-chat/config/workbench.yaml
+  - skills/public/wb-instruction/config/workbench.yaml
+  - skills/internal/sn-create-skill/config/workbench.yaml
+  - skills/internal/sn-finalize/config/workbench.yaml
+  - skills/public/wb-git/config/workbench.yaml
+  - skills/internal/sn-knowledge/config/workbench.yaml
+  - skills/internal/sn-learning/config/workbench.yaml
+  - skills/internal/sn-training/config/workbench.yaml
+  - skills/internal/sn-memory/config/workbench.yaml
+  - skills/internal/sn-model/config/workbench.yaml
+  - skills/public/wb-naming/config/workbench.yaml
+  - skills/public/wb-repo/config/workbench.yaml
+  - skills/public/wb-research/config/workbench.yaml
+  - skills/internal/sn-subagent/config/workbench.yaml
+  - skills/internal/sn-rules/config/workbench.yaml
+  - skills/internal/sn-cli-ops/config/workbench.yaml
+  - skills/public/wb-work/config/workbench.yaml
+  - skills/internal/sn-lifecycle/config/workbench.yaml
+  - configs/wb-projections.yaml
+shared_paths:
+  project_knowledge: <repo>/knowledge
+control_plane:
+  lifecycle:
+    legacy_new_starts: false
+  routing:
+    route_kinds:
+      repository-understand: business
+      repository-summary: business
+      explain-code: business
+      read-document: business
+      work-implement: business
+      work-repair: business
+      work-validate: business
+      repository-diagnose: business
+      repository-health: business
+      knowledge-search: business
+      knowledge-sync: business
+      data-management: operator
+      external-research: business
+      planning-discuss: business
+      planning-decision: business
+      planning-design: business
+      execution-plan: business
+      engineering-naming: business
+      repository-structure-design: business
+      repository-convention-audit: business
+      task-instruction: business
+      cli-ops: operator
+      git: operator
+      learning: operator
+      learning-training: operator
+    schema_version: 1
+    description: Workbench 确定性短语路由、语义候选边界与路由质量门槛；由 Agent Runtime 读取，不接受本机覆盖。
+    exact_match_policy: globally unique normalized complete phrase
+    # 精确短语归一化后必须 globally unique（全局唯一）；internal skill 从生成索引派生，不在本文件重复登记。
+    fallback_skill: sn-chat
+    # 用户只需要记住这六类表达。skills 仍是实际 owner；sn-finalize 属于自动收口面，
+    # 不作为第七类用户入口。
+    intent_families:
+    - id: ask
+      label: 问、查、了解
+      entry_skill: sn-chat
+      skills:
+      - sn-chat
+      - wb-repo
+      - sn-knowledge
+      - wb-research
+    - id: design
+      label: 讨论、判断、设计、规划
+      entry_skill: wb-plan
+      skills:
+      - wb-plan
+      - wb-instruction
+      - wb-naming
+    - id: work
+      label: 做、改、修、验证
+      entry_skill: wb-work
+      skills:
+      - wb-work
+    - id: operate
+      label: 看运行、停止、恢复
+      entry_skill: sn-cli-ops
+      skills:
+      - sn-cli-ops
+    - id: deliver
+      label: 提交
+      entry_skill: wb-git
+      skills:
+      - wb-git
+    - id: learn
+      label: 复盘、优化自己
+      entry_skill: sn-learning
+      skills:
+      - sn-learning
+    automatic_skills:
+    - sn-finalize
+    explicit_only_skills: []
+    # 仅语义触发的用户业务入口；内部 manager 由 owner-local routing policy 排除。
+    semantic_only_skills: []
+    # quality_gate：路由评测指标、最低通过率与必须零误报的 skill；metric 当前为 top1_owner_accuracy。
+    quality_gate:
+      metric: top1_owner_accuracy
+      minimum: 0.95
+      minimum_accepted_precision: 0.95
+      minimum_coverage: 0.70
+      minimum_route_contract_accuracy: 1.00
+      dataset: apps/agent/conf/skill-routing-cases.json
+      semantic_predictions_required: true
+      zero_false_positive_skills:
+      - wb-git
+      - sn-cli-ops
+    # routes：id 唯一；target.mode 按目标 skill 支持的模式填写；exact_phrases 为完整归一化短语，不做子串匹配。
+    routes:
+    - id: engineering-naming
+      target:
+        skill: wb-naming
+      exact_phrases:
+      - 给这个项目起名
+      - 给项目起名
+      - 评审这个产品名
+      - 优化项目命名
+    - id: repository-structure-design
+      target:
+        skill: wb-naming
+        mode: structure
+      exact_phrases:
+      - 设计项目目录骨架
+      - 给项目设计目录骨架
+      - 根据项目功能设计目录骨架
+    - id: repository-convention-audit
+      target:
+        skill: wb-naming
+        mode: audit
+      exact_phrases:
+      - 审计项目命名和目录结构
+      - 检查项目命名和目录结构
+    - id: repository-understand
+      target:
+        skill: wb-repo
+        mode: context
+        workflow: understand
+      exact_phrases:
+      - 看下当前项目实现了什么功能
+      - 看一下当前项目实现了什么功能
+      - 看看当前项目实现了什么功能
+      - 看下当前项目都实现了什么功能
+      - 看下这项目实现了什么功能
+      - 看看这项目实现了什么功能
+      - 看看这个项目实现了什么功能
+      - 这个项目实现了什么功能
+      - 看下项目实现了什么功能
+      - 看看项目实现了什么功能
+      - 看下当前仓库实现了什么功能
+      - 当前项目实现了哪些功能
+      - 看下当前项目有哪些功能
+      - 这个项目提供了什么功能
+      - 看下项目提供什么服务
+      - 看下当前项目提供了哪些服务
+      - 帮我梳理当前项目的功能
+      - 帮我梳理这个项目实现的功能
+      - 了解一下当前项目
+      - 帮我理解当前项目
+      - 完整理解当前项目
+    - id: repository-summary
+      target:
+        skill: wb-repo
+        mode: context
+        workflow: summary
+      exact_phrases:
+      - 快速看下当前项目结构
+      - 看下当前项目结构
+      - 快速总结当前项目
+    - id: explain-code
+      target:
+        skill: wb-repo
+        mode: context
+        workflow: explain-code
+      exact_phrases:
+      - 解释一下这段代码
+      - 看下这段代码做了什么
+    - id: read-document
+      target:
+        skill: wb-repo
+        mode: context
+        workflow: read-doc
+      exact_phrases:
+      - 看下这个文档
+      - 读一下这个文档
+    - id: work-implement
+      target:
+        skill: wb-work
+        mode: implement
+      exact_phrases:
+      - 按照方案实现
+      - 执行这个修改
+      - 修改当前项目
+    - id: work-repair
+      target:
+        skill: wb-work
+        mode: repair
+      exact_phrases:
+      - 按照诊断修复
+      - 修复这个问题
+    - id: work-validate
+      target:
+        skill: wb-work
+        mode: validate
+      exact_phrases:
+      - 运行相关验证
+      - 验证当前改动
+    - id: repository-diagnose
+      target:
+        skill: wb-repo
+        mode: diagnose
+      exact_phrases:
+      - 帮我定位这个问题
+      - 看下为什么报错
+      - 诊断这个问题
+    - id: repository-health
+      target:
+        skill: wb-repo
+        mode: health
+      exact_phrases:
+      - 扫描当前项目质量
+      - 检查当前项目健康状态
+      - 看下当前项目有哪些问题
+    - id: knowledge-search
+      target:
+        skill: sn-knowledge
+        mode: search
+      exact_phrases:
+      - 查一下项目知识库
+      - 搜索项目知识库
+    - id: knowledge-sync
+      target:
+        skill: sn-knowledge
+        mode: sync
+      exact_phrases:
+      - 重建项目知识索引
+      - 同步本地知识库
+    - id: data-management
+      target:
+        skill: sn-lifecycle
+      exact_phrases:
+      - 预览可归档数据
+      - 扫描项目历史数据
+      - 查看项目瘦身状态
+    - id: external-research
+      target:
+        skill: wb-research
+      exact_phrases:
+      - 查一下最新官方资料
+      - 调研这个外部工具
+    - id: planning-discuss
+      target:
+        skill: wb-plan
+        mode: discuss
+      exact_phrases:
+      - 一起讨论一下这个存储模型
+      - 先讨论这个架构，不形成计划
+    - id: planning-decision
+      target:
+        skill: wb-plan
+        mode: decide
+      exact_phrases:
+      - 帮我判断这个方案
+      - 评估这个方案
+      - 看看这个方案是否合理
+      - 帮我做个技术判断
+      - 这个 owner 划分合理吗
+      - 这个方案 A 和 B 哪个更好
+      - Kafka 和 NATS 这个项目应该选哪个
+    - id: planning-design
+      target:
+        skill: wb-plan
+        mode: design
+      exact_phrases:
+      - 帮我设计实现方案
+      - 把这个想法整理成方案
+      - 帮我设计一个 Agent Runtime
+      - 给 Context Compact 做一个技术方案
+      - 这个 API 怎么重构比较好
+      - 先给我设计方案，不执行
+    - id: execution-plan
+      target:
+        skill: wb-plan
+        mode: plan
+      exact_phrases:
+      - 先规划这个功能
+      - 先给我规划
+      - 帮我做个执行计划
+      - 把这个需求整理成可执行计划
+      - 帮我规划 Redis 缓存怎么加
+      - 给这个需求出执行计划
+      - 给我完整的落地计划
+    - id: task-instruction
+      target:
+        skill: wb-instruction
+      exact_phrases:
+      - 把这段需求整理成 Task Instruction
+      - 把这段需求整理成任务指令
+      - 把我的描述整理成给 AI 执行的任务指令
+      - 只把下面内容整理成任务指令，不要执行
+    - id: cli-ops
+      target:
+        skill: sn-cli-ops
+      exact_phrases:
+      - 查看 sn-cli session
+      - 查看 sn-cli run
+      - tmux 里的 sn-cli task 卡住了
+      - Workbench API 服务起来了吗
+    - id: git
+      target:
+        skill: wb-git
+      exact_phrases:
+      - 提交当前改动
+      - 暂存并提交当前改动
+      - 查看当前 git 状态
+      - 提交当前未提交代码
+      - 提交当前代码
+      - 提交所有修改
+    - id: learning
+      target:
+        skill: sn-learning
+      exact_phrases:
+      - 查看 learning candidates
+      - 拒绝 learning candidate
+    - id: learning-training
+      target:
+        skill: sn-training
+      exact_phrases:
+      - 执行 learning candidate
+      - 训练 learning candidate

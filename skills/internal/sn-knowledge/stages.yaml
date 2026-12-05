@@ -1,0 +1,91 @@
+{
+  "schema_version": "portable-skill-stages/v1",
+  "skill": "sn-knowledge",
+  "stages": {
+    "inspect": {
+      "description": "读取项目知识与配置健康状态",
+      "input": "明确 project、source 或查询",
+      "output": "来源可追踪的查询结果和检查报告",
+      "effects": {
+        "class": "readonly"
+      },
+      "delegation": {
+        "role": "knowledge_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "prepare": {
+      "description": "物化和规范化显式知识输入",
+      "input": "SourceIdentity、目标路径和已有授权",
+      "output": "带 provenance 的规范化资料",
+      "effects": {
+        "class": "local_write"
+      },
+      "delegation": {
+        "role": "knowledge_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "ingest": {
+      "description": "入库、晋升或归档明确知识来源",
+      "input": "project、SourceIdentity、preview 和授权",
+      "output": "KnowledgeChangeReceipt 与内容/index readback",
+      "effects": {
+        "class": "local_write"
+      },
+      "delegation": {
+        "role": "knowledge_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "index": {
+      "description": "重建派生知识索引",
+      "input": "project knowledge roots 与索引写授权",
+      "output": "可重建索引及来源回读",
+      "effects": {
+        "class": "local_write"
+      },
+      "delegation": {
+        "role": "knowledge_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "validate": {
+      "description": "验证 curated 内容与溯源",
+      "input": "curated 文档、schema 和 source identity",
+      "output": "确定性校验结果",
+      "effects": {
+        "class": "readonly"
+      },
+      "delegation": {
+        "role": "knowledge_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    }
+  }
+}

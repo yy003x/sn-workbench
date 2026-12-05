@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "LearningCandidate/v2",
+  "title": "Portable Learning Candidate v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "candidate_id", "topic_key", "revision",
+    "candidate_digest", "cycle_id", "semantic_class", "scope", "target",
+    "signals", "evidence", "gate", "proposal", "safety", "lifecycle"
+  ],
+  "properties": {
+    "schema_version": {"const": "LearningCandidate/v2"},
+    "candidate_id": {"type": "string", "pattern": "^lc-[0-9]{8}-[0-9a-f]{8,16}$"},
+    "topic_key": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+    "revision": {"type": "integer", "minimum": 1},
+    "candidate_digest": {"$ref": "#/$defs/digest"},
+    "cycle_id": {"type": "string", "minLength": 1, "maxLength": 160},
+    "semantic_class": {
+      "enum": ["preference", "method", "failure_prevention", "routing", "domain_knowledge", "tooling", "governance"]
+    },
+    "scope": {"$ref": "#/$defs/scope"},
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {"type": {"enum": ["memory", "rule", "skill", "code", "config", "knowledge"]}}
+    },
+    "signals": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/signal"}},
+    "evidence": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/evidence"}},
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "checks"],
+      "properties": {
+        "status": {"const": "passed"},
+        "checks": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/gateCheck"}}
+      }
+    },
+    "proposal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["problem", "desired_behavior", "change_outline", "constraints", "exclusions", "acceptance_cases", "recovery_expectations"],
+      "properties": {
+        "problem": {"type": "string", "minLength": 1},
+        "desired_behavior": {"type": "string", "minLength": 1},
+        "change_outline": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "constraints": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "exclusions": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "acceptance_cases": {"type": "array", "minItems": 3, "items": {"$ref": "#/$defs/acceptanceCase"}},
+        "recovery_expectations": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["risk_class", "required_owner", "forbidden_changes", "redacted", "contains_raw_transcript", "contains_secrets", "contains_personal_identity"],
+      "properties": {
+        "risk_class": {"enum": ["low", "medium", "high"]},
+        "required_owner": {"type": "string", "minLength": 1},
+        "forbidden_changes": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "redacted": {"const": true},
+        "contains_raw_transcript": {"const": false},
+        "contains_secrets": {"const": false},
+        "contains_personal_identity": {"const": false}
+      }
+    },
+    "lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "created_at", "updated_at"],
+      "properties": {
+        "status": {"enum": ["ready_for_training", "in_training", "resolved", "superseded", "blocked"]},
+        "created_at": {"type": "string", "format": "date-time"},
+        "updated_at": {"type": "string", "format": "date-time"},
+        "supersedes": {"type": "string", "minLength": 1},
+        "training_run_ref": {"$ref": "#/$defs/logicalRef"},
+        "resolution_ref": {"$ref": "#/$defs/logicalRef"},
+        "blocked_reason": {"type": "string", "minLength": 1, "maxLength": 2000}
+      }
+    }
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "logicalRef": {"type": "string", "minLength": 1, "pattern": "^(?!/|~|[A-Za-z]:[\\\\]).+"},
+    "signal": {"enum": ["repeated_friction", "validated_success", "stable_method", "stable_preference", "explicit_request", "routing_mismatch"]},
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "project_ids"],
+      "properties": {
+        "kind": {"enum": ["repo", "project", "multi_project"]},
+        "project_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}}
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "fingerprint", "independence_key", "signal", "source", "maturity", "current", "claim"],
+      "properties": {
+        "ref": {"$ref": "#/$defs/logicalRef"},
+        "fingerprint": {"$ref": "#/$defs/digest"},
+        "independence_key": {"type": "string", "minLength": 1},
+        "signal": {"$ref": "#/$defs/signal"},
+        "source": {"enum": ["task_record", "session_digest", "user_statement"]},
+        "maturity": {"enum": ["observed", "corroborated", "validated", "user_confirmed"]},
+        "current": {"type": "boolean"},
+        "claim": {"type": "string", "minLength": 1},
+        "validation_ref": {"$ref": "#/$defs/logicalRef"}
+      }
+    },
+    "gateCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["signal", "required_maturity", "min_independent_evidence", "evidence_fingerprints", "status"],
+      "properties": {
+        "signal": {"$ref": "#/$defs/signal"},
+        "required_maturity": {"enum": ["corroborated", "validated", "user_confirmed"]},
+        "min_independent_evidence": {"type": "integer", "minimum": 1},
+        "evidence_fingerprints": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/digest"}},
+        "status": {"const": "passed"}
+      }
+    },
+    "acceptanceCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["case_id", "kind", "objective", "oracle"],
+      "properties": {
+        "case_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"},
+        "kind": {"enum": ["positive", "boundary", "regression"]},
+        "objective": {"type": "string", "minLength": 1},
+        "oracle": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "wb-instruction"
+  short_description: "将口语任务整理成可直接执行的任务指令"
+  default_prompt: "使用 $wb-instruction 先简短说明目标和语义检查；信息不足每轮提 3 个问题，不足 3 个不凑数，回答后重检直到足够。说明已核对的范围、禁止项和准备状态，按请求交付忠实的 Task Instruction；已有 ready Plan 不再包装，不输出实施计划，不执行底层工作，也不把语义 READY 当授权。"

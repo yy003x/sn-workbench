@@ -1,0 +1,40 @@
+{
+  "schema_version": "portable-skill-stages/v1",
+  "skill": "sn-model",
+  "stages": {
+    "dispatch": {
+      "description": "执行一次闭合无头请求并记录真实执行元数据",
+      "input": "ModelExecutionRequest/v1 和 Host 已有授权",
+      "output": "原始结果与 ModelExecutionReceipt/v1；业务完成由调用 owner 校验",
+      "effects": {
+        "class": "local_write"
+      },
+      "delegation": {
+        "role": "model_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "inspect": {
+      "description": "校验部署策略或解析一次执行计划",
+      "input": "闭合 request 或显式部署配置",
+      "output": "配置/能力检查或调用计划，不调用模型",
+      "effects": {
+        "class": "readonly"
+      },
+      "delegation": {
+        "role": "model_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    }
+  }
+}

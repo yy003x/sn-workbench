@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sinan.local/schema/learning-targets.schema.json",
+  "title": "Workbench learning target registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "targets"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "targets": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/target"
+      }
+    }
+  },
+  "$defs": {
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner_kind",
+        "owner_id",
+        "execution_skill",
+        "manager_id",
+        "supported_scopes",
+        "change_contract",
+        "receipt_contract",
+        "risk_class"
+      ],
+      "properties": {
+        "owner_kind": {
+          "enum": [
+            "self",
+            "manager",
+            "skill"
+          ]
+        },
+        "owner_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "execution_skill": {
+          "type": ["string", "null"],
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "manager_id": {
+          "type": ["string", "null"],
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "supported_scopes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "repo",
+              "project",
+              "multi_project"
+            ]
+          }
+        },
+        "change_contract": {"type": "string", "minLength": 1},
+        "receipt_contract": {"type": "string", "minLength": 1},
+        "risk_class": {"enum": ["low", "medium", "high"]}
+      }
+    }
+  }
+}

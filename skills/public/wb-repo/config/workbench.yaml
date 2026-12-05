@@ -1,0 +1,32 @@
+# 用途：Skill owner 配置或共享数据坐标；由全仓清单装配，不单独授予写权限。
+---
+skills:
+  wb-repo:
+    enabled: true
+    structure:
+      scope: public
+      dependencies: []
+    contract_mode: basic
+    bindings:
+      workbench:
+        projects:
+        - global
+    taxonomy:
+      category: public
+      role: repository_analysis
+    visibility: public
+    routing:
+      semantic: global
+    invocation:
+      explicit_user: allow
+    ownership:
+      canonical: global
+    scope:
+      kind: global
+    permissions:
+      operations:
+      - inspect
+      - investigate
+      - health_scan
+      - understand
+    owner: wb-repo

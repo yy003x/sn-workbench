@@ -1,0 +1,93 @@
+{
+  "schema_version": "portable-skill-stages/v1",
+  "skill": "wb-repo",
+  "stages": {
+    "inspect": {
+      "description": "Read and explain one bounded repository object without claiming repository-wide coverage.",
+      "input": "A repository root and one bounded code, configuration, document, or command question.",
+      "output": "A concise evidence-backed explanation with explicit scope limits.",
+      "effects": {"class": "readonly"},
+      "delegation": {"role": "repository_reader"},
+      "execution_hints": {
+        "context": "inherit",
+        "isolation": "none",
+        "quality": "economy",
+        "parallelizable": false,
+        "durability": "ephemeral"
+      },
+      "completion": {"owner_validation": "required"},
+      "retry": {"after_start": "owner_decides"}
+    },
+    "investigate": {
+      "description": "Investigate repository behavior, reviews, diagnoses, or feedback using repository evidence and counter-evidence.",
+      "input": "A concrete change, symptom, or claim plus the target repository.",
+      "output": "A validated InvestigationResult/v1 with evidence paths, confidence, and remaining unknowns.",
+      "effects": {"class": "readonly"},
+      "delegation": {
+        "role": "repository_investigator",
+        "instructions": [
+          "Prefer current repository evidence over historical descriptions.",
+          "Distinguish verified facts, inference, and unknowns.",
+          "Do not modify repository files or Git state."
+        ]
+      },
+      "execution_hints": {
+        "context": "fresh",
+        "isolation": "preferred",
+        "quality": "strong",
+        "parallelizable": false,
+        "durability": "ephemeral"
+      },
+      "completion": {"owner_validation": "required"},
+      "retry": {"after_start": "forbidden"}
+    },
+    "health_scan": {
+      "description": "Analyze repository structure, current health, validation gaps, and maintainability risks.",
+      "input": "A repository-wide read-only snapshot and the owner health-report contract.",
+      "output": "A fixed-section health report validated before the owner writes it.",
+      "effects": {"class": "readonly"},
+      "delegation": {"role": "repository_health_analyst"},
+      "execution_hints": {
+        "context": "fresh",
+        "isolation": "preferred",
+        "quality": "balanced",
+        "parallelizable": true,
+        "durability": "ephemeral"
+      },
+      "completion": {"owner_validation": "required"},
+      "retry": {"after_start": "forbidden"}
+    },
+    "understand_evidence": {
+      "description": "Build a verifiable repository evidence model with observations, interpretations, unknowns, and citations.",
+      "input": "Repository discovery scope and the Repository Evidence Model contract.",
+      "output": "A strictly validated Repository Evidence Model JSON document.",
+      "effects": {"class": "readonly"},
+      "delegation": {"role": "repository_evidence_analyst"},
+      "execution_hints": {
+        "context": "fresh",
+        "isolation": "preferred",
+        "quality": "balanced",
+        "parallelizable": true,
+        "durability": "ephemeral"
+      },
+      "completion": {"owner_validation": "required"},
+      "retry": {"after_start": "forbidden"}
+    },
+    "understand_report": {
+      "description": "Synthesize a repository understanding report from validated evidence only.",
+      "input": "A closed and validated Repository Evidence Model payload.",
+      "output": "A fixed-section Markdown report with evidence citations.",
+      "effects": {"class": "readonly"},
+      "delegation": {"role": "repository_report_synthesizer"},
+      "execution_hints": {
+        "context": "fresh",
+        "isolation": "preferred",
+        "quality": "balanced",
+        "parallelizable": false,
+        "durability": "ephemeral"
+      },
+      "completion": {"owner_validation": "required"},
+      "retry": {"after_start": "forbidden"}
+    }
+  }
+}

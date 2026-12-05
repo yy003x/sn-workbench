@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sinan.local/schema/learning-config.schema.json",
+  "title": "Workbench learning policy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sources",
+    "review",
+    "signals",
+    "candidates"
+  ],
+  "properties": {
+    "sources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_records",
+        "session_digests",
+        "repository_contracts",
+        "rules",
+        "skills",
+        "configs",
+        "registered_outputs",
+        "scheduler",
+        "validation",
+        "lifecycle_reports",
+        "insights",
+        "memory",
+        "knowledge_metadata"
+      ],
+      "properties": {
+        "task_records": {
+          "type": "boolean"
+        },
+        "session_digests": {
+          "type": "boolean"
+        },
+        "repository_contracts": {
+          "type": "boolean"
+        },
+        "rules": {
+          "type": "boolean"
+        },
+        "skills": {
+          "type": "boolean"
+        },
+        "configs": {
+          "type": "boolean"
+        },
+        "registered_outputs": {
+          "type": "boolean"
+        },
+        "scheduler": {
+          "type": "boolean"
+        },
+        "validation": {
+          "type": "boolean"
+        },
+        "lifecycle_reports": {
+          "type": "boolean"
+        },
+        "insights": {
+          "type": "boolean"
+        },
+        "memory": {
+          "type": "boolean"
+        },
+        "knowledge_metadata": {
+          "type": "boolean"
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "interactive_window_days",
+        "scheduled_window_days",
+        "max_task_records"
+      ],
+      "properties": {
+        "interactive_window_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "scheduled_window_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_task_records": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "signals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repeated_friction_min_count",
+        "validated_success_min_count",
+        "stable_method_min_count"
+      ],
+      "properties": {
+        "repeated_friction_min_count": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "validated_success_min_count": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "stable_method_min_count": {
+          "type": "integer",
+          "minimum": 2
+        }
+      }
+    },
+    "candidates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_per_run",
+        "max_evidence_refs"
+      ],
+      "properties": {
+        "max_per_run": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_evidence_refs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

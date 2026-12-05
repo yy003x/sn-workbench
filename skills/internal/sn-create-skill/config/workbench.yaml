@@ -1,0 +1,55 @@
+# 用途：Skill owner 配置或共享数据坐标；由全仓清单装配，不单独授予写权限。
+---
+skills:
+  sn-create-skill:
+    enabled: true
+    structure:
+      scope: workbench
+      dependencies: []
+    contract_mode: stage
+    entry_stages:
+      default: inspect
+      analyze: inspect
+      design: inspect
+      review: inspect
+      validate: inspect
+      doctor: inspect
+      inspect: inspect
+      create: evolve
+      modify: evolve
+      refactor: evolve
+      rename: evolve
+      deprecate: evolve
+      evolve: evolve
+      move: evolve
+      set-dependencies: evolve
+      sync: projection
+      clean: projection
+      rollback: projection
+      package: package
+      relocate-projections: projection
+    taxonomy:
+      category: internal_service
+      role: skill_lifecycle
+    visibility: hidden
+    routing:
+      semantic: never
+    invocation:
+      explicit_user: deny
+    ownership:
+      canonical: never
+    scope:
+      kind: internal
+    permissions:
+      operations:
+      - analyze
+      - design
+      - create
+      - modify
+      - refactor
+      - review
+      - rename
+      - deprecate
+      - evolve
+      - validate
+      - package

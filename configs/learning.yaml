@@ -1,0 +1,51 @@
+# 用途：配置 Workbench repo 级学习扫描范围、复盘窗口、信号阈值和单次候选生成上限。
+# 本机覆盖：无；第一阶段不加载 configs/local/learning.yaml。
+# 安全：review 只消费 canonical TaskRecord/resolution 与 sn-finalize 生成的脱敏
+# SessionDigestIndex。其它数据源只进入 metadata/usage observation，不复制正文。
+sources:
+  # canonical TaskRecord 与 sn-learning resolution；可选值：true | false。
+  task_records: true
+  # sn-finalize 通过公开宿主 adapter 生成的脱敏 SessionDigest；可选值：true | false。
+  session_digests: true
+  # documents/designs/contracts 下的当前契约元数据；可选值：true | false。
+  repository_contracts: true
+  # rules 下的当前规则元数据；可选值：true | false。
+  rules: true
+  # skills 源资产与索引元数据；可选值：true | false。
+  skills: true
+  # configs 下的人读配置元数据；不扫描 .env、secret 或 configs/local；可选值：true | false。
+  configs: true
+  # configs/skills.yaml 登记的输出 inventory 与使用观察；可选值：true | false。
+  registered_outputs: true
+  # scheduler 配置、任务状态与日志统计；不读取日志正文；可选值：true | false。
+  scheduler: true
+  # config/root-layout/schedule/repo-health 验证摘要；可选值：true | false。
+  validation: true
+  # sn-lifecycle 报告目录元数据，用于识别清理反馈；可选值：true | false。
+  lifecycle_reports: true
+  # repo/project insight 目录元数据；可选值：true | false。
+  insights: true
+  # repo/project memory 目录元数据；不复制偏好正文；可选值：true | false。
+  memory: true
+  # project knowledge 的 index/manifest/metadata 文件统计；不读取知识正文；可选值：true | false。
+  knowledge_metadata: true
+
+review:
+  # 交互复盘窗口；可选值：整数 >= 1，单位为天。
+  interactive_window_days: 30
+  # 定时复盘窗口；可选值：整数 >= 1，单位为天。
+  scheduled_window_days: 7
+  # 单次最多读取的 TaskRecord 数；可选值：整数 >= 1。
+  max_task_records: 500
+signals:
+  # 重复摩擦进入 gate 的最小次数；可选值：整数 >= 2。
+  repeated_friction_min_count: 2
+  # 已验证成功进入 gate 的最小次数；可选值：整数 >= 2。
+  validated_success_min_count: 2
+  # 稳定方法进入 gate 的最小次数；可选值：整数 >= 2。
+  stable_method_min_count: 2
+candidates:
+  # 单次最多生成的 pending candidate 数；可选值：整数 >= 1。
+  max_per_run: 5
+  # 单个 candidate 最多引用的 canonical evidence 数；可选值：整数 >= 1。
+  max_evidence_refs: 20

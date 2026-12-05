@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-workbench.local/schemas/training-request-v2.json",
+  "title": "TrainingRequest v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "run_id", "phase", "candidate", "cases"],
+  "properties": {
+    "schema_version": {"const": "TrainingRequest/v2"},
+    "run_id": {"type": "string", "minLength": 1},
+    "phase": {"enum": ["pre_change", "post_change"]},
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidate_id", "revision", "candidate_digest", "target_type", "scope"],
+      "properties": {
+        "candidate_id": {"type": "string", "minLength": 1},
+        "revision": {"type": "integer", "minimum": 1},
+        "candidate_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "target_type": {"type": "string", "minLength": 1},
+        "scope": {"type": "object"}
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["case_id", "kind", "description", "expected", "observation"],
+        "properties": {
+          "case_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"},
+          "kind": {"enum": ["positive", "boundary", "regression"]},
+          "description": {"type": "string", "minLength": 1},
+          "expected": {"enum": ["pass", "reject"]},
+          "observation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["outcome", "runner", "evidence_ref", "evidence_digest", "returncode"],
+            "properties": {
+              "outcome": {"enum": ["pass", "reject", "unknown"]},
+              "runner": {"enum": ["candidate_validator", "scope_validator", "command", "owner_receipt"]},
+              "evidence_ref": {"type": "string", "minLength": 1},
+              "evidence_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+              "returncode": {"type": ["integer", "null"]}
+            }
+          }
+        }
+      }
+    }
+  }
+}

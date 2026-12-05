@@ -1,0 +1,57 @@
+{
+  "schema_version": "portable-skill-stages/v1",
+  "skill": "sn-subagent",
+  "stages": {
+    "plan": {
+      "description": "将闭合请求适配到明确的原生 Host 能力",
+      "input": "SubagentRequest/v2 和明确工具能力",
+      "output": "SubagentLaunchPlan/v2；不自行启动或扩权",
+      "effects": {
+        "class": "readonly"
+      },
+      "delegation": {
+        "role": "subagent_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "receipt": {
+      "description": "记录实际原生实例启动事实",
+      "input": "已验证 launch plan 与 Host 观察到的启动状态",
+      "output": "SubagentLaunchReceipt/v2",
+      "effects": {
+        "class": "readonly"
+      },
+      "delegation": {
+        "role": "subagent_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "inspect": {
+      "description": "验证原生适配部署配置",
+      "input": "host capability/quality 配置",
+      "output": "确定性验证结果",
+      "effects": {
+        "class": "readonly"
+      },
+      "delegation": {
+        "role": "subagent_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    }
+  }
+}

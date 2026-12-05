@@ -1,0 +1,4 @@
+interface:
+  display_name: "wb-work"
+  short_description: "执行本地实现、修复与真实验证"
+  default_prompt: "使用 $wb-work 先简短提示，主动核对信息、授权和环境；有 Plan 直接使用，无 Plan 的简单任务收敛闭合任务说明。信息不足每轮提 3 个问题，不足 3 个不凑数，回答后重检；已授权且信息足够就继续实施、验证与回读，不贴完整计划或索要重复执行口令。只要求准备则不改动；根因、设计和 Skill 对象分别交对应 owner。"

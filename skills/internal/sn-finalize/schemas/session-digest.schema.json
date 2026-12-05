@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-workbench.local/schemas/session-digest-v1.json",
+  "title": "SessionDigest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["entry_id", "cycle_id", "task_id", "project_ids", "topic", "summary", "skill_ids", "artifact_refs", "source_ref", "source_digest", "archive_ref", "finalized_at", "source_status", "redacted", "contains_raw_transcript", "tool_names"],
+  "properties": {
+    "entry_id": {"type": "string", "minLength": 1},
+    "cycle_id": {"type": "string", "minLength": 1},
+    "task_id": {"type": "string", "minLength": 1},
+    "project_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "topic": {"type": "string", "minLength": 1},
+    "summary": {"type": "string", "minLength": 1},
+    "skill_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "artifact_refs": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "source_ref": {"type": "string", "minLength": 1},
+    "source_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "archive_ref": {"type": "string"},
+    "finalized_at": {"type": "string", "format": "date-time"},
+    "source_status": {"type": "string", "minLength": 1},
+    "redacted": {"const": true},
+    "contains_raw_transcript": {"const": false},
+    "tool_names": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
+  }
+}

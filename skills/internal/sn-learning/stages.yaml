@@ -1,0 +1,111 @@
+{
+  "schema_version": "portable-skill-stages/v1",
+  "skill": "sn-learning",
+  "stages": {
+    "review_synthesis": {
+      "description": "从 TaskRecord 确定性 eligible signals 合成有界候选批次。",
+      "input": "闭合 eligible signals、scope/target allowlist 与最大候选数。",
+      "output": "candidate_drafts JSON；owner 验证引用、证据成熟度、候选语义与字段。",
+      "effects": {
+        "class": "readonly"
+      },
+      "delegation": {
+        "role": "learning_candidate_synthesizer",
+        "instructions": [
+          "不得发明 evidence、授权或 validation；只能使用输入中的 eligible signals。"
+        ]
+      },
+      "execution_hints": {
+        "context": "fresh",
+        "isolation": "preferred",
+        "quality": "strong",
+        "parallelizable": false,
+        "durability": "ephemeral"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "inspect": {
+      "description": "读取学习候选、配置与证据检查",
+      "input": "有界查询和当前候选 store",
+      "output": "候选或 gate/doctor 结果",
+      "effects": {
+        "class": "readonly"
+      },
+      "delegation": {
+        "role": "learning_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "review": {
+      "description": "从合格脱敏证据生成候选并落盘",
+      "input": "TaskRecord/SessionDigest、window 和候选写入授权",
+      "output": "候选 digest、确定性证据 gate 与写入回读",
+      "effects": {
+        "class": "local_write"
+      },
+      "delegation": {
+        "role": "learning_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "candidate": {
+      "description": "管理精确候选及既有 promotion 生命周期",
+      "input": "Candidate revision/digest、状态操作和 owner receipt",
+      "output": "候选状态及 resolution readback",
+      "effects": {
+        "class": "local_write"
+      },
+      "delegation": {
+        "role": "learning_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "session_review_synthesis": {
+      "description": "从脱敏 SessionDigest 中合成跨独立 Session 的候选批次。",
+      "input": "SessionDigestIndex/v1 的有界脱敏 entries、source_digest 与 entry_id。",
+      "output": "candidate_drafts JSON；每项至少两个独立 current corroborated Session 证据。",
+      "effects": {
+        "class": "readonly"
+      },
+      "delegation": {
+        "role": "learning_candidate_synthesizer",
+        "instructions": [
+          "不得发明 evidence、授权或 validation；只能使用输入中的 eligible signals。"
+        ]
+      },
+      "execution_hints": {
+        "context": "fresh",
+        "isolation": "preferred",
+        "quality": "strong",
+        "parallelizable": false,
+        "durability": "ephemeral"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    }
+  }
+}

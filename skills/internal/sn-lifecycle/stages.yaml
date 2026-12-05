@@ -1,0 +1,108 @@
+{
+  "schema_version": "portable-skill-stages/v1",
+  "skill": "sn-lifecycle",
+  "stages": {
+    "inspect": {
+      "description": "读取登记数据和归档状态",
+      "input": "登记 scope/root 的受限查询",
+      "output": "状态及完整性报告",
+      "effects": {
+        "class": "readonly"
+      },
+      "delegation": {
+        "role": "lifecycle_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "scan": {
+      "description": "盘点登记数据并生成可恢复计划",
+      "input": "登记 roots、排除规则与可选持久化参数",
+      "output": "inventory/plan，无源数据移动",
+      "effects": {
+        "class": "local_write"
+      },
+      "delegation": {
+        "role": "lifecycle_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "archive": {
+      "description": "按已授权计划建立 baseline 或归档",
+      "input": "当前 snapshot、plan、授权和恢复边界",
+      "output": "archive checksum、manifest 和 readback",
+      "effects": {
+        "class": "local_write"
+      },
+      "delegation": {
+        "role": "lifecycle_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "restore": {
+      "description": "恢复精确归档对象",
+      "input": "唯一 archive identity、空目标和授权",
+      "output": "恢复对象及 checksum/readback",
+      "effects": {
+        "class": "local_write"
+      },
+      "delegation": {
+        "role": "lifecycle_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "cleanup": {
+      "description": "清理具备完整可恢复证据的精确 quarantine",
+      "input": "healthy archive、restore-test、reconcile、plan 和授权",
+      "output": "逐对象删除结果，失败项保留",
+      "effects": {
+        "class": "irreversible"
+      },
+      "delegation": {
+        "role": "lifecycle_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "reconcile": {
+      "description": "核对并修复可重建生命周期元数据",
+      "input": "精确 receipt 和实际文件证据",
+      "output": "matched 或 action_required；不覆盖内容",
+      "effects": {
+        "class": "local_write"
+      },
+      "delegation": {
+        "role": "lifecycle_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    }
+  }
+}

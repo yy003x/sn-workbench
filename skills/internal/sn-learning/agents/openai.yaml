@@ -1,0 +1,4 @@
+interface:
+  display_name: "sn-learning"
+  short_description: "脱敏证据、成熟度门禁与学习候选"
+  default_prompt: "使用 $sn-learning 将有界脱敏证据经过独立性和成熟度门禁形成 LearningCandidate/v2，验证 revision/digest 后交给 sn-training；不批准或执行候选，不读取原始会话，也不修改目标资产。"

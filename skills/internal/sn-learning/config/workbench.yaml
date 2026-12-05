@@ -1,0 +1,59 @@
+# 用途：Skill owner 配置或共享数据坐标；由全仓清单装配，不单独授予写权限。
+---
+skills:
+  sn-learning:
+    enabled: true
+    structure:
+      scope: workbench
+      dependencies:
+      - sn-model
+    contract_mode: stage
+    entry_stages:
+      default: inspect
+      status: inspect
+      list: inspect
+      check: inspect
+      task-review: inspect
+      candidate.list: inspect
+      candidate.show: inspect
+      config.show: inspect
+      doctor: inspect
+      review: review
+      governance-review: review
+      new-candidate: candidate
+      resolve: candidate
+      candidate.upsert: candidate
+      candidate.approve: candidate
+      candidate.resolve: candidate
+      promotion.plan: candidate
+      promotion.complete: candidate
+    data:
+      input:
+        task_records: "@shared:sn_task_records"
+        session_digests: "@shared:sn_session_digests"
+      process:
+        run_journal: "<repo>/runs/global/wb-learning"
+      output:
+        candidates: "@shared:sn_learning_candidates"
+        reviews: "<repo>/outputs/global/wb-learning"
+    taxonomy:
+      category: internal_service
+      role: evidence_learning
+    visibility: developer
+    routing:
+      semantic: never
+    invocation:
+      explicit_user: operator
+    ownership:
+      canonical: never
+    scope:
+      kind: global
+    permissions:
+      operations:
+      - status
+      - review
+      - list
+      - show
+      - close_candidate
+      - doctor
+    owner: sn-learning

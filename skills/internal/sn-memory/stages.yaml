@@ -1,0 +1,57 @@
+{
+  "schema_version": "portable-skill-stages/v1",
+  "skill": "sn-memory",
+  "stages": {
+    "inspect": {
+      "description": "读取晋升记忆和 Session 摘要索引",
+      "input": "明确 memory scope/root 和有界查询",
+      "output": "状态或来源可回读的检索结果",
+      "effects": {
+        "class": "readonly"
+      },
+      "delegation": {
+        "role": "memory_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "apply": {
+      "description": "写入已批准的紧凑长期记忆",
+      "input": "冻结 candidate/request、preview hash 和授权",
+      "output": "memory receipt、SHA-256 和 readback",
+      "effects": {
+        "class": "local_write"
+      },
+      "delegation": {
+        "role": "memory_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "sync_index": {
+      "description": "合并已验证的脱敏 Session 摘要索引",
+      "input": "无 source/archive errors 的 SessionDigestIndex/v1 和授权",
+      "output": "摘要索引和逐项 provenance/readback",
+      "effects": {
+        "class": "local_write"
+      },
+      "delegation": {
+        "role": "memory_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    }
+  }
+}

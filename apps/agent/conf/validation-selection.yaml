@@ -1,0 +1,297 @@
+schema_version: 1
+defaults:
+  # 未命中专属规则时，始终只做当前文件集的 Git whitespace 检查。
+  tier: changed
+  checks:
+  - git-diff-check
+rules:
+- id: wb-chat-routing
+  paths:
+  - skills/internal/sn-chat/**
+  - apps/agent/conf/skill-routing.yaml
+  - apps/agent/chat_router.py
+  - apps/agent/skill_router.py
+  - apps/agent/skill_routing_evaluate.py
+  - apps/agent/conf/skill-routing-cases.json
+  - apps/api/workbench.py
+  - apps/agent/tests/test_chat_router.py
+  - apps/agent/tests/test_skill_router.py
+  - apps/agent/tests/test_skill_routing_regression.py
+  - apps/agent/tests/test_skill_routing_evaluate.py
+  - apps/api/tests/test_session_context.py
+  tier: contract
+  checks:
+  - python-compile
+  - skill-execution-policy
+  - wb-chat-routing-tests
+- id: execution-grant-control-plane
+  paths:
+  - apps/workspace/execution_grant.py
+  - apps/agent/route_envelope.py
+  - apps/agent/tests/test_execution_grant.py
+  - apps/api/tests/test_session_context.py
+  tier: contract
+  checks:
+  - python-compile
+  - execution-grant-tests
+- id: rules-control-plane
+  paths:
+  - rules/**
+  - apps/agent/rules_manager.py
+  - apps/agent/tests/test_rules_manager.py
+  tier: contract
+  checks:
+  - python-compile
+  - rules-control-plane-tests
+- id: agent-instruction-loading
+  paths:
+  - AGENTS.md
+  - CLAUDE.md
+  - apps/agent/instruction_loading.py
+  tier: contract
+  checks:
+  - agent-instruction-loading
+- id: skill-control-plane
+  paths:
+  - configs/skills.yaml
+  - configs/sn-*.yaml
+  - configs/wb-*.yaml
+  - '<project>/confs/*.yaml'
+  - '<project>/skills/**'
+  - apps/workspace/config_store.py
+  - apps/workspace/conf/skill-config-source.schema.json
+  - apps/workspace/tests/test_skill_config.py
+  - skills/public/**
+  - skills/internal/**
+  - apps/agent/host_execution.py
+  - apps/agent/stage_entry.py
+  - apps/agent/tests/test_host_execution.py
+  - apps/agent/tests/test_stage_entry.py
+  - apps/workspace/skill_identity.py
+  - apps/workspace/skill_stage_binding.py
+  - apps/workspace/workspace_paths.py
+  - skills/*/*/SKILL.md
+  - skills/*/*/stages.yaml
+  - apps/agent/portable_stages.py
+  - apps/agent/conf/schemas/portable-skill-stages.schema.json
+  - apps/agent/skill_control_plane.py
+  - apps/agent/conf/skill-routing.yaml
+  - apps/agent/conf/schemas/skills-control-plane.schema.json
+  - apps/agent/agent_task.py
+  - apps/agent/model_dispatch.py
+  - apps/agent/scaffold_skill.py
+  - apps/agent/skill_doctor.py
+  - apps/agent/skill_doctor_selftest.py
+  - apps/workspace/cli/validate_entry_surface.py
+  - apps/workspace/tests/test_entry_surface.py
+  - apps/agent/skill_execution.py
+  - apps/agent/skill_index.py
+  - apps/agent/skill_scope.py
+  - apps/agent/skill_governance.py
+  - apps/workspace/skill_access.py
+  - apps/workspace/write_policy.py
+  - skills/index.json
+  - skills/internal/sn-subagent/config/hosts.yaml
+  - skills/internal/sn-create-skill/**
+  - skills/internal/sn-model/**
+  - skills/public/wb-work/SKILL.md
+  - documents/designs/contracts/runtime-current.md
+  - documents/designs/contracts/ai-workbench-architecture.md
+  - documents/designs/contracts/workbench-human-config-consolidation.md
+  - documents/designs/contracts/workbench-model-stage-contract.md
+  - documents/designs/contracts/workbench-skill-role-contract.md
+  - apps/agent/tests/test_skill_execution.py
+  - apps/agent/tests/test_skill_control_plane.py
+  - apps/agent/tests/test_portable_stages.py
+  - apps/agent/tests/test_agent_task.py
+  - apps/agent/tests/test_wb_model_dispatch.py
+  - apps/agent/tests/test_skill_governance.py
+  - apps/agent/tests/test_wb_create_skill_scaffold.py
+  - apps/workspace/tests/test_project_scope_allowlist.py
+  - apps/api/tests/test_workbench_skills.py
+  tier: contract
+  checks:
+  - python-compile
+  - skill-control-plane-tests
+- id: wb-create-skill-entry
+  paths:
+  - skills/internal/sn-create-skill/**
+  tier: contract
+  checks:
+  - python-compile
+  - wb-create-skill-tests
+- id: scheduler-control-plane
+  paths:
+  - configs/schedule.yaml
+  - apps/schedule/conf/**
+  - apps/schedule/**
+  - apps/schedule/tests/test_task_integration.py
+  tier: contract
+  checks:
+  - python-compile
+  - scheduler-control-plane-tests
+- id: wb-finalize-learning
+  paths:
+  - skills/internal/sn-finalize/**
+  - skills/internal/sn-learning/**
+  - history/**
+  - apps/agent/conf/task-record/v2.schema.json
+  - apps/agent/finalize.py
+  - apps/agent/finalize_backfill.py
+  - apps/agent/governance_review.py
+  - apps/agent/learning*.py
+  - apps/agent/session_history.py
+  - apps/agent/task_history.py
+  - apps/agent/terminal_receipts.py
+  - apps/agent/route_envelope.py
+  - apps/agent/tests/test_finalize.py
+  - apps/agent/tests/test_finalize_backfill.py
+  - apps/agent/tests/test_governance_review.py
+  - apps/agent/tests/test_learning*.py
+  - apps/agent/tests/test_session_history.py
+  - apps/agent/tests/test_terminal_receipts.py
+  - documents/designs/contracts/workbench-task-history-contract-design.md
+  - documents/designs/contracts/workbench-learning-profile-loop-design.md
+  tier: contract
+  checks:
+  - python-compile
+  - wb-finalize-learning-tests
+- id: weekly-governance-data
+  paths:
+  - configs/lifecycle.yaml
+  - apps/workspace/conf/lifecycle.*
+  - apps/workspace/conf/weekly-governance-result.schema.json
+  - apps/workspace/lifecycle.py
+  - apps/workspace/weekly_governance.py
+  - apps/workspace/tests/test_lifecycle.py
+  - apps/workspace/tests/test_weekly_governance.py
+  - apps/agent/training.py
+  - apps/agent/training_owners.py
+  - apps/agent/memory_manager.py
+  - apps/agent/tests/test_training_adapter.py
+  - apps/agent/tests/test_memory_manager.py
+  - skills/internal/sn-lifecycle/**
+  - skills/internal/sn-training/**
+  - skills/internal/sn-memory/**
+  - skills/internal/sn-knowledge/**
+  tier: contract
+  checks:
+  - python-compile
+  - weekly-governance-data-tests
+- id: wb-git-shell-entry
+  paths:
+  - .bin/commit
+  - skills/public/wb-git/scripts/*.sh
+  tier: changed
+  checks:
+  - shell-syntax
+  - wb-git-helper-tests
+- id: wb-git-python-entry
+  paths:
+  - skills/public/wb-git/**
+  - skills/public/wb-git/scripts/*.py
+  - apps/agent/tests/test_wb_git_helpers.py
+  tier: changed
+  checks:
+  - python-compile
+  - wb-git-helper-tests
+- id: wb-model-shell-entry
+  paths:
+  - skills/internal/sn-model/scripts/*.sh
+  tier: changed
+  checks:
+  - shell-syntax
+  - wb-model-dispatch-tests
+- id: wb-model-python-entry
+  paths:
+  - skills/internal/sn-model/scripts/*.py
+  tier: changed
+  checks:
+  - python-compile
+  - skill-execution-policy
+  - wb-model-dispatch-tests
+- id: wb-repo-shell-entry
+  paths:
+  - skills/public/wb-repo/scripts/*.sh
+  tier: changed
+  checks:
+  - shell-syntax
+  - wb-repo-tests
+- id: wb-repo-python-entry
+  paths:
+  - skills/public/wb-repo/**
+  - skills/public/wb-repo/scripts/*.py
+  - apps/agent/wb_repo_adapter.py
+  - apps/agent/tests/test_wb_repo_adapter.py
+  tier: changed
+  checks:
+  - python-compile
+  - wb-repo-tests
+- id: wb-subagent-entry
+  paths:
+  - skills/internal/sn-subagent/**
+  tier: contract
+  checks:
+  - python-compile
+  - wb-subagent-tests
+- id: wb-plan-entry
+  paths:
+  - skills/public/wb-plan/**
+  tier: contract
+  checks:
+  - python-compile
+  - skill-control-plane-tests
+  - wb-plan-tests
+- id: wb-instruction-entry
+  paths:
+  - skills/public/wb-instruction/**
+  tier: contract
+  checks:
+  - python-compile
+  - skill-control-plane-tests
+  - wb-chat-routing-tests
+  - wb-instruction-tests
+- id: wb-work-entry
+  paths:
+  - skills/public/wb-work/**
+  tier: contract
+  checks:
+  - python-compile
+  - wb-work-tests
+- id: validation-selection-contract
+  paths:
+  - apps/agent/conf/validation-selection.yaml
+  - apps/agent/conf/schemas/validation-selection.schema.json
+  - apps/agent/validation_selector.py
+  - apps/agent/tests/test_validation_selector.py
+  tier: contract
+  checks:
+  - validation-selection-contract
+  - validation-selector-tests
+- id: root-validation-runner
+  paths:
+  - scripts/validate.sh
+  tier: contract
+  checks:
+  - shell-syntax
+- id: root-agent-runner
+  paths:
+  - .bin/agent_python
+  tier: contract
+  checks:
+  - shell-syntax
+  - agent-run-smoke
+- id: human-config
+  paths:
+  - configs/*.yaml
+  - configs/projects/*.yaml
+  tier: contract
+  checks:
+  - config-doctor
+- id: workspace-machine-config
+  paths:
+  - apps/workspace/conf/*.yaml
+  - apps/workspace/*.py
+  tier: contract
+  checks:
+  - workspace-layout

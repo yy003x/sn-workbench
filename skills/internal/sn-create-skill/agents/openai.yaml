@@ -1,0 +1,4 @@
+interface:
+  display_name: "sn-create-skill"
+  short_description: "治理 Workbench 三类 Skill 的创建与演进"
+  default_prompt: "使用 $sn-create-skill 管理 sn-workbench 内的 Skill 生命周期。先选择 Public basic、内部 stage 或 Project basic/stage/local 契约，不新增第四种框架。内部所有业务入口绑定 Stage，Public 产物保持自包含；同步注册、依赖、测试、生成索引与 owned 投影。此创建器不对外发布，用户级创建使用宿主原生 creator。"

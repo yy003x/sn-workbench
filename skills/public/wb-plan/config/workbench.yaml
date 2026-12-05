@@ -1,0 +1,40 @@
+# 用途：Skill owner 配置或共享数据坐标；由全仓清单装配，不单独授予写权限。
+---
+skills:
+  wb-plan:
+    enabled: true
+    structure:
+      scope: public
+      dependencies: []
+    contract_mode: basic
+    bindings:
+      workbench:
+        projects:
+        - global
+        data:
+          process:
+            run_journal: "<repo>/runs/global/wb-plan"
+          output:
+            project_plans: "<repo>/outputs/<project>/wb-plan"
+            global_plans: "<repo>/outputs/global/wb-plan"
+    taxonomy:
+      category: public
+      role: general_planning
+    visibility: public
+    routing:
+      semantic: global
+    invocation:
+      explicit_user: allow
+    ownership:
+      canonical: global
+    scope:
+      kind: global
+    permissions:
+      operations:
+      - inspect
+      - research
+      - discuss
+      - decide
+      - design
+      - plan
+    owner: wb-plan

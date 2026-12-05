@@ -1,0 +1,4 @@
+interface:
+  display_name: "wb-plan"
+  short_description: "讨论、判断、设计并规划非 Skill 任务"
+  default_prompt: "使用 $wb-plan 先简短提示当前目标与检查范围，按 DISCUSS、DECIDE、DESIGN 或 PLAN 深度主动补证；信息不足每轮提 3 个问题，不足 3 个不凑数，回答后重检直到足够。默认只给已做事项、准备状态、限制与产物路径，不贴完整计划。仅准备不实施；原请求含实施则由 Host 保留原授权交接；Skill 对象转生命周期 owner。"

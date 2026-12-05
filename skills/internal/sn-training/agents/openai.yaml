@@ -1,0 +1,4 @@
+interface:
+  display_name: "sn-training"
+  short_description: "学习候选验证、目标 owner 交接与审计收口"
+  default_prompt: "使用 $sn-training 冻结 LearningCandidate/v2，执行三类前后验证，形成精确 TargetChangePlan/v1；仅在当前授权覆盖写入时交给唯一目标 owner，回读 receipt 与目标 hash 后持久化 resolution。未授权只做计划，失败或结果不确定时阻断，不自动重放写入。"

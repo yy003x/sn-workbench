@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/sn-knowledge/knowledge-change-receipt.schema.json",
+  "title": "KnowledgeChangeReceipt/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "candidate",
+    "project_id",
+    "status",
+    "knowledge_result_ref",
+    "knowledge_result_digest",
+    "target_results",
+    "index_readback",
+    "errors"
+  ],
+  "properties": {
+    "schema_version": {"const": "KnowledgeChangeReceipt/v1"},
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidate_id", "revision", "candidate_digest"],
+      "properties": {
+        "candidate_id": {"type": "string", "pattern": "^lc-[0-9]{8}-[0-9a-f]{8,16}$"},
+        "revision": {"type": "integer", "minimum": 1},
+        "candidate_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+      }
+    },
+    "project_id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+    "status": {"enum": ["success", "blocked", "failed"]},
+    "knowledge_result_ref": {"type": ["string", "null"]},
+    "knowledge_result_digest": {"type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$"},
+    "target_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref", "before_sha256", "after_sha256", "changed", "readback"],
+        "properties": {
+          "ref": {"type": "string", "minLength": 1},
+          "before_sha256": {"type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$"},
+          "after_sha256": {"type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$"},
+          "changed": {"type": "boolean"},
+          "readback": {"type": "boolean"}
+        }
+      }
+    },
+    "index_readback": {"type": "boolean"},
+    "errors": {"type": "array", "items": {"type": "string", "minLength": 1}}
+  }
+}

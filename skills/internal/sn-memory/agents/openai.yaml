@@ -1,0 +1,4 @@
+interface:
+  display_name: "sn-memory"
+  short_description: "安全维护晋升记忆和会话摘要索引"
+  default_prompt: "Manage only compact promoted memory or redacted session-digest indexes under the explicit root; never store raw transcripts."

@@ -1,0 +1,95 @@
+{
+  "schema_version": 2,
+  "targets": {
+    "memory": {
+      "owner_kind": "manager",
+      "owner_id": "sn-memory",
+      "execution_skill": "sn-memory",
+      "manager_id": "sn-memory",
+      "supported_scopes": ["repo", "project"],
+      "change_contract": "MemoryChangePlan/v1",
+      "receipt_contract": "TargetExecutionReceipt/v1",
+      "risk_class": "medium"
+    },
+    "rule": {
+      "owner_kind": "manager",
+      "owner_id": "sn-rules",
+      "execution_skill": "sn-rules",
+      "manager_id": "sn-rules",
+      "supported_scopes": ["repo", "project"],
+      "change_contract": "RuleChangePlan/v1",
+      "receipt_contract": "TargetExecutionReceipt/v1",
+      "risk_class": "medium"
+    },
+    "skill": {
+      "owner_kind": "skill",
+      "owner_id": "sn-create-skill",
+      "execution_skill": "sn-create-skill",
+      "manager_id": null,
+      "supported_scopes": ["repo", "project", "multi_project"],
+      "change_contract": "SkillChangePlan/v1",
+      "receipt_contract": "TargetExecutionReceipt/v1",
+      "risk_class": "high"
+    },
+    "template": {
+      "owner_kind": "skill",
+      "owner_id": "sn-create-skill",
+      "execution_skill": "sn-create-skill",
+      "manager_id": null,
+      "supported_scopes": ["repo", "project", "multi_project"],
+      "change_contract": "SkillChangePlan/v1",
+      "receipt_contract": "TargetExecutionReceipt/v1",
+      "risk_class": "high"
+    },
+    "script": {
+      "owner_kind": "skill",
+      "owner_id": "wb-work",
+      "execution_skill": "wb-work",
+      "manager_id": null,
+      "supported_scopes": ["repo", "project", "multi_project"],
+      "change_contract": "CodeChangePlan/v1",
+      "receipt_contract": "TargetExecutionReceipt/v1",
+      "risk_class": "high"
+    },
+    "code": {
+      "owner_kind": "skill",
+      "owner_id": "wb-work",
+      "execution_skill": "wb-work",
+      "manager_id": null,
+      "supported_scopes": ["repo", "project", "multi_project"],
+      "change_contract": "CodeChangePlan/v1",
+      "receipt_contract": "TargetExecutionReceipt/v1",
+      "risk_class": "high"
+    },
+    "config": {
+      "owner_kind": "skill",
+      "owner_id": "wb-work",
+      "execution_skill": "wb-work",
+      "manager_id": null,
+      "supported_scopes": ["repo", "project", "multi_project"],
+      "change_contract": "CodeChangePlan/v1",
+      "receipt_contract": "TargetExecutionReceipt/v1",
+      "risk_class": "high"
+    },
+    "insight": {
+      "owner_kind": "self",
+      "owner_id": "sn-learning",
+      "execution_skill": null,
+      "manager_id": null,
+      "supported_scopes": ["repo", "project", "multi_project"],
+      "change_contract": "LearningReview/v2",
+      "receipt_contract": "none",
+      "risk_class": "low"
+    },
+    "knowledge": {
+      "owner_kind": "manager",
+      "owner_id": "knowledge",
+      "execution_skill": "sn-knowledge",
+      "manager_id": "knowledge",
+      "supported_scopes": ["project"],
+      "change_contract": "KnowledgeChangePlan/v1",
+      "receipt_contract": "KnowledgeChangeReceipt/v1",
+      "risk_class": "medium"
+    }
+  }
+}

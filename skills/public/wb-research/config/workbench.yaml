@@ -1,0 +1,38 @@
+# 用途：Skill owner 配置或共享数据坐标；由全仓清单装配，不单独授予写权限。
+---
+skills:
+  wb-research:
+    enabled: true
+    structure:
+      scope: public
+      dependencies: []
+    contract_mode: basic
+    bindings:
+      workbench:
+        projects:
+        - global
+        data:
+          process:
+            run_journal: "<repo>/runs/global/wb-research"
+          output:
+            documents: "<repo>/documents/research"
+            project_documents: "<repo>/<project>/documents/research"
+            training: "<repo>/<project>/documents/training"
+    taxonomy:
+      category: public
+      role: external_research
+    visibility: public
+    routing:
+      semantic: global
+    invocation:
+      explicit_user: allow
+    ownership:
+      canonical: global
+    scope:
+      kind: global
+    permissions:
+      operations:
+      - research
+      - compare
+      - synthesize
+    owner: wb-research

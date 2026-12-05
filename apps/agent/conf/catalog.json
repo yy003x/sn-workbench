@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "directories": {
+    "documents/learning": {
+      "primary_producer": "sn-learning",
+      "allowed_producers": ["sn-learning"],
+      "meaning": "Per-project (default global) schema-backed pending learning candidates and reusable references under <project>/documents/learning; promoted/rejected candidates and review archives are removed."
+    },
+    "history": {
+      "primary_producer": "sn-finalize",
+      "allowed_producers": ["sn-finalize"],
+      "meaning": "Git-tracked, redacted TaskRecord semantic snapshots under history/tasks/**; pending feedback and sn-learning resolutions are derived or atomically maintained by sn-finalize, never copied from Provider transcripts or sn-cli sessions."
+    },
+    "documents/insights": {
+      "primary_producer": "sn-learning",
+      "allowed_producers": ["sn-learning"],
+      "meaning": "Confirmed repo-scope reusable insights written and read back through sn-learning; project insights use each registered project's documents/insights root."
+    },
+    "runs/global/wb-learning": {
+      "primary_producer": "sn-learning",
+      "allowed_producers": ["sn-learning"],
+      "meaning": "Git-ignored sn-learning coordination state and active write transactions; finish removes active run directories and no review or promotion archive is retained."
+    },
+    "apps/agent/conf/tools": {
+      "primary_producer": "apps.agent.tool_registry",
+      "allowed_producers": ["sn-create-skill"],
+      "meaning": "Read-only tool metadata roots for Agent-visible schemas and repository health output. Agent execution is delegated to sn-cli."
+    }
+  }
+}

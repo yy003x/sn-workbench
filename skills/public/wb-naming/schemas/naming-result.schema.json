@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skills.local/schema/wb-naming-result-v1.json",
+  "title": "Naming Result v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "brief", "assumptions", "primary", "alternatives", "rejected_directions", "verification"],
+  "properties": {
+    "schema_version": {"const": "NamingResult/v1"},
+    "brief": {"type": "string", "minLength": 1},
+    "assumptions": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "primary": {"$ref": "#/$defs/candidate"},
+    "alternatives": {"type": "array", "maxItems": 3, "items": {"$ref": "#/$defs/candidate"}},
+    "rejected_directions": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checked", "not_checked"],
+      "properties": {
+        "checked": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "not_checked": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    }
+  },
+  "$defs": {
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "slug", "meaning", "score", "strength", "risk"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "slug": {"type": "string", "minLength": 1},
+        "meaning": {"type": "string", "minLength": 1},
+        "score": {"type": "integer", "minimum": 0, "maximum": 25},
+        "strength": {"type": "string", "minLength": 1},
+        "risk": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

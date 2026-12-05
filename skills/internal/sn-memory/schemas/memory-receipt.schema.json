@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-workbench.local/schemas/wb-memory-receipt-v1.json",
+  "title": "sn-memory receipt v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "status", "operation", "target", "preview_sha256", "before_sha256", "after_sha256", "changed", "readback", "errors"],
+  "properties": {
+    "schema_version": {"const": "wb-memory-receipt/v1"},
+    "status": {"enum": ["preview", "success", "blocked", "failed"]},
+    "operation": {"enum": ["upsert_memory", "sync_session_index"]},
+    "target": {"enum": ["preferences.md", "index/session-history.json"]},
+    "preview_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "before_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+    "after_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "changed": {"type": "boolean"},
+    "readback": {"type": "boolean"},
+    "errors": {"type": "array", "items": {"type": "string"}}
+  }
+}

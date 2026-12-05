@@ -1,0 +1,305 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sinan.local/schema/learning-candidate.schema.json",
+  "title": "Workbench current learning candidate frontmatter",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "candidate_id",
+    "topic_key",
+    "status",
+    "revision",
+    "scope",
+    "signal_types",
+    "target",
+    "evidence",
+    "confirmation",
+    "promotion",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "candidate_id": {
+      "type": "string",
+      "pattern": "^lc-[0-9]{8}-[0-9a-f]{8,16}$"
+    },
+    "topic_key": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 240
+    },
+    "status": {
+      "const": "pending"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "scope": {
+      "$ref": "#/$defs/scope"
+    },
+    "signal_types": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/signalType"
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/targetType"
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/evidence"
+      }
+    },
+    "confirmation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "scope"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "pending",
+            "approved"
+          ]
+        },
+        "scope": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/scope"
+            }
+          ]
+        },
+        "approved_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "auto_apply": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "promotion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "children"
+      ],
+      "properties": {
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/promotionChild"
+          }
+        }
+      }
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "$defs": {
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "project_ids"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "repo",
+            "project",
+            "multi_project"
+          ]
+        },
+        "project_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "repo"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "project_ids": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "project"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "project_ids": {
+                "minItems": 1,
+                "maxItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "multi_project"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "project_ids": {
+                "minItems": 2
+              }
+            }
+          }
+        }
+      ]
+    },
+    "signalType": {
+      "enum": [
+        "repeated_friction",
+        "validated_success",
+        "stable_method",
+        "stable_preference",
+        "explicit_request",
+        "routing_mismatch"
+      ]
+    },
+    "targetType": {
+      "enum": [
+        "memory",
+        "rule",
+        "skill",
+        "template",
+        "script",
+        "code",
+        "config",
+        "insight",
+        "knowledge"
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ref",
+        "fingerprint",
+        "signal",
+        "quality"
+      ],
+      "properties": {
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "signal": {
+          "$ref": "#/$defs/signalType"
+        },
+        "quality": {
+          "enum": [
+            "native_validated",
+            "external_validated",
+            "user_confirmed",
+            "current_state",
+            "historical_backfill",
+            "insufficient"
+          ]
+        }
+      }
+    },
+    "promotionChild": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project_id",
+        "status",
+        "target_ref",
+        "validation_ref"
+      ],
+      "properties": {
+        "project_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "applied",
+            "validated"
+          ]
+        },
+        "target_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500
+        },
+        "validation_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500
+        }
+      }
+    }
+  }
+}

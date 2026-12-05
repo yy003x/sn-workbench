@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/sn-lifecycle/lifecycle-receipt.schema.json",
+  "title": "wb-lifecycle-receipt/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "transaction_id",
+    "operation",
+    "status",
+    "registry_digest",
+    "plan_digest",
+    "targets",
+    "archives",
+    "validation",
+    "checkpoints",
+    "unresolved"
+  ],
+  "properties": {
+    "schema_version": {"const": "wb-lifecycle-receipt/v1"},
+    "transaction_id": {"type": "string", "minLength": 1, "maxLength": 160},
+    "operation": {
+      "enum": ["inventory", "preview", "archive", "restore", "doctor", "cleanup"]
+    },
+    "status": {"enum": ["success", "baseline", "partial", "blocked", "failed"]},
+    "registry_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "plan_digest": {
+      "type": ["string", "null"],
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["root_id", "relative_path", "action", "outcome", "before", "after", "archive_id", "error"],
+        "properties": {
+          "root_id": {"type": "string", "minLength": 1},
+          "relative_path": {"type": "string", "minLength": 1},
+          "action": {
+            "enum": ["inventory", "preview", "archive", "quarantine", "restore", "doctor", "cleanup"]
+          },
+          "outcome": {
+            "enum": ["observed", "planned", "applied", "skipped", "blocked", "failed", "rolled_back"]
+          },
+          "before": {"anyOf": [{"$ref": "#/$defs/snapshot"}, {"type": "null"}]},
+          "after": {"anyOf": [{"$ref": "#/$defs/snapshot"}, {"type": "null"}]},
+          "archive_id": {"type": ["string", "null"]},
+          "error": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "archives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "archive_id",
+          "archive_root_id",
+          "relative_path",
+          "manifest_sha256",
+          "payload_sha256",
+          "health",
+          "restore_test",
+          "reconcile"
+        ],
+        "properties": {
+          "archive_id": {"type": "string", "minLength": 1},
+          "archive_root_id": {"type": "string", "minLength": 1},
+          "relative_path": {"type": "string", "minLength": 1},
+          "manifest_sha256": {
+            "type": ["string", "null"],
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "payload_sha256": {
+            "type": ["string", "null"],
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "health": {"enum": ["unverified", "healthy", "degraded", "corrupt", "missing", "orphaned"]},
+          "restore_test": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["status", "restored_sha256", "error"],
+            "properties": {
+              "status": {"enum": ["not_run", "passed", "failed"]},
+              "restored_sha256": {
+                "type": ["string", "null"],
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              "error": {"type": ["string", "null"]}
+            }
+          },
+          "reconcile": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["status", "observed_sha256", "action", "error"],
+            "properties": {
+              "status": {"enum": ["not_run", "matched", "metadata_repaired", "action_required"]},
+              "observed_sha256": {
+                "type": ["string", "null"],
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              "action": {"type": ["string", "null"]},
+              "error": {"type": ["string", "null"]}
+            }
+          }
+        }
+      }
+    },
+    "validation": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["check", "status", "evidence"],
+        "properties": {
+          "check": {"type": "string", "minLength": 1},
+          "status": {"enum": ["pass", "fail", "not_run"]},
+          "evidence": {"type": "string"}
+        }
+      }
+    },
+    "checkpoints": {"type": "array", "items": {"type": "string"}},
+    "unresolved": {"type": "array", "items": {"type": "string"}}
+  },
+  "$defs": {
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entries", "size_bytes", "sha256"],
+      "properties": {
+        "entries": {"type": "integer", "minimum": 0},
+        "size_bytes": {"type": "integer", "minimum": 0},
+        "sha256": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+      }
+    }
+  }
+}

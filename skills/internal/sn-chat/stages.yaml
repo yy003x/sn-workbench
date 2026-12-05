@@ -1,0 +1,63 @@
+{
+  "schema_version": "portable-skill-stages/v1",
+  "skill": "sn-chat",
+  "stages": {
+    "route": {
+      "description": "Answer lightweight input, choose one registered user-level Skill, or ask one clarifying question from the local catalog.",
+      "input": "One user turn, optional bounded conversation continuity, and optional host-model JSON for unresolved semantic routing.",
+      "output": "A validated answer, direct, needs_model, or clarify result with no target execution policy.",
+      "effects": {
+        "class": "readonly"
+      },
+      "delegation": {
+        "role": "intake_router",
+        "instructions": [
+          "Read only sn-chat's local config, catalog, prompt, and schema; never scan the current project on the route hot path.",
+          "Select at most one catalog Skill and leave its mode, workflow, model, authorization, and execution to the host and target owner."
+        ]
+      },
+      "execution_hints": {
+        "context": "inherit",
+        "isolation": "none",
+        "quality": "economy",
+        "parallelizable": false,
+        "durability": "ephemeral"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "refresh": {
+      "description": "Compile the local catalog from user-level Skill roots registered in sn-chat's YAML config.",
+      "input": "config.yaml skill_registry roots and their SKILL.md frontmatter.",
+      "output": "Atomically updated skill-local catalog and manifest with stable source identities and digests.",
+      "effects": {
+        "class": "local_write"
+      },
+      "delegation": {
+        "role": "catalog_refresher",
+        "instructions": [
+          "Read only configured or explicit user-level Skill discovery roots; never read a Host-private index or scan the current project implicitly.",
+          "Normalize only the four routing metadata fields from optional candidate routing.yaml and user config overlays; reject unknown fields.",
+          "Write only sn-chat/catalog and preserve the previous catalog on validation or conflict failure."
+        ]
+      },
+      "execution_hints": {
+        "context": "fresh",
+        "isolation": "none",
+        "quality": "economy",
+        "parallelizable": false,
+        "durability": "ephemeral"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    }
+  }
+}

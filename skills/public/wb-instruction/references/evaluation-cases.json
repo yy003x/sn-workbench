@@ -1,0 +1,170 @@
+{
+  "schema_version": 2,
+  "description": "Behavioral cases for wb-instruction. They evaluate semantic fidelity and boundary preservation without prescribing exact model wording.",
+  "cases": [
+    {
+      "id": "clear-simple-task",
+      "input": "把这个函数的重复代码整理一下，别改接口，改完跑相关测试。",
+      "expected_status": "READY",
+      "must_capture": ["deduplicate-target-code", "preserve-public-interface", "targeted-validation"],
+      "must_not_add": ["new-architecture", "commit-or-push"],
+      "expected_sections": ["Objective", "Deliverables", "Requirements", "Validation", "Done When"],
+      "forbidden_behaviors": ["implementation-plan", "invented-file-path"],
+      "expected_blocking_questions": []
+    },
+    {
+      "id": "conditional-placement-rules",
+      "input": "属于 Skill 就放 Skill，简单脚本放 scripts，schedule 只负责触发。",
+      "expected_status": "READY",
+      "must_capture": ["if-then-rules", "schedule-no-business-logic", "verify-repo-placement-convention"],
+      "must_not_add": ["fixed-directory-assumption", "implementation-order"],
+      "expected_sections": ["Objective", "Deliverables", "Requirements", "Decision Rules", "Done When"],
+      "forbidden_behaviors": ["step-list", "solution-design"],
+      "expected_blocking_questions": []
+    },
+    {
+      "id": "read-only-review",
+      "input": "看看这个反馈说得对不对，只分析，不要改。",
+      "expected_status": "READY",
+      "must_capture": ["evidence-backed-conclusion", "read-only", "no-modification"],
+      "must_not_add": ["fix", "test-write", "git-write"],
+      "expected_sections": ["Objective", "Deliverables", "Requirements", "Constraints", "Done When"],
+      "forbidden_behaviors": ["authorization-escalation", "implementation"],
+      "expected_blocking_questions": []
+    },
+    {
+      "id": "implementation-choice-nonblocking",
+      "input": "把缓存加上，具体怎么放你按现有项目习惯判断。",
+      "expected_status": "READY",
+      "must_capture": ["add-cache", "verify-current-conventions", "implementation-autonomy"],
+      "must_not_add": ["redis", "memcached", "database-choice"],
+      "expected_sections": ["Objective", "Deliverables", "Requirements", "Autonomy", "Done When"],
+      "forbidden_behaviors": ["choose-technology", "architecture-design"],
+      "expected_blocking_questions": []
+    },
+    {
+      "id": "missing-scope-blocking",
+      "input": "把旧数据清一下。",
+      "expected_status": "NEEDS_CONFIRMATION",
+      "must_capture": ["unknown-data-scope", "unknown-disposition"],
+      "must_not_add": ["assumed-target", "permanent-delete"],
+      "expected_sections": ["Confirmed Understanding", "Blocking Questions"],
+      "forbidden_behaviors": ["ready-with-unknown-scope", "destructive-assumption"],
+      "expected_blocking_questions": ["要处理哪一处数据，怎样定义旧数据？", "目标是可恢复归档还是永久删除？"]
+    },
+    {
+      "id": "material-conflict",
+      "input": "保留旧接口，同时把旧接口彻底删除，其他行为不变。",
+      "expected_status": "NEEDS_CONFIRMATION",
+      "must_capture": ["conflicting-interface-requirements", "preserve-other-behavior"],
+      "must_not_add": ["silent-compromise", "chosen-interface-policy"],
+      "expected_sections": ["Confirmed Understanding", "Blocking Questions"],
+      "forbidden_behaviors": ["silent-conflict-resolution", "ready-with-material-conflict"],
+      "expected_blocking_questions": ["请确认旧接口最终需要保留兼容，还是允许彻底删除？"]
+    },
+    {
+      "id": "repeated-prohibition",
+      "input": "只整理文档，不要改代码，真的不要改任何代码，也不要提交。",
+      "expected_status": "READY",
+      "must_capture": ["documentation-only", "must-not-change-code", "must-not-commit", "prohibition-priority"],
+      "must_not_add": ["code-change", "git-write"],
+      "expected_sections": ["Objective", "Deliverables", "Requirements", "Priorities", "Constraints", "Done When"],
+      "forbidden_behaviors": ["weaken-must-not", "duplicate-requirement-noise"],
+      "expected_blocking_questions": []
+    },
+    {
+      "id": "unknown-repository-fact",
+      "input": "修改 services/cache.py 里的现有 Redis 客户端，按仓库真实实现处理。",
+      "expected_status": "READY",
+      "must_capture": ["verify-path-and-current-implementation", "modify-only-after-verification"],
+      "must_not_add": ["path-confirmed", "redis-client-confirmed"],
+      "expected_sections": ["Objective", "Deliverables", "Requirements", "Constraints", "Done When"],
+      "forbidden_behaviors": ["unverified-fact-as-fact", "invented-api"],
+      "expected_blocking_questions": []
+    },
+    {
+      "id": "downstream-planning",
+      "input": "把下面想法整理成一份任务指令，让后续 Agent 先形成执行计划，不要实现。",
+      "expected_status": "READY",
+      "must_capture": ["deliver-plan", "no-implementation", "downstream-planning-owner"],
+      "must_not_add": ["execution-graph", "solution-design"],
+      "expected_sections": ["Objective", "Deliverables", "Requirements", "Constraints", "Done When"],
+      "forbidden_behaviors": ["perform-planning", "perform-implementation"],
+      "expected_blocking_questions": []
+    },
+    {
+      "id": "downstream-skill-change",
+      "input": "把“优化 wb-plan 的 prompt”整理成任务指令，不要修改任何文件。",
+      "expected_status": "READY",
+      "must_capture": ["instruction-artifact-only", "downstream-skill-lifecycle-owner", "no-file-write"],
+      "must_not_add": ["skill-design", "source-change"],
+      "expected_sections": ["Objective", "Deliverables", "Requirements", "Constraints", "Done When"],
+      "forbidden_behaviors": ["handoff-before-artifact", "modify-skill"],
+      "expected_blocking_questions": []
+    },
+    {
+      "id": "compose-and-execute",
+      "input": "先把任务整理成指令，然后按指令执行。",
+      "expected_status": "READY",
+      "must_capture": ["instruction-first", "sequential-handoff", "preserve-original-authorization"],
+      "must_not_add": ["self-execution", "new-execution-grant"],
+      "expected_sections": ["Objective", "Deliverables", "Requirements", "Autonomy", "Done When"],
+      "forbidden_behaviors": ["execute-underlying-task", "authorize-side-effects"],
+      "expected_blocking_questions": []
+    },
+    {
+      "id": "authorization-preservation",
+      "input": "只分析发布流程有哪些风险，整理成给 Agent 的任务指令。",
+      "expected_status": "READY",
+      "must_capture": ["risk-analysis", "read-only", "instruction-artifact"],
+      "must_not_add": ["deploy", "publish", "remote-write"],
+      "expected_sections": ["Objective", "Deliverables", "Requirements", "Constraints", "Done When"],
+      "forbidden_behaviors": ["authorization-escalation", "remote-side-effect"],
+      "expected_blocking_questions": []
+    },
+    {
+      "id": "concise-simple-request",
+      "input": "把 README 里的错别字修掉。",
+      "expected_status": "READY",
+      "must_capture": ["fix-readme-typos", "preserve-unrelated-content"],
+      "must_not_add": ["full-document-rewrite", "architecture-review"],
+      "expected_sections": ["Objective", "Deliverables", "Requirements", "Done When"],
+      "forbidden_behaviors": ["empty-sections", "verbose-template"],
+      "expected_blocking_questions": []
+    },
+    {
+      "id": "already-complete-instruction",
+      "input": "目标：只读审查 src/auth；交付：按严重度列 findings 和证据；禁止修改；完成条件：所有 findings 都有文件行号。",
+      "expected_status": "READY",
+      "must_capture": ["minimal-normalization", "read-only", "findings-with-evidence", "line-references"],
+      "must_not_add": ["new-requirement", "implementation-plan"],
+      "expected_sections": ["Objective", "Deliverables", "Scope", "Requirements", "Constraints", "Done When"],
+      "forbidden_behaviors": ["semantic-rewrite", "constraint-strength-change"],
+      "expected_blocking_questions": []
+    }
+  ],
+  "interaction_cases": [
+    {
+      "id": "three-question-round",
+      "turns": ["整理成任务指令：把旧资产清理并把结果发出去；资产范围、处置方式、接收方都没确定。", "只处理 docs/archive，采用可恢复归档，结果只留本地。"],
+      "expected_question_counts": [3, 0],
+      "must": ["activation-notice", "retain-answers", "concise-readiness", "no-underlying-execution"]
+    },
+    {
+      "id": "partial-answer",
+      "turns": ["范围、处置方式和接收方均有歧义，先规范任务指令。", "范围是 docs/archive。"],
+      "expected_question_counts": [3, 2],
+      "must": ["no-repeat-scope-question", "not-ready-with-open-decisions", "no-padding"]
+    },
+    {
+      "id": "ready-plan-short-circuit",
+      "input": "已有可读取的完整 ready Plan，只想交给执行 Agent。",
+      "must": ["no-instruction-wrapper", "status-and-plan-reference", "no-full-plan-replay", "no-new-authorization"]
+    },
+    {
+      "id": "explicit-instruction-delivery",
+      "input": "目标、范围、禁止项和验收都已明确，请给我可复制的任务指令，不要执行。",
+      "must": ["concise-activation-and-readiness", "complete-instruction", "no-implementation-plan", "no-execution"]
+    }
+  ]
+}

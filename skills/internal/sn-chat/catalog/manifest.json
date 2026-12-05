@@ -1,0 +1,103 @@
+{
+  "schema_version": 2,
+  "source_digest": "sha256:eb636d1b64fd99bd3d241ac74d7901474d7af03304328ac89250bc39d23f9d49",
+  "configuration_digest": "sha256:a3f8ba50cb2ba423aca1d2bd87b5c303ef2b5fb557ecb785bfd0222dfb596dee",
+  "generated_at": "2026-12-05T03:22:03.952305Z",
+  "sources": [
+    {
+      "source": "skill:sn-chat/SKILL.md",
+      "digest": "sha256:a368917fd3393d214ede43a0fae9b03a9de1b595fdd24fa4e7a2f431ace59f57",
+      "routing_digest": "sha256:bd1b397a6489572e233d53cd313d82ad34adb8b1815a49f254e6a06c19e51dea"
+    },
+    {
+      "source": "skill:sn-cli-ops/SKILL.md",
+      "digest": "sha256:1ac3757a1e09914d79e65d4400dff135931892cc8fccf6757b65e766b5ce59d2",
+      "routing_digest": "sha256:bd1b397a6489572e233d53cd313d82ad34adb8b1815a49f254e6a06c19e51dea"
+    },
+    {
+      "source": "skill:sn-create-skill/SKILL.md",
+      "digest": "sha256:e6a4f50aabd124c8c17809100c6b6c1f07c8303a08d5a17a9f41d591794cfe98",
+      "routing_digest": "sha256:bd1b397a6489572e233d53cd313d82ad34adb8b1815a49f254e6a06c19e51dea"
+    },
+    {
+      "source": "skill:sn-finalize/SKILL.md",
+      "digest": "sha256:df1347fdba1745f40a203fba4f8e8402b44e610225c893fa3a5f081329822984",
+      "routing_digest": "sha256:bd1b397a6489572e233d53cd313d82ad34adb8b1815a49f254e6a06c19e51dea"
+    },
+    {
+      "source": "skill:sn-knowledge/SKILL.md",
+      "digest": "sha256:36161913efc7873164d676dc96556fcf384a9ac165594f314346e932394eee25",
+      "routing_digest": "sha256:bd1b397a6489572e233d53cd313d82ad34adb8b1815a49f254e6a06c19e51dea"
+    },
+    {
+      "source": "skill:sn-learning/SKILL.md",
+      "digest": "sha256:5e26eef1d3c5680dd877c609a13e08968ccb5ad3bbffe1bfe5d1d3b3aef228fe",
+      "routing_digest": "sha256:bd1b397a6489572e233d53cd313d82ad34adb8b1815a49f254e6a06c19e51dea"
+    },
+    {
+      "source": "skill:sn-lifecycle/SKILL.md",
+      "digest": "sha256:74c280ede5b74ef4724d884310ecb1e281f824a1227de0d7a822c6ed35ff4378",
+      "routing_digest": "sha256:bd1b397a6489572e233d53cd313d82ad34adb8b1815a49f254e6a06c19e51dea"
+    },
+    {
+      "source": "skill:sn-memory/SKILL.md",
+      "digest": "sha256:895ea86b3097f072d000aaff4ac8ec867351fed287cff3dba9e24929bbc85885",
+      "routing_digest": "sha256:bd1b397a6489572e233d53cd313d82ad34adb8b1815a49f254e6a06c19e51dea"
+    },
+    {
+      "source": "skill:sn-model/SKILL.md",
+      "digest": "sha256:091cac2322e2e680b4c80543b79baed86262ccd3266ecf98caa9adce323851a5",
+      "routing_digest": "sha256:bd1b397a6489572e233d53cd313d82ad34adb8b1815a49f254e6a06c19e51dea"
+    },
+    {
+      "source": "skill:sn-rules/SKILL.md",
+      "digest": "sha256:a81a7f3620bcc7b199b9338cbea8a820bfc0addbf203ea2c964c00f19e9c2907",
+      "routing_digest": "sha256:bd1b397a6489572e233d53cd313d82ad34adb8b1815a49f254e6a06c19e51dea"
+    },
+    {
+      "source": "skill:sn-subagent/SKILL.md",
+      "digest": "sha256:072bec33207d7e08dfa1a2cff5f8c6f779dd0c785f2c0990e113307e3544ffb9",
+      "routing_digest": "sha256:bd1b397a6489572e233d53cd313d82ad34adb8b1815a49f254e6a06c19e51dea"
+    },
+    {
+      "source": "skill:sn-training/SKILL.md",
+      "digest": "sha256:bd81643f875d4b50da5e4350ed44d5ff0b56bed3f54890fecc189e685f87f61c",
+      "routing_digest": "sha256:bd1b397a6489572e233d53cd313d82ad34adb8b1815a49f254e6a06c19e51dea"
+    },
+    {
+      "source": "skill:wb-git/SKILL.md",
+      "digest": "sha256:f4b79ca82b20b6aa38c1c583f04f0d919d253429d492645c5b7c5e1ac1d2ab1f",
+      "routing_digest": "sha256:bd1b397a6489572e233d53cd313d82ad34adb8b1815a49f254e6a06c19e51dea"
+    },
+    {
+      "source": "skill:wb-instruction/SKILL.md",
+      "digest": "sha256:fe3ee2bb2cdc10c6a546bc671be9e815f49a97dbc0418ed1737b06ddab228f89",
+      "routing_digest": "sha256:bd1b397a6489572e233d53cd313d82ad34adb8b1815a49f254e6a06c19e51dea"
+    },
+    {
+      "source": "skill:wb-naming/SKILL.md",
+      "digest": "sha256:9f841f93138beda2f2acdbcc558056e209992f297c99d93f1b8f25bc14287275",
+      "routing_digest": "sha256:bea2e6a597ca10e550d04ea06e322e8132d2329bae014bfd9cd391b2b9aab747"
+    },
+    {
+      "source": "skill:wb-plan/SKILL.md",
+      "digest": "sha256:7b4778e7be1ba77e4a12dcc47ade5230943fa6291ca5722c9e2766a99bfc7aa3",
+      "routing_digest": "sha256:bd1b397a6489572e233d53cd313d82ad34adb8b1815a49f254e6a06c19e51dea"
+    },
+    {
+      "source": "skill:wb-repo/SKILL.md",
+      "digest": "sha256:219cb7873836f775da1ca33b2e08cb1223942a2e4ed9171030e2f7ea4b02a134",
+      "routing_digest": "sha256:bd1b397a6489572e233d53cd313d82ad34adb8b1815a49f254e6a06c19e51dea"
+    },
+    {
+      "source": "skill:wb-research/SKILL.md",
+      "digest": "sha256:5bc5aec43eb15867c9ba7652cd5a18efc8e7cdf001091e48a5b7336aab5f1ed3",
+      "routing_digest": "sha256:bd1b397a6489572e233d53cd313d82ad34adb8b1815a49f254e6a06c19e51dea"
+    },
+    {
+      "source": "skill:wb-work/SKILL.md",
+      "digest": "sha256:29ed92a92d2402d640414c042cf29e2cdd3e8e09efcb4ddf54de15d4dacee8ea",
+      "routing_digest": "sha256:bd1b397a6489572e233d53cd313d82ad34adb8b1815a49f254e6a06c19e51dea"
+    }
+  ]
+}

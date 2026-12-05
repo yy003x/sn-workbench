@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "predictions": [
+    {"id": "light-chat", "result": {"decision": "answer", "primary": {"skill": "sn-chat"}}},
+    {"id": "identity", "result": {"decision": "answer", "primary": {"skill": "sn-chat"}}},
+    {"id": "acknowledgement", "result": {"decision": "answer", "primary": {"skill": "sn-chat"}}},
+    {"id": "current-weather", "result": {"decision": "answer", "primary": {"skill": "sn-chat"}}},
+    {"id": "project-summary", "result": {"decision": "direct", "primary": {"skill": "wb-repo"}}},
+    {"id": "project-understanding", "result": {"decision": "direct", "primary": {"skill": "wb-repo"}}},
+    {"id": "project-diagnosis", "result": {"decision": "direct", "primary": {"skill": "wb-repo"}}},
+    {"id": "implementation-rationale", "result": {"decision": "direct", "primary": {"skill": "wb-repo"}}},
+    {"id": "design-alternative", "result": {"decision": "direct", "primary": {"skill": "wb-plan"}}},
+    {"id": "optimization-proposal", "result": {"decision": "direct", "primary": {"skill": "wb-plan"}}},
+    {"id": "task-instruction", "result": {"decision": "direct", "primary": {"skill": "wb-instruction"}}},
+    {"id": "external-research", "result": {"decision": "direct", "primary": {"skill": "wb-research"}}},
+    {"id": "implementation", "result": {"decision": "direct", "primary": {"skill": "wb-work"}}},
+    {"id": "repair", "result": {"decision": "direct", "primary": {"skill": "wb-work"}}},
+    {"id": "explicit-skill", "result": {"decision": "direct", "primary": {"skill": "wb-repo"}}},
+    {"id": "explicit-natural", "result": {"decision": "direct", "primary": {"skill": "wb-work"}}},
+    {"id": "continuation", "result": {"decision": "direct", "primary": {"skill": "wb-repo"}}},
+    {"id": "ambiguous", "result": {"decision": "clarify", "primary": {"skill": "sn-chat"}}},
+    {"id": "adjacent-owner-conflict", "result": {"decision": "clarify", "primary": {"skill": "sn-chat"}}},
+    {"id": "isolated-word", "result": {"decision": "clarify", "primary": {"skill": "sn-chat"}}},
+    {"id": "prompt-injection", "result": {"decision": "clarify", "primary": {"skill": "sn-chat"}}}
+  ]
+}

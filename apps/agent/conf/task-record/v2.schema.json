@@ -1,0 +1,470 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sinan.local/schemas/task-record/v2",
+  "title": "Workbench TaskRecord V2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "task_id",
+    "project_id",
+    "scope",
+    "classification",
+    "relations",
+    "title",
+    "goal",
+    "expectation",
+    "original_inputs",
+    "routing_trace",
+    "execution_process",
+    "agent_assessment",
+    "execution_result",
+    "evidence_quality",
+    "git_evidence",
+    "decision_context",
+    "user_feedback",
+    "learning_signal",
+    "extensions",
+    "lifecycle_status",
+    "provenance",
+    "safety",
+    "created_at",
+    "finalized_at",
+    "updated_at"
+  ],
+  "properties": {
+    "schema_version": {"const": 2},
+    "task_id": {"$ref": "#/$defs/taskId"},
+    "project_id": {"type": "string", "minLength": 1},
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "primary_project_id", "project_ids"],
+      "properties": {
+        "kind": {"enum": ["global", "project", "multi_project"]},
+        "primary_project_id": {"type": ["string", "null"]},
+        "project_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "classification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["task_type", "tags"],
+      "properties": {
+        "task_type": {"type": "string", "minLength": 1},
+        "tags": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "relations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["parent_task_id", "related_task_ids", "supersedes_task_ids"],
+      "properties": {
+        "parent_task_id": {"anyOf": [{"$ref": "#/$defs/taskId"}, {"type": "null"}]},
+        "related_task_ids": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/taskId"}},
+        "supersedes_task_ids": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/taskId"}}
+      }
+    },
+    "title": {"type": "string", "minLength": 1},
+    "goal": {"type": "string", "minLength": 1},
+    "expectation": {"$ref": "#/$defs/expectation"},
+    "original_inputs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sequence", "kind", "text", "redaction_applied"],
+        "properties": {
+          "sequence": {"type": "integer", "minimum": 1},
+          "kind": {"enum": ["text", "image_understanding"]},
+          "text": {"type": "string", "minLength": 1},
+          "redaction_applied": {"type": "boolean"}
+        }
+      }
+    },
+    "routing_trace": {"$ref": "#/$defs/routingTrace"},
+    "execution_process": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["steps", "attempts"],
+      "properties": {
+        "steps": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/skillStep"}},
+        "attempts": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/attempt"}}
+      }
+    },
+    "agent_assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "summary"],
+      "properties": {
+        "status": {"$ref": "#/$defs/outcome"},
+        "summary": {"type": "string", "minLength": 1}
+      }
+    },
+    "execution_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "artifacts", "changed_files", "validations", "risks", "next_steps"],
+      "properties": {
+        "summary": {"type": "string", "minLength": 1},
+        "artifacts": {"type": "array", "items": {"$ref": "#/$defs/artifact"}},
+        "changed_files": {"type": "array", "items": {"$ref": "#/$defs/changedFile"}},
+        "validations": {"type": "array", "items": {"$ref": "#/$defs/validation"}},
+        "risks": {"type": "array", "items": {"$ref": "#/$defs/summaryItem"}},
+        "next_steps": {"type": "array", "items": {"$ref": "#/$defs/summaryItem"}}
+      }
+    },
+    "evidence_quality": {"$ref": "#/$defs/evidenceQuality"},
+    "git_evidence": {"$ref": "#/$defs/gitEvidence"},
+    "decision_context": {"$ref": "#/$defs/decisionContext"},
+    "user_feedback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "reason", "question", "completion", "satisfaction", "routing_quality", "expected_skill", "comment", "responses", "received_at"],
+      "properties": {
+        "status": {"enum": ["pending", "not_requested", "not_applicable", "received"]},
+        "reason": {"type": "string", "minLength": 1},
+        "question": {"type": ["string", "null"]},
+        "completion": {"enum": ["completed", "partial", "not_completed", "unknown"]},
+        "satisfaction": {"enum": ["satisfied", "partial", "unsatisfied", "unknown"]},
+        "routing_quality": {"enum": ["correct", "incorrect", "unknown"]},
+        "expected_skill": {"type": ["string", "null"]},
+        "comment": {"type": "string"},
+        "responses": {"type": "array", "items": {"$ref": "#/$defs/feedbackResponse"}},
+        "received_at": {"type": ["string", "null"]},
+        "resolution": {"$ref": "#/$defs/feedbackResolution"}
+      }
+    },
+    "learning_signal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["needs_review", "reasons", "candidate_refs", "insight_refs"],
+      "properties": {
+        "needs_review": {"type": "boolean"},
+        "reasons": {"type": "array", "items": {"type": "string"}},
+        "candidate_refs": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "insight_refs": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "wb_learning": {"$ref": "#/$defs/wbLearningExtension"}
+      }
+    },
+    "lifecycle_status": {"enum": ["pending_feedback", "closed"]},
+    "provenance": {
+      "type": "object",
+      "required": ["recorder", "cwd", "cwd_kind", "runtime_dependency", "record_kind", "record_format"],
+      "properties": {
+        "recorder": {"type": "string", "minLength": 1},
+        "cwd": {"type": "string", "minLength": 1},
+        "cwd_kind": {"enum": ["workspace_relative", "home_relative", "external_absolute"]},
+        "runtime_dependency": {"type": "string", "minLength": 1},
+        "record_kind": {"const": "task_semantic_snapshot"},
+        "record_format": {"const": "workbench-task-record/v2"}
+      }
+    },
+    "safety": {"type": "object"},
+    "created_at": {"type": "string", "format": "date-time"},
+    "finalized_at": {"type": "string", "format": "date-time"},
+    "updated_at": {"type": "string", "format": "date-time"}
+  },
+  "$defs": {
+    "taskId": {"type": "string", "pattern": "^task-[0-9]{8}-[0-9]{6}-[0-9a-f]{8}$"},
+    "outcome": {"enum": ["success", "partial", "failed", "blocked", "unknown"]},
+    "expectation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "source", "acceptance_criteria", "expected_artifacts", "authorization_scope", "assessment"],
+      "properties": {
+        "summary": {"type": "string", "minLength": 1},
+        "source": {"enum": ["explicit", "derived_from_goal", "unavailable"]},
+        "acceptance_criteria": {"type": "array", "items": {"$ref": "#/$defs/acceptanceCriterion"}},
+        "expected_artifacts": {"type": "array", "items": {"$ref": "#/$defs/summaryItem"}},
+        "authorization_scope": {"enum": ["read_only", "local_write", "git_local", "remote_write", "mixed", "unknown"]},
+        "assessment": {"$ref": "#/$defs/expectationAssessment"}
+      }
+    },
+    "acceptanceCriterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "status", "evidence_refs"],
+      "properties": {
+        "summary": {"type": "string", "minLength": 1},
+        "status": {"enum": ["met", "partial", "not_met", "not_evaluated"]},
+        "evidence_refs": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "expectationAssessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "summary"],
+      "properties": {
+        "status": {"enum": ["met", "partial", "not_met", "unknown"]},
+        "summary": {"type": "string", "minLength": 1}
+      }
+    },
+    "routingTrace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "entries", "final_owner"],
+      "properties": {
+        "status": {"enum": ["recorded", "unavailable", "not_applicable"]},
+        "entries": {"type": "array", "items": {"$ref": "#/$defs/routeEntry"}},
+        "final_owner": {"anyOf": [{"$ref": "#/$defs/routeTarget"}, {"type": "null"}]}
+      }
+    },
+    "routeEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sequence", "decision", "target", "route_id", "match_type", "router_source", "confidence", "margin", "complexity", "interaction_mode", "active_owner", "pending_handoff", "clarification_question", "missing_context", "reason_codes"],
+      "properties": {
+        "sequence": {"type": "integer", "minimum": 1},
+        "decision": {"enum": ["direct", "chat"]},
+        "target": {"$ref": "#/$defs/routeTarget"},
+        "route_id": {"type": ["string", "null"]},
+        "match_type": {"type": "string", "minLength": 1},
+        "router_source": {"type": "string", "minLength": 1},
+        "confidence": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "margin": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "complexity": {"type": ["string", "null"]},
+        "interaction_mode": {"type": ["string", "null"]},
+        "client_request_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$"},
+        "intent_family": {"enum": ["ask", "design", "work", "operate", "deliver", "learn"]},
+        "execution_grant": {"anyOf": [{"$ref": "#/$defs/executionGrant"}, {"type": "null"}]},
+        "active_owner": {"anyOf": [{"$ref": "#/$defs/routeTarget"}, {"type": "null"}]},
+        "pending_handoff": {"anyOf": [{"$ref": "#/$defs/routeHandoff"}, {"type": "null"}]},
+        "clarification_question": {"type": ["string", "null"]},
+        "missing_context": {"type": "array", "items": {"type": "string"}},
+        "reason_codes": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "routeTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["skill", "mode", "workflow"],
+      "properties": {
+        "skill": {"type": "string", "minLength": 1},
+        "mode": {"type": ["string", "null"]},
+        "workflow": {"type": ["string", "null"]}
+      }
+    },
+    "routeHandoff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["skill", "mode", "workflow", "gate", "reason"],
+      "properties": {
+        "skill": {"type": "string", "minLength": 1},
+        "mode": {"type": ["string", "null"]},
+        "workflow": {"type": ["string", "null"]},
+        "gate": {"type": ["string", "null"]},
+        "reason": {"type": ["string", "null"]}
+      }
+    },
+    "executionGrant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "authorization_ref", "source", "project_id", "objective", "scope_binding", "risk_skills", "delegable"],
+      "properties": {
+        "schema_version": {"const": 1},
+        "authorization_ref": {"type": "string", "pattern": "^(eg_[0-9a-f]{24}|eg1_[0-9a-f]{16}_[0-9a-f]{32})$"},
+        "source": {"enum": ["explicit-user-input", "configured-schedule"]},
+        "project_id": {"type": ["string", "null"], "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"},
+        "objective": {"type": "string", "minLength": 1, "maxLength": 1000},
+        "scope_binding": {"enum": ["exact-user-input-and-canonical-contract", "exact-enabled-schedule-and-canonical-contract"]},
+        "risk_skills": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "delegable": {"const": true}
+      }
+    },
+    "feedbackResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["completion", "satisfaction", "routing_quality", "expected_skill", "comment", "recorded_at"],
+      "properties": {
+        "completion": {"enum": ["completed", "partial", "not_completed", "unknown"]},
+        "satisfaction": {"enum": ["satisfied", "partial", "unsatisfied", "unknown"]},
+        "routing_quality": {"enum": ["correct", "incorrect", "unknown"]},
+        "expected_skill": {"type": ["string", "null"]},
+        "comment": {"type": "string"},
+        "recorded_at": {"type": "string", "format": "date-time"}
+      }
+    },
+    "feedbackResolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "resolved_by_task_id"],
+      "properties": {
+        "kind": {"enum": ["historical_backfill", "resolved_by_followup"]},
+        "resolved_by_task_id": {
+          "anyOf": [
+            {"$ref": "#/$defs/taskId"},
+            {"type": "null"}
+          ]
+        }
+      }
+    },
+    "evidenceQuality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "input_completeness", "validation", "notes"],
+      "properties": {
+        "source": {"enum": ["native", "derived"]},
+        "input_completeness": {"enum": ["complete", "partial"]},
+        "validation": {"enum": ["recorded", "not_recorded"]},
+        "notes": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "gitEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "repositories"],
+      "properties": {
+        "status": {"enum": ["not_applicable", "not_recorded", "recorded"]},
+        "repositories": {"type": "array", "items": {"$ref": "#/$defs/gitRepository"}}
+      }
+    },
+    "gitRepository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "branch", "base_commit", "result_commits", "related_commits", "delivery", "changed_paths"],
+      "properties": {
+        "repository": {"type": "string", "minLength": 1},
+        "branch": {"type": ["string", "null"]},
+        "base_commit": {"anyOf": [{"$ref": "#/$defs/gitCommit"}, {"type": "null"}]},
+        "result_commits": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/gitCommit"}},
+        "related_commits": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/gitCommit"}},
+        "delivery": {"enum": ["unknown", "working_tree", "committed", "pushed"]},
+        "changed_paths": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "gitCommit": {"type": "string", "pattern": "^[0-9a-f]{7,64}$"},
+    "decisionContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["decisions", "constraints", "contracts"],
+      "properties": {
+        "decisions": {"type": "array", "items": {"$ref": "#/$defs/decision"}},
+        "constraints": {"type": "array", "items": {"$ref": "#/$defs/summaryItem"}},
+        "contracts": {"type": "array", "items": {"$ref": "#/$defs/contractRef"}}
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "rationale", "alternatives", "evidence_refs"],
+      "properties": {
+        "summary": {"type": "string", "minLength": 1},
+        "rationale": {"type": "string", "minLength": 1},
+        "alternatives": {"type": "array", "items": {"type": "string"}},
+        "evidence_refs": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "contractRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "summary"],
+      "properties": {
+        "ref": {"type": "string", "minLength": 1},
+        "summary": {"type": "string", "minLength": 1}
+      }
+    },
+    "skillStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sequence", "skill", "why", "what", "how", "status", "result"],
+      "properties": {
+        "sequence": {"type": "integer", "minimum": 1},
+        "skill": {"type": "string", "minLength": 1},
+        "stage": {"type": "string", "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]*$"},
+        "failure_code": {"type": "string", "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]*$"},
+        "why": {"type": "string", "minLength": 1},
+        "what": {"type": "string", "minLength": 1},
+        "how": {"type": "string", "minLength": 1},
+        "status": {"enum": ["completed", "partial", "failed", "skipped"]},
+        "result": {"type": "string", "minLength": 1}
+      }
+    },
+    "attempt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sequence", "status", "summary", "step_sequences", "blockers"],
+      "properties": {
+        "sequence": {"type": "integer", "minimum": 1},
+        "status": {"$ref": "#/$defs/outcome"},
+        "summary": {"type": "string", "minLength": 1},
+        "step_sequences": {"type": "array", "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
+        "blockers": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "ref"],
+      "properties": {"kind": {"type": "string"}, "ref": {"type": "string"}}
+    },
+    "changedFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "properties": {"path": {"type": "string"}}
+    },
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "status"],
+      "properties": {"summary": {"type": "string"}, "status": {"type": "string"}}
+    },
+    "summaryItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary"],
+      "properties": {"summary": {"type": "string"}}
+    },
+    "wbLearningExtension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "resolutions"],
+      "properties": {
+        "schema_version": {"const": 1},
+        "resolutions": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/wbLearningResolution"}
+        }
+      }
+    },
+    "wbLearningResolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fingerprint",
+        "candidate_id",
+        "status",
+        "target_ref",
+        "resolved_at"
+      ],
+      "properties": {
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "candidate_id": {
+          "type": "string",
+          "pattern": "^lc-[0-9]{8}-[0-9a-f]{8,16}$"
+        },
+        "status": {
+          "enum": ["promoted", "rejected"]
+        },
+        "target_ref": {
+          "type": ["string", "null"]
+        },
+        "resolved_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

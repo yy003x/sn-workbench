@@ -1,0 +1,6 @@
+{
+  "complete_coverage": {
+    "max_files": 2000,
+    "max_component_roots": 80
+  }
+}

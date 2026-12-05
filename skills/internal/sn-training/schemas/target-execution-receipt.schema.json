@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-workbench.local/schemas/target-execution-receipt-v1.json",
+  "title": "TargetExecutionReceipt v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "candidate", "owner_skill", "status", "target_results", "summary", "errors"],
+  "properties": {
+    "schema_version": {"const": "TargetExecutionReceipt/v1"},
+    "candidate": {"type": "object"},
+    "owner_skill": {"type": "string", "minLength": 1},
+    "status": {"enum": ["success", "blocked", "failed"]},
+    "target_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref", "before_sha256", "after_sha256", "changed", "readback"],
+        "properties": {
+          "ref": {"type": "string", "minLength": 1},
+          "before_sha256": {"type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$"},
+          "after_sha256": {"type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$"},
+          "changed": {"type": "boolean"},
+          "readback": {"type": "boolean"}
+        }
+      }
+    },
+    "native_receipt": {"type": "object"},
+    "summary": {"type": "string"},
+    "errors": {"type": "array", "items": {"type": "string"}}
+  }
+}

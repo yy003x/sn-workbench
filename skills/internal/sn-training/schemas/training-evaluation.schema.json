@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-workbench.local/schemas/training-evaluation-v2.json",
+  "title": "TrainingEvaluation v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "run_id", "phase", "candidate", "input_digest", "status", "counts", "case_results", "validation_refs", "errors"],
+  "properties": {
+    "schema_version": {"const": "TrainingEvaluation/v2"},
+    "run_id": {"type": "string", "minLength": 1},
+    "phase": {"enum": ["pre_change", "post_change"]},
+    "candidate": {"type": "object"},
+    "input_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "status": {"enum": ["pass", "insufficient", "failed", "regression", "blocked"]},
+    "counts": {"type": "object"},
+    "case_results": {"type": "array", "items": {"type": "object"}},
+    "validation_refs": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "errors": {"type": "array", "items": {"type": "string"}}
+  }
+}

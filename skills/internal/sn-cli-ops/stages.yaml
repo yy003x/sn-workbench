@@ -1,0 +1,57 @@
+{
+  "schema_version": "portable-skill-stages/v1",
+  "skill": "sn-cli-ops",
+  "stages": {
+    "inspect": {
+      "description": "通过公开 CLI 读取精确运行态对象",
+      "input": "对象类型、精确 ID 和已安装 CLI 帮助",
+      "output": "实际状态、错误与能力边界",
+      "effects": {
+        "class": "readonly"
+      },
+      "delegation": {
+        "role": "cli_ops_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "operate": {
+      "description": "操作已获授权的精确 sn-cli Session、Run 或 Server",
+      "input": "精确 identity、动作、写前状态与已有授权",
+      "output": "相同公共 CLI 的终态和回读",
+      "effects": {
+        "class": "local_write"
+      },
+      "delegation": {
+        "role": "cli_ops_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "delete": {
+      "description": "删除明确授权的精确 sn-cli Session",
+      "input": "精确 Session ID、写前状态和删除授权",
+      "output": "公开 CLI 删除结果及对象不存在的回读",
+      "effects": {
+        "class": "irreversible"
+      },
+      "delegation": {
+        "role": "cli_ops_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    }
+  }
+}

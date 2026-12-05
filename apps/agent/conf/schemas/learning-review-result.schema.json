@@ -1,0 +1,299 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sinan.local/schema/learning-review-result.schema.json",
+  "title": "Workbench learning review result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "sources",
+    "mode",
+    "scope",
+    "truncated",
+    "stats",
+    "signals",
+    "candidate_drafts",
+    "candidate_writes",
+    "errors"
+  ],
+  "properties": {
+    "execution_receipts": {
+      "type": "array",
+      "items": {"$ref": "../../../../skills/internal/sn-model/schemas/model-execution-receipt.schema.json"}
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "insufficient",
+        "needs_human_review",
+        "error"
+      ]
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "mode": {
+      "enum": [
+        "interactive",
+        "scheduled"
+      ]
+    },
+    "scope": {
+      "$ref": "learning-candidate.schema.json#/$defs/scope"
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "input_total",
+        "used",
+        "discarded"
+      ],
+      "properties": {
+        "input_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "used": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "discarded": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "signals": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/signal"
+      }
+    },
+    "candidate_drafts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/candidateDraft"
+      }
+    },
+    "candidate_writes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+        "path",
+        "candidate_id",
+        "revision",
+        "linked_task_ids"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "created",
+              "updated",
+              "unchanged"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "candidate_id": {
+            "type": "string",
+            "pattern": "^lc-[0-9]{8}-[0-9a-f]{8,16}$"
+          },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "linked_task_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^task-[0-9]{8}-[0-9]{6}-[0-9a-f]{8}$"
+          }
+        }
+        }
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "signal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "signal_type",
+        "topic_key",
+        "claim",
+        "target_type",
+        "scope",
+        "evidence_refs",
+        "gate_status"
+      ],
+      "properties": {
+        "signal_type": {
+          "$ref": "learning-candidate.schema.json#/$defs/signalType"
+        },
+        "topic_key": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 240
+        },
+        "claim": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "target_type": {
+          "$ref": "learning-candidate.schema.json#/$defs/targetType"
+        },
+        "scope": {
+          "$ref": "learning-candidate.schema.json#/$defs/scope"
+        },
+        "evidence_refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "gate_status": {
+          "enum": [
+            "eligible",
+            "preview_only",
+            "insufficient",
+            "resolved"
+          ]
+        }
+      }
+    },
+    "candidateDraft": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "topic_key",
+        "target_type",
+        "scope",
+        "signal_types",
+        "evidence_refs",
+        "problem",
+        "transferable",
+        "non_transferable",
+        "blast_radius",
+        "validation"
+      ],
+      "properties": {
+        "topic_key": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 240
+        },
+        "target_type": {
+          "$ref": "learning-candidate.schema.json#/$defs/targetType"
+        },
+        "scope": {
+          "$ref": "learning-candidate.schema.json#/$defs/scope"
+        },
+        "signal_types": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "learning-candidate.schema.json#/$defs/signalType"
+          }
+        },
+        "evidence_refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "problem": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "transferable": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "non_transferable": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "blast_radius": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "validation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      }
+    }
+  }
+}

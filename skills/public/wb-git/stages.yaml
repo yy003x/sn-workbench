@@ -1,0 +1,29 @@
+{
+  "schema_version": "portable-skill-stages/v1",
+  "skill": "wb-git",
+  "stages": {
+    "commit": {
+      "description": "Inspect one authorized worktree, form functional batches, create local commits, and read back the final Git state.",
+      "input": "Direct current-user local-commit instruction with canonical target_root and explicit scope.mode=whole_worktree|scoped, or delegated AGENT_TASK_V1 with the same scope and a required Host-supplied authorization_ref; scoped selects either literal pathspecs or staged_only. Direct invocation requires no authorization_ref; invalid delegated tasks must not downgrade to direct invocation.",
+      "output": "Ordered local commit receipts plus the remaining worktree state and a no-push statement.",
+      "effects": {"class": "repo_write"},
+      "delegation": {
+        "role": "local_git_delivery_agent",
+        "instructions": [
+          "Direct invocation verifies explicit current-user authorization; delegated invocation requires a Host-supplied authorization_ref and must not mint a reference or downgrade on invalid input.",
+          "Enforce scope.mode and use explicit literal pathspecs while preserving out-of-scope changes.",
+          "Never push, rewrite history, or edit source while performing Git delivery."
+        ]
+      },
+      "execution_hints": {
+        "context": "fresh",
+        "isolation": "preferred",
+        "quality": "strong",
+        "parallelizable": false,
+        "durability": "ephemeral"
+      },
+      "completion": {"owner_validation": "required"},
+      "retry": {"after_start": "forbidden"}
+    }
+  }
+}

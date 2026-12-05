@@ -1,0 +1,17 @@
+{
+  "schema_version": "wb-model-profiles/v1",
+  "supported_effects": ["readonly", "local_write", "repo_write"],
+  "defaults": {
+    "quality": "balanced",
+    "fallback_profile": null,
+    "live_progress": false,
+    "timeout_seconds": 1800,
+    "recover_on_failure": false
+  },
+  "quality_profiles": {
+    "economy": {"profile": "cx-spark", "effort": "low"},
+    "balanced": {"profile": "cx", "effort": "high"},
+    "strong": {"profile": "cx-deep", "effort": "xhigh"}
+  },
+  "recovery": {"headless_profile": "cx"}
+}

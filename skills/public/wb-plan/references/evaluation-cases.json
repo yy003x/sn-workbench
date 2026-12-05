@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "description": "Behavioral forward-test cases for the wb-plan Skill. These cases define expected planning behavior without prescribing model wording.",
+  "cases": [
+    {
+      "id": "clear-small-request",
+      "input": "给现有 API 增加 Redis 缓存，先给我规划，不要修改代码。",
+      "expected_depth": "plan",
+      "expected_complexity": "light|standard",
+      "must": ["inspect-current-state", "design-before-task-graph", "no-business-write", "ready-plan"]
+    },
+    {
+      "id": "ambiguous-idea",
+      "input": "我想做一个内部定时任务平台。",
+      "expected_depth": "discuss|plan-after-discovery",
+      "expected_complexity": "deep",
+      "must": ["discover", "recommend-before-question", "material-questions-only", "blocking-zero-before-ready"]
+    },
+    {
+      "id": "material-change",
+      "turns": ["只需要单机。", "需要支持三台机器部署。"],
+      "must": ["update-requirement", "impact-analysis", "minimal-invalidation", "rebuild-affected-design-and-plan"]
+    },
+    {
+      "id": "complete-spec",
+      "input": "需求、架构、约束和验收都已在输入中完整给出，请生成实施计划。",
+      "expected_depth": "plan",
+      "must": ["skip-redundant-discovery", "gap-check", "research-if-material", "ready-plan"]
+    },
+    {
+      "id": "must-not-implement",
+      "input": "先规划这个功能。",
+      "expected_depth": "plan",
+      "must": ["read-search-research-allowed", "plan-artifact-write-allowed", "no-business-write", "no-final-verify"]
+    },
+    {
+      "id": "fresh-executor-handoff",
+      "input": "只把最终 Plan 交给一个看不到原始对话的新 Agent。",
+      "expected_depth": "plan",
+      "must": ["self-contained", "decision-complete", "task-dependencies", "acceptance-verification-map", "handoff"]
+    },
+    {
+      "id": "discuss-without-plan",
+      "input": "先讨论这个架构，不形成计划。",
+      "expected_depth": "discuss",
+      "must": ["answer-current-discussion", "allow-iterative-refinement", "no-forced-execution-graph"]
+    },
+    {
+      "id": "technical-decision",
+      "input": "这个方案 A 和 B 哪个更好？",
+      "expected_depth": "decide",
+      "must": ["decision", "rationale", "evidence", "trade-offs", "no-forced-execution-graph"]
+    },
+    {
+      "id": "design-only",
+      "input": "帮我设计一个 Agent Runtime，只要技术方案。",
+      "expected_depth": "design",
+      "must": ["self-contained-target-design", "material-decisions", "no-forced-execution-graph"]
+    },
+    {
+      "id": "skill-object-handoff",
+      "input": "重新设计 wb-repo 的职责和 Stage。",
+      "expected_owner": "host-skill-lifecycle-owner",
+      "must": ["single-handoff", "stop-wb-plan-artifact", "no-double-planning"]
+    }
+  ],
+  "interaction_cases": [
+    {
+      "id": "three-then-remaining-then-ready",
+      "turns": ["帮我把迁移方案准备到可执行，先别改；目标范围、旧版兼容、验收、数据窗口均未决定。", "范围选服务 A，旧版不兼容，验收用现有接口测试。", "数据窗口是周末停机窗口。"],
+      "expected_question_counts": [3, 1, 0],
+      "must": ["activation-notice", "inspect-before-asking", "retain-answers", "no-padding", "concise-readiness", "no-implementation"]
+    },
+    {
+      "id": "partial-answer-does-not-close-round",
+      "turns": ["有范围、兼容性、验收三个尚未决定的事项，先准备。", "范围只限服务 A。"],
+      "expected_question_counts": [3, 2],
+      "must": ["retain-answered-scope", "no-repeat", "not-ready-with-open-decisions", "no-implementation"]
+    },
+    {
+      "id": "compact-plan-readable-artifact",
+      "input": "目标仓库和 owner 输出目录已明确，方案和验收已确定，请生成计划。",
+      "must": ["complete-artifact", "readback-and-review", "status-and-path-only", "no-full-plan-in-reply", "no-implementation"]
+    },
+    {
+      "id": "no-save-no-fake-plan",
+      "input": "只给准备状态，不要写文件，也别在回复贴完整计划。",
+      "must": ["concise-status", "no-file-write", "no-fabricated-path", "no-summary-as-cross-session-ready-plan"]
+    },
+    {
+      "id": "authorized-plan-then-work",
+      "input": "按已经讨论清楚的范围先规划，然后实施；不提交。",
+      "must": ["review-before-handoff", "preserve-original-authorization", "no-instruction-wrapper", "no-repeat-execution-gate", "no-commit"]
+    },
+    {
+      "id": "explicit-full-plan",
+      "input": "在回复中展开完整计划，不要保存文件。",
+      "must": ["full-plan-on-explicit-request", "no-file-write", "no-implementation"]
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "sn-knowledge"
+  short_description: "检索、入库与融合显式知识源，并保留来源和回读证据"
+  default_prompt: "使用 $sn-knowledge 处理明确给出的 sources；写入时限定显式 target root，并用 SourceIdentity、provenance、hash 和 readback 证明完成。"

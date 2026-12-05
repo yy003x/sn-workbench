@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://skills.local/schema/subagent-request-v2.json",
+  "title": "SubagentRequest v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "source", "prompt", "content_digest", "delegation", "execution_hints", "effects", "completion"],
+  "properties": {
+    "schema_version": {"const": "SubagentRequest/v2"},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["skill", "stage"],
+      "properties": {
+        "skill": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+        "stage": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}
+      }
+    },
+    "prompt": {"type": "string", "minLength": 1},
+    "content_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "delegation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role"],
+      "properties": {
+        "role": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "instructions": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "execution_hints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["context", "isolation", "quality", "parallelizable", "durability"],
+      "properties": {
+        "context": {"enum": ["inherit", "fresh"]},
+        "isolation": {"enum": ["none", "preferred"]},
+        "quality": {"enum": ["economy", "balanced", "strong"]},
+        "parallelizable": {"type": "boolean"},
+        "durability": {"enum": ["ephemeral", "durable"]}
+      }
+    },
+    "execution_requirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "isolation": {"const": "required"},
+        "durability": {"const": "durable"}
+      }
+    },
+    "effects": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class"],
+      "properties": {
+        "class": {"enum": ["readonly", "local_write", "repo_write", "remote_write", "irreversible"]}
+      }
+    },
+    "completion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owner_validation"],
+      "properties": {"owner_validation": {"const": "required"}}
+    },
+    "instance_id": {"type": "string", "minLength": 1}
+  }
+}

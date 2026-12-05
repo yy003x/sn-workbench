@@ -1,0 +1,112 @@
+{
+  "schema_version": "portable-skill-stages/v1",
+  "skill": "sn-training",
+  "stages": {
+    "inspect": {
+      "description": "读取训练状态",
+      "input": "当前训练目录的有界查询",
+      "output": "TrainingRun 状态，不重放任务",
+      "effects": {
+        "class": "readonly"
+      },
+      "delegation": {
+        "role": "training_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "run": {
+      "description": "冻结候选、验证并协调唯一目标 owner",
+      "input": "LearningCandidate/v2、精确授权和可选 TargetChangePlan/v1",
+      "output": "TrainingResolution/v1 与 pre/post 验证和 owner readback",
+      "effects": {
+        "class": "repo_write"
+      },
+      "delegation": {
+        "role": "training_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "plan": {
+      "description": "为已通过证据门禁的候选规划精确变更",
+      "input": "LearningCandidate/v2 和 selector 可用验证项",
+      "output": "TargetChangePlan/v1；不写文件",
+      "effects": {
+        "class": "readonly"
+      },
+      "delegation": {
+        "role": "training_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      },
+      "execution_hints": {
+        "context": "fresh",
+        "isolation": "preferred",
+        "quality": "strong",
+        "parallelizable": false,
+        "durability": "ephemeral"
+      }
+    },
+    "owner_payload": {
+      "description": "按目标 owner contract 生成冻结写入内容",
+      "input": "Candidate、TargetChangePlan/v1 与 owner contract",
+      "output": "OwnerApplyPayload/v1；精确 targets，必要 knowledge plan",
+      "effects": {
+        "class": "readonly"
+      },
+      "delegation": {
+        "role": "training_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      },
+      "execution_hints": {
+        "context": "fresh",
+        "isolation": "preferred",
+        "quality": "strong",
+        "parallelizable": false,
+        "durability": "ephemeral"
+      }
+    },
+    "training_apply": {
+      "description": "在绑定授权下执行目标 owner 的冻结交接",
+      "input": "冻结 preview、bound claim、payload 和目标 owner contract",
+      "output": "TargetExecutionReceipt/v1、实际前后 hash 与 owner readback",
+      "effects": {
+        "class": "repo_write"
+      },
+      "delegation": {
+        "role": "training_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      },
+      "execution_hints": {
+        "context": "fresh",
+        "isolation": "preferred",
+        "quality": "strong",
+        "parallelizable": false,
+        "durability": "ephemeral"
+      }
+    }
+  }
+}

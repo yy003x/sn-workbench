@@ -1,0 +1,4 @@
+interface:
+  display_name: "sn-model"
+  short_description: "执行自包含的可移植 headless 模型请求"
+  default_prompt: "使用 $sn-model 校验自包含 ModelExecutionRequest/v1，按 quality 和可选部署 override 生成 sn-cli exec 计划；外部 CLI 不可用时明确 unavailable，业务校验仍由调用方负责。"

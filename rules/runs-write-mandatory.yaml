@@ -1,0 +1,20 @@
+schema_version: 1
+id: workbench-runs-active-only
+canonical_rule: rules/runs-write.md
+scope: data-producing-skills
+level: mandatory
+statement: "Workbench 仓内 runs 只保存 manager 与业务流程活动状态；skill 写入事务位于 active/<run-id>，finish 后必须删除。sn-finalize 的脱敏 TaskRecord 只位于 Git 跟踪的 history/tasks/，pending 视图直接派生；并发锁位于 Git ignored 的 runs/global/wb-finalize/state/，不属于任务历史或 sn-cli Session/History。"
+active_transaction:
+  root: "runs/<project|global>/<skill>/active/<run-id>"
+  writer: apps.workspace.run_journal
+  cleanup: RunJournal.finish
+forbidden:
+  - terminal run directories
+  - append-only audit streams
+  - task summaries and session records inside runs
+  - weekly snapshots and dated archives
+  - secrets and complete prompts
+enforced_by:
+  - configs/skills.yaml
+  - apps.workspace.run_journal
+  - scripts/validate.sh

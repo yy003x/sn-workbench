@@ -1,0 +1,57 @@
+{
+  "schema_version": "portable-skill-stages/v1",
+  "skill": "sn-finalize",
+  "stages": {
+    "inspect": {
+      "description": "读取脱敏任务、待反馈状态及学习关系",
+      "input": "精确 task identity 或有界查询",
+      "output": "不改变记录的检查结果",
+      "effects": {
+        "class": "readonly"
+      },
+      "delegation": {
+        "role": "finalize_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "record": {
+      "description": "记录或修复脱敏任务结果和学习关系",
+      "input": "任务事实、TaskOutcome、现有 revision 和授权",
+      "output": "TaskRecord 与 digest/readback",
+      "effects": {
+        "class": "local_write"
+      },
+      "delegation": {
+        "role": "finalize_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "session_digest": {
+      "description": "通过公开宿主接口导出并按授权归档已结束 Session",
+      "input": "有界 cycle/window、精确 Session 与 archive 授权",
+      "output": "SessionDigestIndex/v1、archive receipts 与 errors",
+      "effects": {
+        "class": "local_write"
+      },
+      "delegation": {
+        "role": "finalize_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    }
+  }
+}

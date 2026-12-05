@@ -1,0 +1,4 @@
+interface:
+  display_name: "sn-finalize"
+  short_description: "证据化任务收尾与安全恢复"
+  default_prompt: "使用 $sn-finalize 将当前任务事实整理成通过本地契约校验的脱敏 TaskOutcome；不执行剩余工作，不猜测证据，partial 或未知副作用必须给出安全恢复 checkpoint。"

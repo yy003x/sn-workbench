@@ -1,0 +1,54 @@
+# 用途：Skill owner 配置或共享数据坐标；由全仓清单装配，不单独授予写权限。
+---
+skills:
+  sn-lifecycle:
+    enabled: true
+    structure:
+      scope: workbench
+      dependencies: []
+    contract_mode: stage
+    entry_stages:
+      default: inspect
+      status: inspect
+      inventory: inspect
+      doctor: inspect
+      scan: scan
+      preview: scan
+      run: archive
+      apply: archive
+      archive: archive
+      restore: restore
+      cleanup: cleanup
+      reconcile: reconcile
+    projects:
+    - global
+    data:
+      process:
+        run_journal: "<repo>/runs/global/wb-lifecycle"
+        project_state: "<repo>/runs/<project>/wb-lifecycle"
+      output:
+        archives: "<repo>/archives"
+        reports: "<repo>/outputs/global/wb-lifecycle"
+    taxonomy:
+      category: internal_service
+      role: registered_lifecycle
+    visibility: developer
+    routing:
+      semantic: never
+    invocation:
+      explicit_user: operator
+    ownership:
+      canonical: never
+    scope:
+      kind: global
+    permissions:
+      operations:
+      - inventory
+      - preview
+      - archive
+      - restore
+      - doctor
+      - reconcile
+      - cleanup
+      - status
+    owner: sn-lifecycle

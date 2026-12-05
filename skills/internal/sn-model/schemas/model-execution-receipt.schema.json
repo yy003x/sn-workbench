@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ModelExecutionReceipt v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "source", "executor", "runner", "profile", "request_digest", "attempt_id", "status", "result_digest"],
+  "properties": {
+    "schema_version": {"const": "ModelExecutionReceipt/v1"},
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["skill", "stage"],
+      "properties": {"skill": {"type": "string", "minLength": 1}, "stage": {"type": "string", "minLength": 1}}
+    },
+    "executor": {"const": "headless"},
+    "runner": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "profile": {"type": "string", "minLength": 1},
+    "request_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "attempt_id": {"type": "string", "minLength": 1},
+    "status": {"enum": ["succeeded", "failed"]},
+    "result_digest": {"type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$"}
+  },
+  "allOf": [{
+    "if": {"properties": {"status": {"const": "succeeded"}}},
+    "then": {"properties": {"result_digest": {"type": "string"}}},
+    "else": {"properties": {"result_digest": {"type": "null"}}}
+  }]
+}

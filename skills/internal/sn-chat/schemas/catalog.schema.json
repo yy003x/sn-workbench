@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://portable.local/sn-chat/catalog.schema.json",
+  "title": "sn-chat compiled user-level Skill catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "self_skill", "routing_policy", "skills"],
+  "properties": {
+    "schema_version": {"const": 2},
+    "self_skill": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+    "routing_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["thresholds", "limits", "lanes"],
+      "properties": {
+        "thresholds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["self_accept", "model_accept", "minimum_margin"],
+          "properties": {
+            "self_accept": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+            "model_accept": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+            "minimum_margin": {"type": "number", "exclusiveMinimum": 0, "maximum": 1}
+          }
+        },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["max_context_messages", "max_message_chars", "max_input_chars", "max_alternatives"],
+          "properties": {
+            "max_context_messages": {"type": "integer", "minimum": 1},
+            "max_message_chars": {"type": "integer", "minimum": 1},
+            "max_input_chars": {"type": "integer", "minimum": 1},
+            "max_alternatives": {"type": "integer", "minimum": 1}
+          }
+        },
+        "lanes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["answer", "route"],
+          "properties": {
+            "answer": {"$ref": "#/$defs/lane"},
+            "route": {"$ref": "#/$defs/lane"}
+          }
+        }
+      }
+    },
+    "skills": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "description", "short_description", "source", "digest", "routing_metadata"],
+        "properties": {
+          "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+          "description": {"type": "string", "minLength": 1},
+          "short_description": {"type": ["string", "null"]},
+          "source": {"type": "string", "pattern": "^skill:[a-z0-9][a-z0-9-]*/SKILL\\.md$"},
+          "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "routing_metadata": {"$ref": "#/$defs/routing_metadata"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "lane": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "reasoning"],
+      "properties": {
+        "model": {"enum": ["fast", "standard", "strong", "none"]},
+        "reasoning": {"enum": ["none", "low", "medium", "high"]}
+      }
+    },
+    "routing_metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["positive_triggers", "negative_triggers", "adjacent_owners", "isolated_word_non_triggers"],
+      "properties": {
+        "positive_triggers": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "negative_triggers": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "adjacent_owners": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"}, "uniqueItems": true},
+        "isolated_word_non_triggers": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true}
+      }
+    }
+  }
+}

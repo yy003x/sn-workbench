@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "description": "Schema for active-only skill write transactions under runs/<project|global>/<skill>/active/<run-id>/.",
+  "retention": "removed when the transaction finishes",
+  "meta": {
+    "file": "meta.json",
+    "required": ["schema_version", "scope", "project_id", "skill", "runs"]
+  },
+  "event": {
+    "file": "events.jsonl",
+    "required": ["schema_version", "ts", "run_id", "project_id", "skill", "manager", "action", "target", "bytes", "sha256"],
+    "actions": ["write", "update", "delete", "review-pass", "review-reject"]
+  }
+}

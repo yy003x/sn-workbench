@@ -1,0 +1,6 @@
+# 用途：Skill owner 配置或共享数据坐标；由全仓清单装配，不单独授予写权限。
+---
+shared_paths:
+  sn_task_records: "<repo>/history/tasks"
+  sn_session_digests: "<repo>/runs/global/wb-finalize/session-digests"
+  sn_learning_candidates: "<repo>/runs/global/wb-learning/candidates"

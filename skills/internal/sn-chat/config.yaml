@@ -1,0 +1,286 @@
+schema_version: 4
+self_skill: sn-chat
+
+skill_registry:
+  roots:
+    - ../../public
+    - ..
+
+routing_policy:
+  thresholds:
+    self_accept: 0.78
+    model_accept: 0.80
+    minimum_margin: 0.15
+  limits:
+    max_context_messages: 8
+    max_message_chars: 2000
+    max_input_chars: 12000
+    max_alternatives: 3
+  lanes:
+    answer:
+      model: fast
+      reasoning: none
+    route:
+      model: standard
+      reasoning: low
+
+# These overlays add host-local recall and disambiguation hints without turning
+# discovered peers into structural dependencies. A peer may also own the same
+# four fields in its optional routing.yaml; refresh normalizes and merges both.
+routing_overlays:
+  wb-instruction:
+    positive_triggers:
+      - 整理成任务指令
+      - 写成可执行指令
+      - 交给另一个 AI
+      - task instruction
+    negative_triggers:
+      - 实现这个任务
+      - 设计实现方案
+    adjacent_owners:
+      - wb-plan
+      - wb-work
+    isolated_word_non_triggers:
+      - instruction
+      - 指令
+  wb-plan:
+    positive_triggers:
+      - 设计方案
+      - 实现方案
+      - 替代方案
+      - 更好的处理方法
+      - 有什么更好的办法
+      - 怎么优化
+      - 如何优化
+      - 优化建议
+      - 更好的实现推荐
+      - 规划一下
+      - 如何实现
+    negative_triggers:
+      - 按方案修改
+      - 修改代码
+      - 直接实现
+      - 为什么失败
+    adjacent_owners:
+      - wb-repo
+      - wb-work
+      - wb-research
+    isolated_word_non_triggers:
+      - plan
+      - 方案
+      - 优化
+  wb-repo:
+    positive_triggers:
+      - 当前项目实现了什么
+      - 这个项目实现了什么
+      - 这个功能实现了什么
+      - 功能实现了什么
+      - 详细描述这个功能
+      - 理解这个项目
+      - 分析这个仓库
+      - 调查这个仓库
+      - 为什么当前实现
+      - 为什么失败
+      - 失败原因
+      - 原因是什么
+      - 诊断
+      - review 代码
+      - 当前项目还有哪些改进
+      - 当前项目有什么优化
+      - 项目还有哪些改进
+      - 项目有什么优化
+    negative_triggers:
+      - 按方案修改
+      - 直接实现
+      - 替代方案
+      - 最新资料
+    adjacent_owners:
+      - wb-plan
+      - wb-work
+      - wb-research
+    isolated_word_non_triggers:
+      - repo
+      - 项目
+      - 代码
+      - 问题
+  wb-research:
+    positive_triggers:
+      - 搜索最新
+      - 查找最新
+      - 外部资料
+      - 权威来源
+      - 竞品调研
+      - 最新政策
+      - 最新版本
+    negative_triggers:
+      - 当前仓库
+      - 修改代码
+      - 实现方案
+    adjacent_owners:
+      - wb-repo
+      - wb-plan
+    isolated_word_non_triggers:
+      - research
+      - 研究
+      - 搜索
+  wb-work:
+    positive_triggers:
+      - 按上面的方案修改代码
+      - 按方案修改
+      - 直接修改代码
+      - 开始实现
+      - 落地实现
+      - 修复这个问题
+      - 完成这个功能
+      - 运行测试
+    negative_triggers:
+      - 原因是什么
+      - 为什么失败
+      - 有没有更好的方案
+      - 怎么优化
+      - 如何优化
+    adjacent_owners:
+      - wb-repo
+      - wb-plan
+    isolated_word_non_triggers:
+      - work
+      - 修改
+      - 实现
+      - 修复
+  wb-git:
+    positive_triggers:
+      - 提交这些改动
+      - 提交当前改动
+      - 提交当前代码
+      - 创建本地 commit
+      - git commit
+    negative_triggers:
+      - commit 格式是什么
+      - 提交格式是什么
+      - 为什么要提交
+    adjacent_owners:
+      - wb-work
+      - wb-repo
+    isolated_word_non_triggers:
+      - commit
+      - git
+      - 提交
+  sn-cli-ops:
+    positive_triggers:
+      - 查看 sn-cli session
+      - 查看 sn-cli run
+      - 停止 sn-cli run
+      - 恢复 sn-cli job
+      - sn-cli session
+      - sn-cli profile check
+      - runtime server
+      - tmux 里的 sn-cli
+    negative_triggers:
+      - http session
+      - web session
+      - 查看当前 session
+      - 当前会话
+      - sn-cli exec
+      - sn-cli req
+    adjacent_owners:
+      - wb-repo
+    isolated_word_non_triggers:
+      - session
+      - 会话
+  sn-knowledge:
+    positive_triggers:
+      - 知识库检索
+      - 把这个 PDF 入库
+      - 同步知识库
+      - 索引这些资料
+      - 融合这些资料
+    negative_triggers:
+      - 当前项目实现了什么
+      - 搜索最新资料
+      - 经验沉淀
+    adjacent_owners:
+      - wb-repo
+      - wb-research
+      - sn-learning
+    isolated_word_non_triggers:
+      - knowledge
+      - 知识
+      - 知识库
+  sn-learning:
+    positive_triggers:
+      - 把这次经验沉淀下来
+      - 复盘并形成学习候选
+      - 优化你自己
+      - 记住这个稳定偏好
+    negative_triggers:
+      - 知识库入库
+      - 学习这个教程
+    adjacent_owners:
+      - sn-knowledge
+      - sn-finalize
+    isolated_word_non_triggers:
+      - learning
+      - 学习
+      - 复盘
+  sn-lifecycle:
+    positive_triggers:
+      - 盘点数据目录
+      - 归档这些输出
+      - 恢复这个归档
+      - 数据生命周期
+      - 清理登记数据
+    negative_triggers:
+      - 清理代码
+      - 重构目录
+    adjacent_owners:
+      - wb-repo
+      - wb-work
+    isolated_word_non_triggers:
+      - lifecycle
+      - 归档
+      - 清理
+  wb-naming:
+    positive_triggers:
+      - 给这个项目起名
+      - 生成命名候选
+      - 评审这个名字
+      - 工程产品命名
+    negative_triggers:
+      - 重命名文件
+      - 修改变量名
+    adjacent_owners:
+      - wb-plan
+    isolated_word_non_triggers:
+      - naming
+      - 命名
+      - 名字
+  sn-create-skill:
+    positive_triggers:
+      - 创建一个 skill
+      - 修改这个 skill
+      - 重构这个 skill
+      - skill 生命周期
+    negative_triggers:
+      - 使用这个 skill
+      - 当前有哪些 skill
+    adjacent_owners:
+      - wb-plan
+      - wb-work
+    isolated_word_non_triggers:
+      - skill
+  sn-rules:
+    positive_triggers:
+      - 安装这条规则
+      - 更新规则文件
+      - 移除这条规则
+      - 检查规则目录
+    negative_triggers:
+      - 设计规则语义
+      - 路由规则为什么
+    adjacent_owners:
+      - wb-work
+      - sn-learning
+    isolated_word_non_triggers:
+      - rule
+      - rules
+      - 规则

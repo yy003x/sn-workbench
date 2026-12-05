@@ -1,0 +1,4 @@
+interface:
+  display_name: "sn-rules"
+  short_description: "安全管理本地规则文件"
+  default_prompt: "使用 $sn-rules 在一个显式 rule root 内检查、安装、替换、可恢复移除或恢复规则文件；严格执行路径、secret、preview hash、原子写和 readback 门禁，不判断规则语义。"

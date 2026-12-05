@@ -1,0 +1,53 @@
+# 用途：Skill owner 配置或共享数据坐标；由全仓清单装配，不单独授予写权限。
+---
+skills:
+  sn-memory:
+    enabled: true
+    structure:
+      scope: workbench
+      dependencies: []
+    contract_mode: stage
+    entry_stages:
+      default: inspect
+      status: inspect
+      search: inspect
+      apply-candidate: apply
+      apply-request: apply
+      apply_candidate: apply
+      apply: apply
+      preview: apply
+      sync-index: sync_index
+      sync_index: sync_index
+    projects:
+    - global
+    data:
+      input:
+        task_records: "@shared:sn_task_records"
+        training_candidates: "@shared:sn_learning_candidates"
+      process:
+        run_journal: "<repo>/runs/global/wb-memory"
+      output:
+        memory: "<repo>/memory"
+        project_memory: "<repo>/<project>/memory"
+        session_index: "<repo>/memory/index/session-history.json"
+    taxonomy:
+      category: internal_service
+      role: memory_manager
+    visibility: developer
+    routing:
+      semantic: never
+    invocation:
+      explicit_user: operator
+    ownership:
+      canonical: never
+    scope:
+      kind: global
+    permissions:
+      operations:
+      - status
+      - search
+      - preview
+      - apply
+      - sync_index
+      - apply_candidate
+    owner: sn-memory

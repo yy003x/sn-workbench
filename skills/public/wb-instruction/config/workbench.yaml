@@ -1,0 +1,27 @@
+# 用途：Skill owner 配置或共享数据坐标；由全仓清单装配，不单独授予写权限。
+---
+skills:
+  wb-instruction:
+    enabled: true
+    structure:
+      scope: public
+      dependencies: []
+    contract_mode: basic
+    taxonomy:
+      category: public
+      role: task_instruction_authoring
+    visibility: public
+    routing:
+      semantic: global
+    invocation:
+      explicit_user: allow
+    ownership:
+      canonical: global
+    scope:
+      kind: global
+    permissions:
+      operations:
+      - clarify
+      - normalize
+      - author
+      - review

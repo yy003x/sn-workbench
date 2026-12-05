@@ -1,0 +1,83 @@
+{
+  "version": 2,
+  "purpose": "Define the current files that must stay aligned when Agent learning behavior changes.",
+  "change_types": [
+    {
+      "id": "agent_learning_control_plane",
+      "required_paths": [
+        "rules/od-learning.md",
+        "skills/internal/sn-learning/SKILL.md",
+        "memory/summary.md",
+        "configs/learning.yaml",
+        "configs/skills.yaml",
+        "apps/agent/conf/learning-targets.json",
+        "apps/agent/learning_config.py"
+      ],
+      "validation": [
+        ".bin/agent_python sn-learning doctor --json",
+        ".bin/agent_python sn-learning config show --effective --json"
+      ]
+    },
+    {
+      "id": "learning_candidate_lifecycle",
+      "required_paths": [
+        "documents/learning/INDEX.md",
+        "documents/designs/contracts/workbench-learning-profile-loop-design.md",
+        "apps/agent/learning.py",
+        "apps/agent/learning_candidates.py",
+        "apps/agent/learning_evidence.py",
+        "apps/agent/learning_promotion.py",
+        "apps/agent/conf/schemas/learning-candidate.schema.json",
+        "apps/agent/conf/schemas/learning-review-result.schema.json",
+        "apps/agent/conf/schemas/learning-promotion-plan.schema.json"
+      ],
+      "validation": [
+        ".bin/agent_python -m unittest apps.agent.tests.test_learning apps.agent.tests.test_learning_candidates apps.agent.tests.test_learning_evidence apps.agent.tests.test_learning_promotion",
+        ".bin/agent_python sn-learning check"
+      ]
+    },
+    {
+      "id": "task_history_feedback_loop",
+      "required_paths": [
+        "documents/designs/contracts/workbench-task-history-contract-design.md",
+        "skills/internal/sn-finalize/SKILL.md",
+        "apps/agent/conf/task-record/v2.schema.json",
+        "apps/agent/conf/schemas/learning-resolution.schema.json",
+        "apps/agent/finalize.py",
+        "history/README.md"
+      ],
+      "validation": [
+        ".bin/agent_python -m unittest apps.agent.tests.test_finalize",
+        ".bin/agent_python sn-finalize doctor",
+        ".bin/agent_python sn-finalize list-learning-resolutions --json"
+      ]
+    },
+    {
+      "id": "scheduled_learning_review",
+      "required_paths": [
+        "configs/schedule.yaml",
+        "apps/schedule/conf/task-bindings.json",
+        "configs/skills.yaml",
+        "skills/internal/sn-learning/stages.yaml",
+        "skills/internal/sn-model/config/profiles.yaml",
+        "skills/internal/sn-model/config/overrides.yaml"
+      ],
+      "validation": [
+        ".bin/agent_python -m unittest apps.schedule.tests.test_task_integration",
+        ".bin/agent_python -m apps.schedule.cli doctor --json",
+        ".bin/agent_python -m apps.agent.skill_execution validate"
+      ]
+    },
+    {
+      "id": "validation_gate",
+      "required_paths": [
+        "scripts/validate.sh",
+        "apps/workspace/conf/workspace.yaml",
+        "rules/learning-asset-matrix.json"
+      ],
+      "validation": [
+        ".bin/agent_python -m apps.agent.validation_selector --repo <repo> run --file <task-owned-file>..."
+      ]
+    }
+  ]
+}

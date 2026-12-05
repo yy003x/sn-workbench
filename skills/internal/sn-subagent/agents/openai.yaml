@@ -1,0 +1,4 @@
+interface:
+  display_name: "sn-subagent"
+  short_description: "将可移植请求适配为原生 subagent 启动计划"
+  default_prompt: "使用 $sn-subagent 仅根据自包含请求、quality 与宿主能力生成启动计划；宿主没有原生 subagent 时明确返回 fallback 或 unavailable，不查询业务 Stage policy。"

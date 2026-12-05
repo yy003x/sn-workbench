@@ -1,0 +1,4 @@
+interface:
+  display_name: "sn-cli-ops"
+  short_description: "运维已安装的 sn-cli：Profile、Run、Tmux 与 Server"
+  default_prompt: "使用 $sn-cli-ops 通过公开 sn-cli 检查或控制 Profile、managed/native-TUI Session、durable Run 和 Runtime Server；状态变更后必须回读。不要把普通「会话」理解成本 Skill。"

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rule-operation-receipt.schema.json",
+  "title": "RuleOperationReceipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "operation", "status", "root", "target", "preview_sha256", "content_sha256", "archive", "items", "findings"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "operation": {"enum": ["apply", "remove", "restore", "status", "check", "list"]},
+    "status": {"enum": ["preview", "completed", "pass", "fail"]},
+    "root": {"type": "string"},
+    "target": {"type": ["string", "null"]},
+    "preview_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+    "content_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+    "archive": {"type": ["string", "null"]},
+    "items": {"type": "array", "items": {"type": "string"}},
+    "findings": {"type": "array", "items": {"type": "string"}}
+  }
+}

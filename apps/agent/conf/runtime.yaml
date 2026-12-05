@@ -1,0 +1,51 @@
+schema_version: 1
+owner: sn-runtime
+primary_entrypoints:
+  - exec
+  - call
+  - profile
+  - session
+  - job
+  - server
+probe_operations:
+  exec: []
+  call: []
+  profile:
+    - list
+    - show
+    - check
+  session:
+    - exec
+    - call
+    - open
+    - list
+    - show
+    - messages
+    - events
+    - logs
+    - executions
+    - execution
+    - reconcile
+    - delete
+  job:
+    - get
+    - list
+    - result
+    - trace
+    - events
+    - watch
+    - cancel
+    - continue
+    - retry
+    - reconcile
+    - gc
+  server:
+    - info
+    - start
+    - status
+    - stop
+web_profile_allowlist:
+  - cx-deep
+  - cx-spark
+  - api-cx
+  - api-cc

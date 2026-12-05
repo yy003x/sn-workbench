@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/sn-lifecycle/lifecycle-request.schema.json",
+  "title": "wb-lifecycle-request/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "transaction_id",
+    "operation",
+    "registered_roots",
+    "selection",
+    "plan_digest",
+    "authorization_ref",
+    "options"
+  ],
+  "properties": {
+    "schema_version": {"const": "wb-lifecycle-request/v1"},
+    "transaction_id": {"type": "string", "minLength": 1, "maxLength": 160},
+    "operation": {
+      "enum": ["inventory", "preview", "archive", "restore", "doctor", "cleanup"]
+    },
+    "registered_roots": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["root_id", "path", "role", "owner", "allowed_actions"],
+        "properties": {
+          "root_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^(?:/|[A-Za-z]:[\\\\/])"
+          },
+          "role": {"enum": ["source", "archive", "quarantine", "state"]},
+          "owner": {"type": "string", "minLength": 1},
+          "allowed_actions": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": ["inventory", "preview", "archive", "restore", "doctor", "cleanup", "state_write"]
+            }
+          }
+        }
+      }
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root_ids", "relative_paths", "archive_id", "period"],
+      "properties": {
+        "root_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"type": "string"}
+        },
+        "relative_paths": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1}
+        },
+        "archive_id": {"type": ["string", "null"]},
+        "period": {"type": ["string", "null"]}
+      }
+    },
+    "plan_digest": {
+      "type": ["string", "null"],
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "authorization_ref": {"type": ["string", "null"]},
+    "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["archive_format", "source_disposition", "max_entries", "restore_test", "follow_symlinks"],
+      "properties": {
+        "archive_format": {"enum": ["tar.gz", "directory"]},
+        "source_disposition": {"enum": ["keep", "quarantine"]},
+        "max_entries": {"type": "integer", "minimum": 1},
+        "restore_test": {"type": "boolean"},
+        "follow_symlinks": {"const": false}
+      }
+    }
+  }
+}

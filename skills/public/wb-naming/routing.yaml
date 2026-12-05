@@ -1,0 +1,20 @@
+positive_triggers:
+  - 中文项目命名
+  - 英文工程命名
+  - 流程目录文件和 ID 命名规范
+  - 设计项目目录骨架
+  - 项目目录架构与文件归属设计
+  - 审计命名和目录结构
+negative_triggers:
+  - 实际重命名文件
+  - 实际迁移目录
+  - 只了解当前项目功能
+  - 通用架构实施方案
+adjacent_owners:
+  - wb-repo
+  - wb-plan
+  - wb-work
+isolated_word_non_triggers:
+  - 命名
+  - 目录
+  - structure

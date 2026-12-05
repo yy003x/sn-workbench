@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sinan.local/schema/portable-skill-stages.schema.json",
+  "title": "Portable Skill Stages v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "skill", "stages"],
+  "properties": {
+    "schema_version": {"const": "portable-skill-stages/v1"},
+    "skill": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+    "stages": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"pattern": "^[a-z][a-z0-9_]*$"},
+      "additionalProperties": {"$ref": "#/$defs/stage"}
+    }
+  },
+  "$defs": {
+    "stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "effects", "delegation", "completion"],
+      "properties": {
+        "description": {"type": "string", "minLength": 1},
+        "input": {"type": "string", "minLength": 1},
+        "output": {"type": "string", "minLength": 1},
+        "effects": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["class"],
+          "properties": {
+            "class": {"enum": ["readonly", "local_write", "repo_write", "remote_write", "irreversible"]}
+          }
+        },
+        "delegation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["role"],
+          "properties": {
+            "role": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+            "instructions": {"type": "array", "items": {"type": "string", "minLength": 1}}
+          }
+        },
+        "execution_hints": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["context", "isolation", "quality", "parallelizable", "durability"],
+          "properties": {
+            "context": {"enum": ["inherit", "fresh"]},
+            "isolation": {"enum": ["none", "preferred"]},
+            "quality": {"enum": ["economy", "balanced", "strong"]},
+            "parallelizable": {"type": "boolean"},
+            "durability": {"enum": ["ephemeral", "durable"]}
+          }
+        },
+        "execution_requirements": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "isolation": {"const": "required"},
+            "durability": {"const": "durable"}
+          }
+        },
+        "completion": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["owner_validation"],
+          "properties": {"owner_validation": {"const": "required"}}
+        },
+        "retry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["after_start"],
+          "properties": {"after_start": {"enum": ["owner_decides", "forbidden"]}}
+        }
+      }
+    }
+  }
+}

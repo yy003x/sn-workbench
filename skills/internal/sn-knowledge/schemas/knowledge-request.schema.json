@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/sn-knowledge/knowledge-request.schema.json",
+  "title": "wb-knowledge-request/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "request_id",
+    "operation",
+    "processing_mode",
+    "sources",
+    "query",
+    "target_root",
+    "authorization_ref",
+    "options"
+  ],
+  "properties": {
+    "schema_version": {"const": "wb-knowledge-request/v1"},
+    "request_id": {"type": "string", "minLength": 1, "maxLength": 160},
+    "operation": {
+      "enum": ["search", "read", "ingest", "sync", "index", "status", "doctor"]
+    },
+    "processing_mode": {"enum": ["single", "batch", "fusion"]},
+    "sources": {
+      "type": "array",
+      "items": {"$ref": "source-identity.schema.json"}
+    },
+    "query": {"type": ["string", "null"]},
+    "target_root": {"type": ["string", "null"]},
+    "authorization_ref": {"type": ["string", "null"]},
+    "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deduplicate", "conflict_policy", "index_kind", "limit"],
+      "properties": {
+        "deduplicate": {"type": "boolean"},
+        "conflict_policy": {"enum": ["preserve", "block"]},
+        "index_kind": {"enum": ["none", "text", "vector", "hybrid"]},
+        "limit": {"type": ["integer", "null"], "minimum": 1}
+      }
+    }
+  }
+}

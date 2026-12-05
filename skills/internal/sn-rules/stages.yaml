@@ -1,0 +1,57 @@
+{
+  "schema_version": "portable-skill-stages/v1",
+  "skill": "sn-rules",
+  "stages": {
+    "inspect": {
+      "description": "读取和校验当前 scope 的规则",
+      "input": "明确规则 root、relative target 或受限查询",
+      "output": "规则状态和 findings",
+      "effects": {
+        "class": "readonly"
+      },
+      "delegation": {
+        "role": "rules_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "apply": {
+      "description": "应用已审阅的精确规则内容",
+      "input": "候选正文、target、写前 hash、preview 和授权",
+      "output": "规则写入 hash 与 readback",
+      "effects": {
+        "class": "repo_write"
+      },
+      "delegation": {
+        "role": "rules_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "remove": {
+      "description": "移除精确已授权规则",
+      "input": "精确 target 和移除授权",
+      "output": "实际移除状态及恢复信息",
+      "effects": {
+        "class": "repo_write"
+      },
+      "delegation": {
+        "role": "rules_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    }
+  }
+}

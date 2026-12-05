@@ -1,0 +1,74 @@
+{
+  "schema_version": "portable-skill-stages/v1",
+  "skill": "sn-create-skill",
+  "stages": {
+    "inspect": {
+      "description": "检查 Skill Source、范围、依赖和发现状态",
+      "input": "显式 Skill Source、注册表和检查参数",
+      "output": "owner findings 和验证状态",
+      "effects": {
+        "class": "readonly"
+      },
+      "delegation": {
+        "role": "create_skill_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "evolve": {
+      "description": "创建或演进唯一 Skill Source 和活跃引用",
+      "input": "已授权目标、精确变更和 scope/contract mode",
+      "output": "经过验证的 Source 与变更回读",
+      "effects": {
+        "class": "repo_write"
+      },
+      "delegation": {
+        "role": "create_skill_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "projection": {
+      "description": "同步或恢复精确 owned projection",
+      "input": "全 surface preflight、manifest 和精确 receipt",
+      "output": "投影 receipt 与所有目标 readback",
+      "effects": {
+        "class": "local_write"
+      },
+      "delegation": {
+        "role": "create_skill_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    },
+    "package": {
+      "description": "生成确定性 Skill 分发包",
+      "input": "已验证 Source、publisher/version 与显式输出目录",
+      "output": "bundle、metadata 和稳定 digest",
+      "effects": {
+        "class": "local_write"
+      },
+      "delegation": {
+        "role": "create_skill_owner"
+      },
+      "completion": {
+        "owner_validation": "required"
+      },
+      "retry": {
+        "after_start": "owner_decides"
+      }
+    }
+  }
+}
