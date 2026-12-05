@@ -1,0 +1,4 @@
+# 用途：配置 Runtime 对话允许使用的额外本机工作区根目录；司南及登记项目根由系统自动提供。
+# 本机覆盖：configs/local/runtime-conversation.yaml；额外绝对路径只写本机覆盖，不进入 Git。
+workspace:
+  extra_allowed_roots: []

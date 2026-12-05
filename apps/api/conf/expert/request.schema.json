@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pi-expert.local/schemas/request.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["taskId", "runId", "stageId", "stepId", "stepRunId", "stepRunIndex", "attemptId", "attemptOrdinal", "purpose", "goal", "baseline", "business", "batchId", "upstream", "context", "output", "assets", "execution", "authorization"],
+  "properties": {
+    "taskId": { "type": "string", "minLength": 1 },
+    "runId": { "type": "string", "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$" },
+    "stageId": { "type": "string", "minLength": 1 },
+    "stepId": { "type": "string", "minLength": 1 },
+    "stepRunId": { "type": "string", "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$" },
+    "stepRunIndex": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "attemptId": { "type": "string", "minLength": 1 },
+    "attemptOrdinal": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "purpose": { "enum": ["run", "action"] },
+    "goal": {}, "baseline": { "type": "object", "additionalProperties": false, "required": ["path", "section", "digest"], "properties": {
+      "path": { "type": "string", "minLength": 1 }, "section": { "const": "creation" }, "digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" }
+    } },
+    "business": { "type": "object", "additionalProperties": false, "required": ["operation", "parameters", "files"], "properties": { "operation": { "type": "string", "minLength": 1 }, "parameters": {}, "files": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } } } },
+    "completion": { "$ref": "https://pi-expert.local/schemas/workflow.schema.json#/$defs/completion" },
+    "recovery": {
+      "type": "object", "additionalProperties": false, "required": ["previous"],
+      "properties": {
+        "previous": { "oneOf": [ { "type": "null" }, {
+          "type": "object", "additionalProperties": false, "required": ["attemptId", "directory", "result", "artifacts", "reason", "resultEvidence", "artifactEvidence"],
+          "properties": {
+            "attemptId": { "type": "string", "minLength": 1 }, "directory": { "type": "string", "minLength": 1 },
+            "result": { "type": ["string", "null"] }, "artifacts": { "type": "array", "items": { "type": "string", "minLength": 1 } }, "reason": { "type": "string" },
+            "resultEvidence": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/fileEvidence" }] },
+            "artifactEvidence": { "type": "array", "items": { "$ref": "#/$defs/fileEvidence" } }
+          }
+        } ] }
+      }
+    },
+    "batchId": { "type": ["string", "null"] },
+    "upstream": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["stageId", "stepId", "batchId", "result", "artifacts", "handoff", "resultEvidence", "artifactEvidence"],
+        "properties": {
+          "stageId": { "type": "string", "minLength": 1 }, "stepId": { "type": "string", "minLength": 1 },
+          "batchId": { "type": ["string", "null"] }, "result": { "type": "string", "minLength": 1 },
+          "artifacts": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "handoff": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/handoff" }] },
+          "resultEvidence": { "$ref": "#/$defs/fileEvidence" },
+          "artifactEvidence": { "type": "array", "items": { "$ref": "#/$defs/fileEvidence" } }
+        }
+      }
+    },
+    "context": { "type": "array", "items": { "type": "string" } },
+    "output": {
+      "type": "object", "additionalProperties": false, "required": ["directory", "resultFile", "artifactsDirectory"],
+      "properties": { "directory": { "type": "string", "minLength": 1 }, "resultFile": { "type": "string", "minLength": 1 }, "artifactsDirectory": { "type": "string", "minLength": 1 } }
+    },
+    "assets": {
+      "type": "object", "additionalProperties": false, "required": ["identity", "agent", "skill", "rules", "memory"],
+      "properties": {
+        "identity": { "$ref": "#/$defs/asset" }, "agent": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/asset" }] },
+        "skill": { "$ref": "#/$defs/asset" }, "rules": { "type": "array", "items": { "$ref": "#/$defs/asset" } },
+        "memory": { "type": "array", "items": { "$ref": "#/$defs/memoryAsset" } }
+      }
+    },
+    "execution": {
+      "type": "object", "additionalProperties": false, "required": ["maxConcurrency", "memoryMaxChars", "idleTimeoutMs", "runner", "requiresImages", "extensions", "session"],
+      "properties": {
+        "maxConcurrency": { "type": "integer", "minimum": 1 }, "memoryMaxChars": { "type": "integer", "minimum": 0 }, "idleTimeoutMs": { "const": 1800000 },
+        "runner": { "enum": ["pi", "codex", "claude"] }, "model": { "type": "string", "minLength": 1 }, "provider": { "type": "string", "minLength": 1 }, "thinking": { "type": "string", "minLength": 1 },
+        "requiresImages": { "type": "boolean" }, "extensions": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+        "session": { "type": "object", "additionalProperties": false, "required": ["mode"], "properties": { "mode": { "const": "fresh" } } }
+      }
+    },
+    "authorization": {
+      "type": "object", "additionalProperties": false, "required": ["mode", "targets", "actions", "grants"],
+      "properties": {
+        "mode": { "const": "run" },
+        "targets": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "actions": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "grants": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["target", "actions"], "properties": { "target": { "type": "string", "minLength": 1 }, "actions": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1, "uniqueItems": true } } } }
+      }
+    }
+  },
+  "$defs": {
+    "fileEvidence": { "type": "object", "additionalProperties": false, "required": ["path", "bytes", "sha256"], "properties": { "path": { "type": "string", "minLength": 1 }, "bytes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }, "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" } } },
+    "batch": { "type": "object", "additionalProperties": false, "required": ["id", "input"], "properties": { "id": { "type": "string", "minLength": 1 }, "input": {} } },
+    "handoff": { "type": "object", "additionalProperties": false, "required": ["id", "content", "sourceSessionId", "sourceAttemptId", "sha256"], "properties": { "id": { "type": "string", "minLength": 1 }, "content": { "type": "string", "minLength": 1 }, "sourceSessionId": { "type": "string", "minLength": 1 }, "sourceSessionFile": { "type": "string", "minLength": 1 }, "sourceAttemptId": { "type": "string", "minLength": 1 }, "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" } } },
+    "asset": { "type": "object", "additionalProperties": false, "required": ["path", "sha256"], "properties": { "path": { "type": "string", "minLength": 1 }, "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" } } },
+    "memoryAsset": { "type": "object", "additionalProperties": false, "required": ["path", "sha256", "injectedChars", "truncated"], "properties": { "path": { "type": "string", "minLength": 1 }, "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }, "injectedChars": { "type": "integer", "minimum": 0 }, "truncated": { "type": "boolean" } } }
+  }
+}

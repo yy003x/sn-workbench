@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pi-expert.local/schemas/expert.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name"],
+  "properties": {
+    "contracts_hash": {"type":"string","pattern":"^sha256:[a-f0-9]{64}$"},
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "notifications": {
+      "type": "object", "additionalProperties": false, "required": ["script", "runtime", "events"],
+      "properties": {
+        "script": { "type": "string", "minLength": 1 },
+        "runtime": { "enum": ["node", "python3", ".venv/bin/python"] },
+        "operation": { "type": "string", "minLength": 1 },
+        "parameters": { "type": "object" },
+        "files": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } },
+        "events": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["started", "continued", "failed", "stopped", "succeeded"] } }
+      }
+    },
+    "context": {
+      "type": "object", "additionalProperties": false, "default": {},
+      "properties": {
+        "identity": { "type": "string", "minLength": 1, "default": "expert.md" },
+        "rules": { "type": "array", "items": { "type": "string", "minLength": 1 }, "default": [] },
+        "memory": { "type": "string", "minLength": 1 }
+      }
+    },
+    "invocations": {
+      "type": "object", "maxProperties": 64,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]{0,63}$" },
+      "additionalProperties": { "$ref": "#/$defs/invocation" }
+    },
+    "actions": {
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]{0,63}$" },
+      "additionalProperties": { "$ref": "#/$defs/action" }
+    },
+    "commands": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "start": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "task_id_resolver": { "type": "string", "minLength": 1 },
+            "parameters": { "$ref": "#/$defs/parameters" }
+          }
+        },
+        "continue": {
+          "type": "object", "additionalProperties": false,
+          "properties": { "parameters": { "$ref": "#/$defs/parameters" } }
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "default": {},
+      "properties": {
+        "max_concurrency": { "type": "integer", "minimum": 1, "default": 5 },
+        "memory_max_chars": { "type": "integer", "minimum": 0, "default": 12000 }
+      }
+    }
+  },
+  "$defs": {
+    "publicText": { "type": "string", "minLength": 1, "maxLength": 6000, "pattern": "\\S" },
+    "action": {
+      "type": "object", "additionalProperties": false,
+      "required": ["description", "workflow", "parameters", "examples", "conditions", "side_effects", "completion"],
+      "properties": {
+        "description": { "$ref": "#/$defs/publicText" },
+        "workflow": { "type": "string", "minLength": 1 },
+        "parameters": {
+          "type": "object", "maxProperties": 64,
+          "propertyNames": { "pattern": "^[a-z][a-z0-9-]{0,63}$" },
+          "additionalProperties": { "$ref": "#/$defs/actionParameter" }
+        },
+        "usage": { "$ref": "#/$defs/publicText" },
+        "examples": {
+          "type": "array", "minItems": 1, "maxItems": 16,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["description", "input"],
+            "properties": {
+              "description": { "$ref": "#/$defs/publicText" },
+              "input": { "type": "string", "maxLength": 16384 }
+            }
+          }
+        },
+        "conditions": { "$ref": "#/$defs/publicText" },
+        "side_effects": { "$ref": "#/$defs/publicText" },
+        "completion": { "$ref": "#/$defs/publicText" }
+      }
+    },
+    "invocation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["description", "script", "runtime", "examples", "conditions", "side_effects", "completion"],
+      "properties": {
+        "description": { "$ref": "#/$defs/publicText" },
+        "script": { "type": "string", "minLength": 1 },
+        "runtime": { "enum": ["node", "python3", ".venv/bin/python"] },
+        "timeoutMs": { "type": "integer", "minimum": 1, "maximum": 3600000 },
+        "usage": { "$ref": "#/$defs/publicText" },
+        "examples": {
+          "type": "array", "minItems": 1, "maxItems": 16,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["description", "input"],
+            "properties": {
+              "description": { "$ref": "#/$defs/publicText" },
+              "input": { "type": "string", "maxLength": 16384 }
+            }
+          }
+        },
+        "conditions": { "$ref": "#/$defs/publicText" },
+        "side_effects": { "$ref": "#/$defs/publicText" },
+        "completion": { "$ref": "#/$defs/publicText" }
+      }
+    },
+    "actionParameter": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "description"],
+      "properties": {
+        "type": { "enum": ["string", "number", "integer", "boolean", "object", "array"] },
+        "required": { "type": "boolean", "default": false },
+        "description": { "$ref": "#/$defs/publicText" },
+        "multiple": { "type": "boolean" },
+        "default": { "type": ["string", "number", "boolean", "array", "object"] },
+        "enum": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": ["string", "number", "boolean", "object", "array"] } },
+        "minLength": { "type": "integer", "minimum": 0 },
+        "maxLength": { "type": "integer", "minimum": 0 },
+        "pattern": { "type": "string", "maxLength": 1000 },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" }
+      }
+    },
+    "parameters": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]{0,63}$" },
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false, "required": ["type"],
+        "properties": {
+          "type": { "const": "string" },
+          "enum": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

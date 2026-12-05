@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pi-expert.local/schemas/result.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["requestSha256", "runId", "taskId", "stageId", "stepId", "attemptId", "status", "reason", "artifacts"],
+  "$defs": {
+    "public": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "artifacts"],
+      "properties": {
+        "summary": { "type": "string", "minLength": 1, "maxLength": 6000, "pattern": "\\S" },
+        "artifacts": { "$ref": "#/$defs/notice/properties/links" }
+      }
+    },
+    "notice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "title", "message"],
+      "properties": {
+        "type": { "enum": ["INFO", "ERROR"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160, "pattern": "\\S" },
+        "message": { "type": "string", "minLength": 1, "maxLength": 6000, "pattern": "\\S" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "\\S" },
+        "items": { "type": "array", "maxItems": 32, "items": { "type": "string", "minLength": 1, "maxLength": 1000, "pattern": "\\S" } },
+        "links": {
+          "type": "array", "maxItems": 8,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["label", "url"],
+            "properties": {
+              "label": { "type": "string", "minLength": 1, "maxLength": 160, "pattern": "\\S" },
+              "url": { "type": "string", "minLength": 1, "maxLength": 2048, "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://" }
+            }
+          }
+        },
+        "action": { "type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S" }
+      }
+    }
+  },
+  "properties": {
+    "requestSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "runId": { "type": "string", "minLength": 1 },
+    "handoff": { "type": "string", "minLength": 1 },
+    "taskId": { "type": "string", "minLength": 1 },
+    "stageId": { "type": "string", "minLength": 1 },
+    "stepId": { "type": "string", "minLength": 1 },
+    "attemptId": { "type": "string", "minLength": 1 },
+    "status": { "enum": ["success", "fail"] },
+    "reason": { "type": "string" },
+    "artifacts": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+    "batches": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "input"], "properties": { "id": { "type": "string", "minLength": 1 }, "input": {} } } },
+    "data": {},
+    "notice": { "$ref": "#/$defs/notice" },
+    "public": { "$ref": "#/$defs/public" }
+  },
+  "allOf": [
+    { "if": { "properties": { "status": { "not": { "const": "success" } } } }, "then": { "properties": { "reason": { "type": "string", "minLength": 1 } } } }
+  ]
+}

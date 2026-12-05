@@ -1,0 +1,16 @@
+{
+  "models": [
+    {
+      "name": "openrouter-glm-5.1",
+      "provider": "openrouter",
+      "url": "https://openrouter.ai/api/v1",
+      "api_key_env": "OPENROUTER_API_KEY",
+      "model": "z-ai/glm-5.1",
+      "temperature": 0.7,
+      "headers": {
+        "HTTP-Referer": "http://localhost",
+        "X-OpenRouter-Title": "Sinan Workbench"
+      }
+    }
+  ]
+}

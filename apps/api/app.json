@@ -1,0 +1,15 @@
+{
+  "id": "api",
+  "type": "python-fastapi",
+  "source_roots": [
+    "apps/api"
+  ],
+  "cmd": {
+    "asgi": "apps.api.main:app"
+  },
+  "config_root": "apps/api/conf",
+  "depends_on": [
+    "task"
+  ],
+  "python_owner": "apps/api"
+}
