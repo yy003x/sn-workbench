@@ -1,0 +1,73 @@
+# Workspace manager 的固定机器数据。
+# 人可调整的 skill owner、项目范围和读写目录统一在 configs/skills.yaml。
+schema_version: 1
+managers:
+  knowledge:
+    python_owner: apps/knowledge
+    entrypoint: .bin/agent_python kb-runtime --project {project_id}
+    readback_command: .bin/agent_python kb-runtime --project {project_id} status --json
+  sn-learning:
+    python_owner: apps/agent
+    entrypoint: .bin/agent_python sn-learning
+    readback_command: .bin/agent_python sn-learning status
+  sn-finalize:
+    python_owner: apps/agent
+    entrypoint: .bin/agent_python sn-finalize
+    readback_command: .bin/agent_python sn-finalize doctor
+  wb-repo:
+    python_owner: skills/public/wb-repo/scripts
+    entrypoint: .bin/agent_python wb-repo --project {project_id}
+    default_project_id: global
+    readback_command: .bin/agent_python wb-repo --project {project_id} health --dry-run --json
+  sn-lifecycle:
+    python_owner: apps/workspace
+    entrypoint: .bin/agent_python sn-lifecycle
+    readback_command: .bin/agent_python sn-lifecycle status --json
+  sn-training:
+    python_owner: apps/agent
+    entrypoint: .bin/agent_python sn-training
+    readback_command: .bin/agent_python sn-training status --json
+  sn-memory:
+    python_owner: apps/agent
+    entrypoint: .bin/agent_python sn-memory
+    readback_command: .bin/agent_python sn-memory status --json
+  wb-weekly-governance:
+    python_owner: apps/workspace
+    entrypoint: .bin/agent_python wb-weekly-governance
+    readback_command: .bin/agent_python wb-weekly-governance status --json
+  wb-plan:
+    python_owner: skills/public/wb-plan/scripts
+    entrypoint: .bin/agent_python plan-artifact
+    readback_command: .bin/agent_python plan-artifact --help
+  content:
+    python_owner: apps/content
+    entrypoint: .bin/agent_python content-runtime --project {project_id}
+    readback_command: .bin/agent_python content-runtime --project {project_id} --help
+  wb-research:
+    python_owner: apps/agent
+    entrypoint: wb-research
+    readback_command: .bin/agent_python -m apps.workspace.write_policy doctor --json
+  sn-create-skill:
+    python_owner: apps/agent
+    entrypoint: sn-create-skill
+    readback_command: .bin/agent_python -m apps.agent.skill_index --check
+  wb-git:
+    python_owner: skills/public/wb-git/scripts
+    entrypoint: .bin/commit
+    readback_command: .bin/commit --print-command
+  sn-rules:
+    python_owner: apps/agent
+    entrypoint: .bin/agent_python sn-rules
+    readback_command: .bin/agent_python sn-rules status
+  task:
+    python_owner: apps/workspace
+    entrypoint: .bin/agent_python task
+    readback_command: .bin/agent_python task --help
+  schedule:
+    python_owner: apps/schedule
+    entrypoint: .bin/agent_python scheduler
+    readback_command: .bin/agent_python scheduler list --json --all-projects
+  api:
+    python_owner: apps/api
+    entrypoint: .bin/agent_python api
+    readback_command: .bin/agent_python api --help

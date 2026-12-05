@@ -1,0 +1,56 @@
+schema_version: 1
+# agent_python 命令 id 注册表（唯一注册源；新增或调整命令只改此文件）。
+# 行格式: <command-id>: <kind> [<argv...>]
+# kind 语义由 .bin/agent_python 实现，入口零业务知识：
+#   python <repo 相对 argv...>  exec venv python <argv...> "$@"（argv 可含 -m）
+#   python-raw                  exec venv python "$@"
+#   bash <script>               exec bash <script> "$@"
+#   npm <sub...>                cd ui 后 exec npm run <sub>（sub 必须在列表内）
+#   exec-raw                    exec "$@"（剥离可选的前导 --）
+#   shell <shell>               exec <shell> "$@"
+commands:
+  # —— app 命令面 ——
+  agent: python -m apps.agent
+  wb-repo: python -m apps.agent.wb_repo_adapter repo
+  sn-finalize: python -m apps.agent.finalize
+  sn-learning: python -m apps.agent.learning
+  sn-training: python -m apps.agent.training
+  sn-memory: python -m apps.agent.memory_manager
+  sn-rules: python -m apps.agent.rules_manager
+  sn-lifecycle: python -m apps.workspace.lifecycle
+  wb-weekly-governance: python -m apps.workspace.weekly_governance
+  kb-runtime: python -m apps.knowledge
+  content-runtime: python -m apps.content.content_runtime
+  fact-owner: python -m apps.workspace.fact_owner
+  workspace-path: python -m apps.workspace.workspace_paths
+  config-doctor: python -m apps.workspace.configuration
+  scheduler: python -m apps.schedule.cli
+  scheduler-daemon: python -m apps.schedule.scheduler
+  task: python -m apps.workspace.task.service
+  content-delivery: python -m apps.workspace.task.content_delivery
+  agent-task: python -m apps.agent.agent_task
+  sn-model: python -m apps.agent.model_dispatch
+  sn-chat: python -m apps.agent.chat_router
+  sn-subagent: python -m skills.internal.sn-subagent.scripts.resolve
+  sn-create-skill: python -m apps.agent.skill_governance
+  sn-knowledge: python -m apps.knowledge
+  wb-repo-understand: python -m apps.agent.wb_repo_adapter understand
+  wb-repo-model-stage: python -m apps.agent.wb_repo_adapter model-stage
+  api: python -m apps.api.workbench_service
+  api-openapi: python -m apps.api.openapi
+  api-fixture: python -m apps.api.tests.runtime_fixture
+  web: npm dev build typecheck test gen:api
+  # —— skill 实质脚本常驻启动项 ——
+  scaffold-skill: python -m apps.agent.scaffold_skill
+  skill-governance: python -m apps.agent.skill_governance
+  sn-chat-refresh: python -m skills.internal.sn-chat.scripts.refresh
+  sn-chat-route: python -m skills.internal.sn-chat.scripts.route
+  sn-chat-evaluate: python -m skills.internal.sn-chat.scripts.evaluate
+  wb-git-render: python -m skills.public.wb-git.scripts.render_commit_task
+  plan-artifact: python -m skills.public.wb-plan.scripts.validate_plan
+  # —— 工具形态（进程透传 id，供受控 runner 组合使用）——
+  exec: exec-raw
+  run: exec-raw
+  sh: shell sh
+  bash: shell bash
+  shell: shell bash

@@ -1,0 +1,183 @@
+# sn-lifecycle 固定机器协议；人工策略位于 configs/lifecycle.yaml。
+schema_version: 1
+scope:
+  projects: registered
+  source_registry: registered
+archive:
+  root: $WB_ROOT/archives
+  format: tar.gz
+  checksum: sha256
+  minimum_free_space_ratio: 1.1
+  quarantine_subdir: .quarantine
+cleanup:
+  quarantine_delete: explicit_confirmation
+plans:
+  scan_persistence: outputs/global/wb-lifecycle
+
+# 已并入当前 owner、但磁盘仍保留旧目录名的精确映射；不作为未知 owner fallback。
+legacy_owner_aliases:
+  project-data-archive: sn-lifecycle
+
+domains:
+  producer_outputs:
+    scope: project
+    owner: sn-lifecycle
+    action: archive
+    adapters:
+    - id: lark-context
+      producer: lark
+      output_key: outputs
+      relative_root: context
+      partition_layout: daily
+      consumer:
+        producer: lark
+        config:
+          path: configs/lark-report.yaml
+          key: daily.output_root
+        required:
+        - '{period}/day.md'
+        - '{period}/summary.md'
+        - '{period}/source-manifest.json'
+        manifest: '{period}/source-manifest.json'
+        manifest_source_id: daily-context
+    - id: lark-daily-report
+      producer: lark
+      config:
+        path: configs/lark-report.yaml
+        key: daily.output_root
+      relative_root: .
+      partition_layout: daily
+      consumer:
+        type: containing-weekly-report
+        relative_root: weekly
+        report_name: week.md
+    - id: lark-knowledge-runs
+      producer: lark-knowledge
+      output_key: outputs
+      relative_root: .
+      partition_layout: daily
+      consumer:
+        type: none
+  registered_outputs:
+    scope: project
+    owner: wb-repo
+    action: candidate_only
+    project_path_key: outputs
+    layout: children
+    exclude_partitions: [README.md]
+    owner_from_partition: true
+  knowledge_sources:
+    scope: project
+    owner: knowledge
+    action: candidate_only
+    project_path_key: knowledge
+    roots: [mirror, archive, inbox, domains]
+  knowledge_derived:
+    scope: project
+    owner: knowledge
+    action: candidate_only
+    project_path_key: knowledge
+    roots: [index]
+  stale_runs:
+    scope: project
+    owner: wb-repo
+    action: candidate_only
+    project_path_key: runs
+    exclude_segments: [active, state, current]
+  project_facts:
+    scope: project
+    owner: wb-repo
+    action: inventory_only
+    project_path_key: root
+    layout: children
+    exclude_partitions: [outputs]
+    git_tracked_only: true
+  repo_runs:
+    scope: repo
+    owner: wb-repo
+    action: candidate_only
+    roots: [runs/global]
+    layout: children
+    owner_from_partition: true
+  task_history:
+    scope: repo
+    owner: sn-finalize
+    action: candidate_only
+    roots: [history/tasks]
+    layout: children
+    file_extensions: [.json]
+  governance_reports:
+    scope: repo
+    owner: sn-learning
+    action: candidate_only
+    roots:
+    - documents/learning
+    - documents/insights
+    - outputs/global/wb-governance-review
+    layout: children
+  lifecycle_reports:
+    scope: repo
+    owner: sn-lifecycle
+    action: candidate_only
+    roots: [outputs/global/wb-lifecycle]
+    layout: children
+  repo_outputs:
+    scope: repo
+    owner: wb-repo
+    action: candidate_only
+    roots: [outputs]
+    layout: children
+    exclude_partitions: [README.md, wb-lifecycle, wb-weekly-governance]
+    owner_from_partition: true
+  archive_state:
+    scope: repo
+    owner: sn-lifecycle
+    action: candidate_only
+    roots: [archives]
+    layout: children
+  knowledge_cache:
+    scope: repo
+    owner: knowledge
+    action: candidate_only
+    roots: [.cache/knowledge]
+    layout: self
+  repo_rebuildable:
+    scope: repo
+    owner: sn-lifecycle
+    action: candidate_only
+    roots:
+    - .cache/pycache
+    - .cache/ruff
+    - .cache/zsh
+    - .cache/uv
+    - .venv
+    - .pytest_cache
+    - ui/node_modules
+    - ui/dist
+    layout: self
+  repo_facts:
+    scope: repo
+    owner: wb-repo
+    action: inventory_only
+    roots:
+    - apps
+    - configs
+    - documents
+    - memory
+    - rules
+    - skills
+    - wb
+    layout: children
+    git_tracked_only: true
+
+safety:
+  # 单个 partition 最多枚举的 filesystem entry 数；超过后截断并标记 blocker。
+  max_inventory_entries_per_partition: 250000
+  excluded_names:
+  - .lock
+  - locks
+  - current
+  - pending
+  - partial
+  - active
+  - state

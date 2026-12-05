@@ -1,0 +1,288 @@
+schema_version: 1
+layout:
+  schema_version: 1
+  root_files:
+  - path: opencode.json
+    meaning: OpenCode 项目级 Skill 发现目录。
+  - path: .env.example
+    meaning: 环境变量样例，只保留 secret 占位和必要说明。
+  - path: .gitignore
+    meaning: Git 忽略规则。
+  - path: AGENTS.md
+    meaning: AI 协作约定和目录落位强规则。
+  - path: CLAUDE.md
+    meaning: Claude Code 规则入口，与 AGENTS.md 共享同一份仓库级协作约定。
+  - path: Makefile
+    meaning: 本地工作台服务控制和 quick validate 入口。
+  - path: README.md
+    meaning: 项目说明、根目录定义和验证入口。
+  - path: requirements.txt
+    meaning: Python 运行依赖。
+  - path: ruff.toml
+    meaning: Ruff 缓存归位（cache-dir 指向 .cache/ruff）与后续 lint 规则载体，防止根目录出现 .ruff_cache。
+  root_directories:
+  - path: .bin
+    meaning: 外部可直接执行的仓库命令面；通过 direnv 加入 PATH。.bin/agent_python 是 Workbench 统一执行入口（命令 id 路由 + venv 引导）；commit 是自包含的 Bash 日常命令，直接调用 codex exec，其余只放外部命令薄 wrapper。
+  - path: archives
+    meaning: sn-lifecycle 的本机可恢复归档与 quarantine 根；不进入 Git，也不能作为 lifecycle source。
+  - path: apps
+    meaning: 平台与项目功能域实现落位：app 实现、固定机器数据（conf/app.json）、README 与 tests；跨 app 调用走 .bin/agent_python 命令 id。
+  - path: configs
+    meaning: 全仓与跨项目配置；内部共享用 sn-*.yaml，Public Host 共享用 wb-*.yaml。Skill 项目共享配置在 <project>/confs，专属配置随 Source；项目身份仍由 configs/projects 登记，既有本机层在 configs/local。App conf 保存固定机器数据。
+  - path: documents
+    meaning: repo 级长期人类可读文档，例如总设计契约、跨项目 learning、跨项目研究、培训和指南；项目资料写入 <project>/documents/。
+  - path: history
+    meaning: Workbench 任务级语义快照；history/tasks 由 sn-finalize 脱敏写入并随 Git 同步，不保存本机运行态。
+  - path: memory
+    meaning: 工作台记忆领域。
+  - path: outputs
+    meaning: 机器产物按 scope 段组织，与 runs 同构；结构为 outputs/<scope>/<owner>，scope 为 global 或 <project>。
+  - path: rules
+    meaning: 输入路由、安全边界、写入门禁和目录归位规则。
+  - path: runs
+    meaning: 本地运行态。
+  - path: scripts
+    meaning: 项目级内部 runner 和维护脚本；不放 commit/run 这类 PATH 日常命令。
+  - path: skills
+    meaning: 平台 Skill Source 根（public/wb-*、internal/sn-*）与全仓生成索引 index.json；项目 Source 在 <project>/skills/<skill>。目录名、name 和展示名与既有投影名一致。
+  - path: ui
+    meaning: 统一的 TypeScript/Vite 前端，Vue 专家页面与 React 司南页面共享构建入口。
+  standalone_skill_workspaces: []
+  domain_apps:
+  - path: apps/api
+    id: api
+  - path: ui
+    id: web
+  - path: apps/content
+    id: content
+  - path: apps/schedule
+    id: schedule
+  - path: apps/workspace
+    id: workspace
+  - path: apps/agent
+    id: agent
+  - path: apps/knowledge
+    id: knowledge
+  project_code_packages: []
+  execution_entry:
+    canonical: .bin/agent_python
+    command_registry: apps/workspace/conf/agent-commands.yaml
+  local_only_entries:
+  - .claude
+  - .pi
+  - .opencode
+  - .cache
+  - .DS_Store
+  - .env
+  - .envrc
+  - .git
+  - .venv
+  - __pycache__
+  - bin
+  - node_modules
+  - venv
+paths:
+  schema_version: 1
+  description: Workspace path policy. Callers must use apps.workspace.workspace_paths or apps/workspace/cmd/workspace-path instead
+    of reading this file directly.
+  source_model:
+    root_layout: apps/workspace/conf/workspace.yaml#layout
+    project_registry: configs/projects/*.yaml
+    project_buckets: configs/projects/*.yaml#paths
+    skill_access: configs/skills.yaml
+    skill_stage_binding: configs/skills.yaml#skills.*.entry_stages
+    skill_identity: apps/workspace/skill_identity.py
+    manager_registry: apps/workspace/conf/managers.yaml
+    secrets: .env only
+  buckets:
+    repo_archives:
+      scope: repo
+      path: archives
+      owner_segment: false
+      git_policy: ignored
+    repo_runs_owner:
+      scope: repo
+      path: runs/global
+      owner_segment: true
+      max_depth: 7
+      git_policy: ignored
+    repo_outputs_owner:
+      scope: repo
+      path: outputs/global
+      owner_segment: true
+      git_policy: tracked-by-exception
+    project_runs_owner:
+      scope: project
+      project_path_key: runs
+      owner_segment: true
+      max_depth: 7
+      git_policy: ignored
+    project_outputs_owner:
+      scope: project
+      project_path_key: outputs
+      owner_segment: true
+      git_policy: tracked-by-owner
+    project_knowledge:
+      scope: project
+      project_path_key: knowledge
+      owner_segment: false
+      git_policy: tracked-canonical
+    project_documents:
+      scope: project
+      project_path_key: documents
+      owner_segment: false
+      git_policy: tracked-canonical
+    # learning/insights/research/training 已 per-project 化，由 project_documents bucket 承载。
+    repo_wb_learning_runs:
+      scope: repo
+      path: runs/global/wb-learning
+      owner_segment: false
+      max_depth: 7
+      git_policy: ignored
+    repo_task_history:
+      scope: repo
+      path: history
+      owner_segment: false
+      git_policy: tracked-canonical
+    repo_wb_research_runs:
+      scope: repo
+      path: runs/global/wb-research
+      owner_segment: false
+      max_depth: 7
+      git_policy: ignored
+    repo_wb_repo_runs:
+      scope: repo
+      path: runs/global/wb-repo
+      owner_segment: false
+      max_depth: 7
+      git_policy: ignored
+  owner_defaults:
+    api:
+      bucket: repo_runs_owner
+    runtime:
+      bucket: repo_runs_owner
+    schedule:
+      bucket: repo_runs_owner
+    task:
+      bucket: repo_runs_owner
+    content:
+      bucket: project_outputs_owner
+      project_required: true
+    knowledge:
+      bucket: project_runs_owner
+      project_required: true
+    research:
+      bucket: project_outputs_owner
+      project_required: true
+    sn-lifecycle:
+      bucket: repo_archives
+    sn-training:
+      bucket: repo_outputs_owner
+    wb-weekly-governance:
+      bucket: repo_outputs_owner
+    sn-learning:
+      bucket: repo_wb_learning_runs
+    sn-finalize:
+      bucket: repo_task_history
+    wb-research:
+      bucket: repo_wb_research_runs
+    wb-repo:
+      bucket: repo_wb_repo_runs
+    sn-cli-ops:
+      bucket: repo_runs_owner
+lint:
+  schema_version: 1
+  description: Direct directory creation lint policy. New production files must use apps.workspace.workspace_paths or a lower-level
+    allowed writer.
+  scan_roots:
+  - apps
+  - skills
+  unlimited_direct_create_files:
+  - path: apps/agent/scaffold_skill.py
+    reason: creates skill source assets, not workspace runtime data
+  - path: apps/agent/skill_doctor.py
+    reason: developer lint output writer
+  - path: apps/agent/skill_doctor_selftest.py
+    reason: self-test fixture writer
+  - path: apps/agent/skill_index.py
+    reason: generated skill index writer
+  - path: apps/agent/skill_governance.py
+    reason: sn-create-skill managed Source move and owned symlink projection writer
+  - path: apps/agent/task_history.py
+    reason: atomic TaskRecord V2 storage on wb-finalize-resolved history paths
+  - path: apps/workspace/atomic_fs.py
+    reason: atomic writer on already resolved workspace paths
+  - path: apps/workspace/jsonio.py
+    reason: atomic JSON writer on already resolved workspace paths
+  - path: apps/workspace/paths.py
+    reason: workspace low-level path helper
+  - path: apps/workspace/run_journal.py
+    reason: run journal low-level writer for configured skill audit paths
+  - path: apps/workspace/workspace_paths.py
+    reason: workspace path creation API
+  limited_direct_create_files:
+  - skills/internal/sn-chat/scripts/refresh.py
+  - skills/internal/sn-create-skill/scripts/package_skill.py
+  - skills/internal/sn-memory/scripts/memory.py
+  - skills/internal/sn-training/scripts/evaluate.py
+  - skills/internal/sn-rules/scripts/rules.py
+  - apps/agent/learning_candidates.py
+  - apps/agent/learning_promotion.py
+  - apps/agent/rules_manager.py
+  - apps/agent/skill_control_plane.py
+  - apps/workspace/execution_grant.py
+  - apps/workspace/workflow_state.py
+  - apps/api/file_browser.py
+  - apps/api/workbench_support.py
+  - apps/workspace/cli/model_backend_smoke.py
+  - apps/api/workbench_service.py
+  - apps/workspace/cli/workbench_smoke.py
+  - apps/knowledge/indexing.py
+  - apps/knowledge/lifecycle.py
+  - apps/knowledge/pdf_ingest.py
+  - apps/knowledge/processing.py
+  - apps/knowledge/reranking.py
+  - apps/content/content_runtime.py
+  - apps/content/shared/card_renderer.py
+  - apps/content/shared/image_quality.py
+  - apps/knowledge/vectoring.py
+  - skills/public/wb-repo/scripts/runtime.py
+  - apps/schedule/cli.py
+  - apps/schedule/launchd.py
+  - apps/schedule/scheduler.py
+  - apps/workspace/task/content_delivery.py
+  - apps/workspace/task/service.py
+  - apps/workspace/lifecycle.py
+  direct_create_limits:
+    skills/internal/sn-chat/scripts/refresh.py: 1
+    skills/internal/sn-create-skill/scripts/package_skill.py: 3
+    skills/internal/sn-memory/scripts/memory.py: 1
+    skills/internal/sn-training/scripts/evaluate.py: 1
+    skills/internal/sn-rules/scripts/rules.py: 2
+    apps/agent/learning_candidates.py: 2
+    apps/agent/learning_promotion.py: 1
+    apps/agent/rules_manager.py: 1
+    apps/agent/skill_control_plane.py: 1
+    apps/workspace/execution_grant.py: 2
+    apps/workspace/workflow_state.py: 2
+    apps/api/file_browser.py: 1
+    apps/api/workbench_support.py: 2
+    apps/workspace/cli/model_backend_smoke.py: 1
+    apps/api/workbench_service.py: 3
+    apps/workspace/cli/workbench_smoke.py: 2
+    apps/knowledge/indexing.py: 3
+    apps/knowledge/lifecycle.py: 2
+    apps/knowledge/pdf_ingest.py: 5
+    apps/knowledge/processing.py: 4
+    apps/knowledge/reranking.py: 1
+    apps/content/content_runtime.py: 6
+    apps/content/shared/card_renderer.py: 2
+    apps/content/shared/image_quality.py: 2
+    apps/knowledge/vectoring.py: 1
+    skills/public/wb-repo/scripts/runtime.py: 1
+    apps/schedule/cli.py: 1
+    apps/schedule/launchd.py: 3
+    apps/schedule/scheduler.py: 1
+    apps/workspace/task/content_delivery.py: 2
+    apps/workspace/task/service.py: 2
+    apps/workspace/lifecycle.py: 8

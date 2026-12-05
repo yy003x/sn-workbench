@@ -1,0 +1,12 @@
+{
+  "id": "workspace",
+  "type": "python-cli",
+  "source_roots": [
+    "apps/workspace"
+  ],
+  "cmd": {
+    "fact_owner": "apps.workspace.fact_owner:main"
+  },
+  "config_root": "apps/workspace/conf",
+  "python_owner": "apps/workspace"
+}

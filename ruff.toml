@@ -1,0 +1,3 @@
+# Ruff 缓存与规则配置载体。cache-dir 相对本文件所在项目根解析，
+# 任何调用方（交互 shell / 编辑器 / agent / 未来门禁）都不再在仓库根生成 .ruff_cache。
+cache-dir = ".cache/ruff"

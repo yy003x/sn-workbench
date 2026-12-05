@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Skill configuration source document",
+  "description": "Physical manifest/fragments. load_skill_registry resolves them into the existing Workbench Skill control plane v4 schema. Cross-file uniqueness, owner paths and data references are enforced by the loader.",
+  "type": "object",
+  "minProperties": 1,
+  "properties": {
+    "schema_version": {"const": 4},
+    "config_sources": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_/-]*\\.yaml$"}},
+    "shared_paths": {"type": "object", "propertyNames": {"pattern": "^[a-z][a-z0-9_]*$"}, "additionalProperties": {"type": "string", "pattern": "^<repo>/"}},
+    "skills": {"type": "object", "propertyNames": {"pattern": "^[a-z][a-z0-9-]*$"}, "additionalProperties": {"type": "object"}},
+    "control_plane": {"type": "object"}
+  },
+  "additionalProperties": false,
+  "if": {"required": ["config_sources"]},
+  "then": {"required": ["schema_version", "control_plane"]}
+}

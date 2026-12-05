@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-workbench.local/schemas/wb-weekly-governance-result-v1.json",
+  "title": "wb-weekly-governance result v1",
+  "type": "object",
+  "required": ["schema_version", "phase", "cycle_id", "status", "window", "errors"],
+  "properties": {
+    "schema_version": {"const": "wb-weekly-governance-result/v1"},
+    "phase": {"enum": ["repo-data", "learning"]},
+    "cycle_id": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}--\\d{4}-\\d{2}-\\d{2}$"},
+    "status": {"enum": ["dry-run", "success", "failed"]},
+    "window": {
+      "type": "object",
+      "required": ["start", "end"],
+      "properties": {"start": {"type": "string"}, "end": {"type": "string"}}
+    },
+    "errors": {"type": "array", "items": {"type": "string"}}
+  }
+}

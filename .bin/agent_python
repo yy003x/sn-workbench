@@ -1,0 +1,321 @@
+#!/usr/bin/env bash
+# agent_python —— 仓库统一执行入口。
+# 形态：
+#   .bin/agent_python <command-id> [args...]   命令 id（查 apps/workspace/conf/agent-commands.yaml）
+#   .bin/agent_python -m <module> [args...]    模块直达（venv python -m）
+#   .bin/agent_python --launchd-run <out> <err> -- <args...>  launchd 仓库根执行
+#   .bin/agent_python doctor [--fix]           环境诊断；--fix 是唯一依赖安装入口
+#   .bin/agent_python --print-root|--print-python|--print-pycache|--print-json
+# 职责收敛为五项：根目录自发现、venv 引导、依赖检查、运行环境注入、命令 id 路由。
+set -euo pipefail
+
+ROOT_MARKERS=(
+  "apps/workspace/conf/workspace.yaml"
+  "AGENTS.md"
+  "Makefile"
+)
+
+die() {
+  printf 'agent_python: %s\n' "$*" >&2
+  exit 1
+}
+
+usage() {
+  sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+configured_wb_root="${WB_ROOT:-}"
+script_dir="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+discovered_wb_root="$(cd -P "$script_dir/.." && pwd)"
+WB_ROOT="$discovered_wb_root"
+for marker in "${ROOT_MARKERS[@]}"; do
+  [ -f "$WB_ROOT/$marker" ] || die "invalid Workbench root: missing $marker under $WB_ROOT"
+done
+
+if [ -n "$configured_wb_root" ]; then
+  env_root="$(cd -P "$configured_wb_root" 2>/dev/null && pwd)" \
+    || die "WB_ROOT does not exist: $configured_wb_root"
+  [ "$env_root" = "$WB_ROOT" ] || die "WB_ROOT mismatch: env=$env_root agent_python=$WB_ROOT"
+fi
+export WB_ROOT
+
+REGISTRY_FILE="$WB_ROOT/apps/workspace/conf/agent-commands.yaml"
+VENV_DIR="$WB_ROOT/.venv"
+VENV_PYTHON="$VENV_DIR/bin/python3"
+HASH_FILE="$VENV_DIR/.requirements-hash"
+LOCK_FILE="$VENV_DIR/.lock"
+
+hash_file() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  else
+    die "需要 sha256sum 或 shasum 计算依赖 hash"
+  fi
+}
+
+# (a) venv 定位与引导：缺失时原子创建（tmp + rename，并发首跑安全）；不静默回退系统 python。
+ensure_venv() {
+  if [ -x "$VENV_PYTHON" ]; then
+    return 0
+  fi
+  local bootstrap_python
+  if command -v python3 >/dev/null 2>&1; then
+    bootstrap_python="$(command -v python3)"
+  else
+    die "系统 python3 不可用，无法创建 .venv"
+  fi
+  local tmp_dir="$VENV_DIR.tmp.$$"
+  (
+    cd "$WB_ROOT"
+    "$bootstrap_python" -m venv "$tmp_dir"
+  ) || die "venv 创建失败：$bootstrap_python -m venv $tmp_dir"
+  if mv "$tmp_dir" "$VENV_DIR" 2>/dev/null; then
+    [ -x "$VENV_PYTHON" ] || die "venv 已创建但缺少 $VENV_PYTHON"
+    return 0
+  fi
+  rm -rf "$tmp_dir"
+  if [ -x "$VENV_PYTHON" ]; then
+    return 0
+  fi
+  die ".venv 已存在但不可用，且并发首跑 rename 失败；请检查 $VENV_DIR"
+}
+
+# (b) 依赖检查：requirements.txt sha256 与 .venv/.requirements-hash 一致；不一致 fail fast。
+check_requirements() {
+  [ -f "$HASH_FILE" ] || {
+    die "依赖安装状态未记录（.venv/.requirements-hash 缺失）。首次使用请执行：.bin/agent_python doctor --fix"
+  }
+  local want have
+  want="$(hash_file "$WB_ROOT/requirements.txt")"
+  have="$(tr -d '[:space:]' <"$HASH_FILE")"
+  [ "$want" = "$have" ] || {
+    die "requirements.txt 与 .venv 依赖状态不一致。请执行：.bin/agent_python doctor --fix"
+  }
+}
+
+# (c) PYTHONPATH / 缓存 / PATH 注入。
+prepare_env() {
+  case ":${PYTHONPATH:-}:" in
+    *":$WB_ROOT:"*) ;;
+    *) export PYTHONPATH="$WB_ROOT${PYTHONPATH:+:$PYTHONPATH}" ;;
+  esac
+  export PATH="$VENV_DIR/bin:$WB_ROOT/.bin${HOME:+:$HOME/.local/bin:$HOME/.sn/bin}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin${PATH:+:$PATH}"
+  local cache_dir="$WB_ROOT/.cache/pycache"
+  mkdir -p "$cache_dir" || die "无法创建缓存目录：$cache_dir"
+  export PYTHONPYCACHEPREFIX="$cache_dir"
+  export PYTHONDONTWRITEBYTECODE="${PYTHONDONTWRITEBYTECODE:-0}"
+}
+
+validate_launchd_log_path() {
+  local value="$1"
+  local field="$2"
+  case "$value" in
+    runs/*) ;;
+    *) die "--launchd-run $field must be a relative path under runs/: $value" ;;
+  esac
+
+  local segment
+  local cursor="$WB_ROOT"
+  local segments=()
+  IFS='/' read -r -a segments <<<"$value"
+  for segment in "${segments[@]}"; do
+    case "$segment" in
+      ""|.|..) die "--launchd-run $field contains an unsafe segment: $value" ;;
+    esac
+    cursor="$cursor/$segment"
+    [ ! -L "$cursor" ] || die "--launchd-run $field must not traverse symlinks: $value"
+  done
+}
+
+prepare_launchd_run() {
+  [ "$#" -ge 4 ] || die "--launchd-run requires <stdout-relative> <stderr-relative> -- <args...>"
+  local stdout_rel="$1"
+  local stderr_rel="$2"
+  [ "$3" = "--" ] || die "--launchd-run requires -- before the command arguments"
+  validate_launchd_log_path "$stdout_rel" "stdout"
+  validate_launchd_log_path "$stderr_rel" "stderr"
+  mkdir -p "$WB_ROOT/$(dirname "$stdout_rel")" "$WB_ROOT/$(dirname "$stderr_rel")" \
+    || die "unable to create launchd log directories under $WB_ROOT/runs"
+  cd "$WB_ROOT" || die "unable to use WB_ROOT as launchd cwd: $WB_ROOT"
+  exec >>"$WB_ROOT/$stdout_rel" 2>>"$WB_ROOT/$stderr_rel"
+}
+
+lookup_command() {
+  local id="$1"
+  awk -v id="$id" '
+    substr($0, 1, 2) == "  " {
+      line = substr($0, 3)
+      if (substr(line, 1, 1) == "#") {
+        next
+      }
+      colon = index(line, ":")
+      if (colon > 0 && substr(line, 1, colon - 1) == id) {
+        print substr(line, colon + 2)
+        exit
+      }
+    }
+  ' "$REGISTRY_FILE"
+}
+
+run_doctor() {
+  local fix=0
+  [ "${1:-}" = "--fix" ] && fix=1
+  [ "$#" -le 1 ] || die "doctor 只接受 --fix"
+  ensure_venv
+  local problems=0
+
+  if [ -f "$HASH_FILE" ]; then
+    local want have
+    want="$(hash_file "$WB_ROOT/requirements.txt")"
+    have="$(tr -d '[:space:]' <"$HASH_FILE")"
+    if [ "$want" = "$have" ]; then
+      echo "ok: requirements hash 一致"
+    else
+      echo "error: requirements hash 不一致（requirements.txt 已变化）"
+      problems=1
+    fi
+  else
+    echo "error: 依赖状态未记录（.venv/.requirements-hash 缺失）"
+    problems=1
+  fi
+
+  if [ "$fix" = "1" ]; then
+    echo "fix: 在 .venv/.lock 下执行 pip install -r requirements.txt"
+    "$VENV_PYTHON" - <<'PY'
+import fcntl
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path(os.environ["WB_ROOT"])
+with open(root / ".venv" / ".lock", "a+") as handle:
+    fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+    code = subprocess.call(
+        [sys.executable, "-m", "pip", "install", "-r", str(root / "requirements.txt")]
+    )
+sys.exit(code)
+PY
+    hash_file "$WB_ROOT/requirements.txt" >"$HASH_FILE"
+    echo "fix: 已写入 $HASH_FILE"
+    problems=0
+  fi
+
+  prepare_env
+  if ! "$VENV_PYTHON" -m apps.workspace.cli.validate_entry_surface >/dev/null 2>&1; then
+    echo "error: 命令注册表 lint 未通过（.bin/agent_python doctor 查看详情）"
+    problems=1
+  else
+    echo "ok: 命令注册表 lint 通过"
+  fi
+
+  if [ "$problems" = "0" ]; then
+    echo "doctor ok"
+    return 0
+  fi
+  echo "doctor failed（修复入口：.bin/agent_python doctor --fix）" >&2
+  return 1
+}
+
+if [ "$#" -eq 0 ]; then
+  usage >&2
+  exit 2
+fi
+
+if [ "$1" = "--launchd-run" ]; then
+  shift
+  prepare_launchd_run "$@"
+  shift 3
+  [ "$#" -gt 0 ] || die "--launchd-run requires command arguments after --"
+fi
+
+case "$1" in
+  -h|--help)
+    usage
+    exit 0
+    ;;
+  doctor)
+    shift
+    run_doctor "$@"
+    exit $?
+    ;;
+esac
+
+ensure_venv
+check_requirements
+prepare_env
+
+case "$1" in
+  --print-root)
+    printf '%s\n' "$WB_ROOT"
+    exit 0
+    ;;
+  --print-python)
+    printf '%s\n' "$VENV_PYTHON"
+    exit 0
+    ;;
+  --print-pycache)
+    printf '%s\n' "$WB_ROOT/.cache/pycache"
+    exit 0
+    ;;
+  --print-json)
+    printf '{"root":"%s","python":"%s","pycache":"%s"}\n' "$WB_ROOT" "$VENV_PYTHON" "$WB_ROOT/.cache/pycache"
+    exit 0
+    ;;
+  -m)
+    [ "$#" -ge 2 ] || die "-m 需要模块名"
+    exec "$VENV_PYTHON" "$@"
+    ;;
+esac
+
+cmd="$1"
+shift
+
+# (d) 命令 id 路由：注册表是唯一来源；入口零业务知识。
+spec="$(lookup_command "$cmd")"
+if [ -z "$spec" ]; then
+  die "unknown command: ${cmd}（注册表：apps/workspace/conf/agent-commands.yaml）"
+fi
+kind="${spec%% *}"
+if [ "$spec" = "$kind" ]; then
+  rest=""
+else
+  rest="${spec#* }"
+fi
+
+case "$kind" in
+  python)
+    # shellcheck disable=SC2086
+    exec "$VENV_PYTHON" $rest "$@"
+    ;;
+  python-raw)
+    exec "$VENV_PYTHON" "$@"
+    ;;
+  bash)
+    exec bash "$WB_ROOT/$rest" "$@"
+    ;;
+  npm)
+    [ "$#" -gt 0 ] || die "$cmd 需要子命令（允许：$rest）"
+    sub="$1"
+    shift
+    case " $rest " in
+      *" $sub "*) ;;
+      *) die "unknown ${cmd} subcommand: ${sub}（允许：${rest}）" ;;
+    esac
+    cd "$WB_ROOT/ui"
+    exec npm run "$sub" "$@"
+    ;;
+  exec-raw)
+    [ "${1:-}" = "--" ] && shift
+    [ "$#" -gt 0 ] || die "$cmd requires a command"
+    exec "$@"
+    ;;
+  shell)
+    exec "$rest" "$@"
+    ;;
+  *)
+    die "unknown kind: $kind"
+    ;;
+esac

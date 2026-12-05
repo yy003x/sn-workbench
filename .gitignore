@@ -1,0 +1,63 @@
+# === 敏感信息 ===
+.env
+.env.*
+!.env.example
+.npmrc
+.pypirc
+/configs/local/
+*.key
+*.pem
+*.p8
+*.p12
+*.crt
+*.jks
+
+# === Python ===
+__pycache__/
+.venv/
+.cache/
+
+# === 构建产物 ===
+dist/
+
+# === Node / Web ===
+node_modules/
+
+# === macOS ===
+.DS_Store
+
+# === 运行态 / 产出（不进 Git，仅保留 README 等显式文档）===
+outputs/**
+!outputs/README.md
+!outputs/*/
+!outputs/*/README.md
+
+runs/**
+!runs/README.md
+
+# TaskRecord 语义快照进入 Git；wb-finalize 本机锁位于已忽略的 runs/
+
+# wb-lifecycle 本机可恢复归档与 quarantine
+/archives/
+
+# === 仓库内 Skill Projection（由 wb-create-skill 管理，不是 Source）===
+# 仓内宿主投影随仓库分发。
+
+# 仓库内本机工具 profile 继续忽略；用户级精确 Host surface 位于仓库之外。
+*.codex
+*.claude
+*.grok
+*.tmp
+
+# === 项目 knowledge 本地/派生数据 ===
+/*/knowledge/inbox/*
+/*/knowledge/archive/*
+/*/knowledge/mirror/*
+/*/knowledge/index/*
+
+/knowledge/index/
+/knowledge/mirror/
+
+!/.claude/
+/.claude/*
+!/.claude/skills

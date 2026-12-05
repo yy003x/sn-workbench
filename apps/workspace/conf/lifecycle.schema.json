@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "workbench-lifecycle.v1",
+  "title": "Workbench data lifecycle policy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eligibility",
+    "domains"
+  ],
+  "properties": {
+    "eligibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cooldown_cycles"
+      ],
+      "properties": {
+        "cooldown_cycles": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "domains": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "producer_outputs",
+        "registered_outputs",
+        "knowledge_sources",
+        "knowledge_derived",
+        "stale_runs",
+        "project_facts",
+        "repo_runs",
+        "task_history",
+        "governance_reports",
+        "lifecycle_reports",
+        "repo_outputs",
+        "archive_state",
+        "knowledge_cache",
+        "repo_rebuildable",
+        "repo_facts"
+      ],
+      "properties": {
+        "producer_outputs": {
+          "$ref": "#/$defs/domain"
+        },
+        "registered_outputs": {
+          "$ref": "#/$defs/domain"
+        },
+        "knowledge_sources": {
+          "$ref": "#/$defs/domain"
+        },
+        "knowledge_derived": {
+          "$ref": "#/$defs/domain"
+        },
+        "stale_runs": {
+          "$ref": "#/$defs/domain"
+        },
+        "project_facts": {
+          "$ref": "#/$defs/domain"
+        },
+        "repo_runs": {
+          "$ref": "#/$defs/domain"
+        },
+        "task_history": {
+          "$ref": "#/$defs/domain"
+        },
+        "governance_reports": {
+          "$ref": "#/$defs/domain"
+        },
+        "lifecycle_reports": {
+          "$ref": "#/$defs/domain"
+        },
+        "repo_outputs": {
+          "$ref": "#/$defs/domain"
+        },
+        "archive_state": {
+          "$ref": "#/$defs/domain"
+        },
+        "knowledge_cache": {
+          "$ref": "#/$defs/domain"
+        },
+        "repo_rebuildable": {
+          "$ref": "#/$defs/domain"
+        },
+        "repo_facts": {
+          "$ref": "#/$defs/domain"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "domain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

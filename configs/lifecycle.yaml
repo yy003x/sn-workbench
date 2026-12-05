@@ -1,0 +1,54 @@
+# 用途：控制 sn-lifecycle 的数据域开关和归档资格门禁。
+# 本机覆盖：无。固定 scope、source registry、动作和删除门禁位于机器配置。
+
+eligibility:
+  # 数据连续无变化多少个完整执行周期后，才具备归档或 owner handoff 资格。
+  # 可选值：整数 >= 1；作用于全部 domain。
+  cooldown_cycles: 1
+
+domains:
+  # 已登记且具备完成证据的 producer outputs；可选值：true | false。
+  producer_outputs:
+    enabled: true
+  # 各项目 outputs 的 repo 级盘点；可选值：true | false。
+  registered_outputs:
+    enabled: true
+  # Knowledge mirror、archive、inbox 和 domain source；可选值：true | false。
+  knowledge_sources:
+    enabled: true
+  # Knowledge 派生索引；可选值：true | false。
+  knowledge_derived:
+    enabled: true
+  # 已结束任务遗留的 runs；可选值：true | false。
+  stale_runs:
+    enabled: true
+  # 各项目 Git tracked 的当前规则、文档和事实；可选值：true | false。
+  project_facts:
+    enabled: true
+  # `runs/global` 中已结束任务的 repo 级运行残留；可选值：true | false。
+  repo_runs:
+    enabled: true
+  # 脱敏 TaskRecord 元数据；可选值：true | false。
+  task_history:
+    enabled: true
+  # learning、insight 和 governance review 报告；可选值：true | false。
+  governance_reports:
+    enabled: true
+  # sn-lifecycle 自身的 plan、result 和报告；可选值：true | false。
+  lifecycle_reports:
+    enabled: true
+  # 根 outputs 中无法归属单项目的共享产物；可选值：true | false。
+  repo_outputs:
+    enabled: true
+  # archive、quarantine 和 cleanup plan 状态；可选值：true | false。
+  archive_state:
+    enabled: true
+  # Knowledge 下载模型和其它可重建 cache；可选值：true | false。
+  knowledge_cache:
+    enabled: true
+  # Repo 内可重建的本机 cache、虚拟环境、依赖和构建产物；可选值：true | false。
+  repo_rebuildable:
+    enabled: true
+  # Git tracked 的当前事实、规则、配置和源码；可选值：true | false。
+  repo_facts:
+    enabled: true

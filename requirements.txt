@@ -1,0 +1,29 @@
+# 本地内容生成 Agent 依赖
+# 安装：pip install -r requirements.txt
+
+# 知识库层
+lancedb>=0.13               # 本地向量库 + FTS（hybrid 检索，嵌入式无服务）
+sentence-transformers>=3.0  # medium/high BGE 向量 + high 档 BGE reranker 精排
+jieba>=0.42                 # 中文分词（FTS 列 text_seg 与查询）
+rank-bm25>=0.2.2            # 关键词召回（BM25Okapi）
+rapidocr>=3.9.1             # 图片/视频/PDF 图片 OCR（PP-OCRv6 small 默认模型）
+onnxruntime>=1.27.0         # RapidOCR ONNX Runtime CPU 推理后端
+# qwen-vl-utils>=0.0.8      # 可选：Qwen2.5-VL 本地视觉推理辅助
+# faster-whisper>=1.0       # 可选：视频音频转写，按需安装
+
+apscheduler>=3.10           # 定时任务（ingest / learn / gc）
+pillow>=10.0               # 图片 resize / 拼版
+opencv-python-headless>=4.10  # 二维码成品解码验证
+python-docx>=1.1           # 运营 SOP 与公众号可复制 Word 交付
+pdfplumber>=0.11            # PDF 文档解析（可选，doc ingest 用）
+requests>=2.32             # 多模型 OpenAI-compatible HTTP API 调用
+fastapi>=0.115             # 工作台 API 服务
+uvicorn[standard]>=0.30    # FastAPI 本地启动
+pydantic>=2.8              # API 请求/响应 schema
+httpx>=0.28,<1             # 可取消的 Runtime SSE transport 与 API TestClient
+claude-agent-sdk>=0.2.190,<0.3  # Claude 专家执行器
+markdown-it-py>=4,<5       # 检查和冻结专家发布文档中的附件
+PyYAML>=6,<7               # 偃师 Workspace 契约
+jsonschema>=4.20,<5        # Workspace、历史请求及完成回执
+rfc8785>=0.1.4,<1          # 历史状态摘要中的 ECMAScript 数字序列化
+regex>=2024.5.15           # 专家目录检索使用有时间上限的正则匹配
