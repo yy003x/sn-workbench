@@ -1,0 +1,29 @@
+{
+  "name": "agent-workbench-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5678",
+    "build": "npm run typecheck && vite build",
+    "typecheck": "vue-tsc -p tsconfig.json --noEmit",
+    "test": "node --test tests/*.test.ts",
+    "gen:api": "sh scripts/gen-api.sh"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "vue": "3.5.46"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "openapi-typescript": "^7.4.4",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11",
+    "@vitejs/plugin-vue": "5.2.4",
+    "vue-tsc": "3.3.14"
+  }
+}

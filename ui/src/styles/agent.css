@@ -1,0 +1,69 @@
+/* 对话页的内容样式：会话记录、工具与确认卡、侧栏的草稿与任务面板、权限设置。
+   三栏布局、输入框与欢迎区归 studio.css。 */
+.side-head { display: grid; gap: 8px; padding: 16px 18px 14px; border-bottom: 1px solid var(--line); }
+.side-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.side-title h2 { font-size: 16px; overflow-wrap: anywhere; }
+.side-head .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 0; color: var(--muted); font-size: 12.5px; }
+.side-head .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.side-banner { margin: 10px 16px; padding: 9px 12px; border-radius: 8px; background: var(--amber-bg); color: var(--amber); font-size: 13px; line-height: 1.7; }
+.side-row { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.side-row select { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); color: var(--ink); }
+.side-list { padding: 10px 16px 14px; border-top: 1px solid var(--line); font-size: 13px; }
+.side-list summary { cursor: pointer; color: var(--sub); }
+.side-list ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.side-list li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.side-list li .link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
+.side-delete { margin-left: auto; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 15px; }
+.side-delete:hover { color: var(--red); }
+.draft-local { color: var(--amber); }
+.draft-panel .source textarea, .task-new textarea { width: 100%; }
+.draft-panel .source textarea { font: 12px/1.6 var(--mono); }
+.task-panel .task-card pre { margin: 6px 0 0; white-space: pre-wrap; word-break: break-all; max-height: 260px; overflow: auto; font: 12px/1.6 var(--mono); }
+.card-note { white-space: pre-wrap; }
+.agent-artifact { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.agent-artifact .icon { color: var(--teal); }
+.agent .agent-banner { margin: 0 0 10px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--amber-bg); color: var(--amber); font-size: 13px; line-height: 1.7; }
+.agent .agent-banner a { color: inherit; font-weight: 600; }
+
+.agent-settings { margin-bottom: 12px; display: grid; gap: 12px; }
+.agent-settings h2 { font-size: 15px; }
+.agent-modes { display: flex; flex-wrap: wrap; gap: 8px 20px; border: 0; padding: 0; margin: 0; }
+.agent-modes legend { font-weight: 600; margin-bottom: 6px; }
+.agent-modes label { display: inline-flex; align-items: center; gap: 6px; }
+.agent-rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.agent-settings textarea { font-family: var(--mono); font-size: 12.5px; }
+.agent-settings code, .agent-tool code { font-family: var(--mono); font-size: 12px; }
+
+.agent-session { display: flex; align-items: stretch; border-radius: 8px; }
+.agent-session-open { flex: 1; min-width: 0; display: grid; gap: 3px; text-align: left; padding: 9px 10px; border: 0; background: none; color: var(--ink); cursor: pointer; font: inherit; }
+.agent-session-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.agent-session-meta { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+.agent-session-delete { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 10px; font-size: 16px; }
+.agent-session-delete:hover { color: var(--red); }
+
+/* 会话记录：正文按长时间阅读排版。 */
+.agent-notice { color: var(--muted); font-size: 13px; line-height: 1.7; margin: 0 0 16px; white-space: pre-wrap; }
+.agent-notice.error { color: var(--red); }
+.agent-pre { white-space: pre-wrap; font-size: var(--read-size); line-height: var(--read-leading); margin: 6px 0; color: var(--ink); }
+.agent-answer { color: var(--teal); font-weight: 600; }
+
+.agent-card, .agent-tool { border: 1px solid var(--line); border-radius: 10px; background: var(--raised); margin: 0 0 16px; }
+.agent-card { padding: 13px 16px; }
+.agent-card header { display: flex; align-items: center; gap: 8px; }
+.agent-card header .icon { color: var(--teal); }
+.agent-card.active, .agent-tool.active { border-color: var(--accent-line); box-shadow: 0 0 0 3px var(--tint); }
+.agent-tool summary { display: flex; align-items: center; gap: 8px; padding: 9px 13px; cursor: pointer; list-style: none; flex-wrap: wrap; font-size: 13px; }
+.agent-tool summary::-webkit-details-marker { display: none; }
+.agent-tool summary .icon { color: var(--muted); font-size: 15px; }
+.agent-target { color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40ch; }
+.agent-progress { color: var(--muted); font-size: 12px; }
+.agent-tool-body { padding: 4px 14px 12px; border-top: 1px solid var(--line); }
+.agent-tool-body h4 { font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+.agent-tool-body pre { margin: 0; padding: 9px 11px; background: var(--soft); border-radius: 8px; font: 12px/1.6 var(--mono); white-space: pre-wrap; word-break: break-all; max-height: 260px; overflow: auto; }
+.agent-permit { margin: 8px 0; padding: 11px 13px; border-radius: 8px; background: var(--amber-bg); display: grid; gap: 8px; }
+.agent-permit input, .agent-inline input { width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); color: var(--ink); font: inherit; }
+.agent-inline { display: flex; gap: 8px; margin-top: 8px; }
+
+@media (max-width: 860px) {
+  .agent-rules { grid-template-columns: 1fr; }
+}

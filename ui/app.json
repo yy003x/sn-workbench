@@ -1,0 +1,15 @@
+{
+  "id": "web",
+  "type": "vite",
+  "source_roots": [
+    "ui/src"
+  ],
+  "cmd": {
+    "dev": "npm run dev",
+    "build": "npm run build"
+  },
+  "config_root": "ui/conf",
+  "depends_on": [
+    "api"
+  ]
+}

@@ -1,0 +1,37 @@
+import type { components } from "./api.generated";
+
+// Product DTOs come only from the current API OpenAPI. No handwritten shadow schemas.
+export type AgentCapability = components["schemas"]["AgentCapability"];
+export type AgentOwner = components["schemas"]["AgentOwner"];
+export type AgentView = components["schemas"]["AgentView"];
+export type AppStatePayload = components["schemas"]["AppStatePayload"];
+export type ChatMessage = components["schemas"]["ChatMessage"];
+export type DegradedSection = components["schemas"]["DegradedSection"];
+export type FilePreviewPayload = components["schemas"]["FilePreviewPayload"];
+export type HealthPayload = components["schemas"]["HealthPayload"];
+export type KnowledgePanelPayload = components["schemas"]["KnowledgePanelPayload"];
+export type OutputRef = components["schemas"]["OutputRef"];
+export type RuntimeChoice = components["schemas"]["RuntimeChoice"];
+export type RuntimeConfig = components["schemas"]["RuntimeConfig"];
+export type RuntimeConfigPayload = components["schemas"]["RuntimeConfigPayload"];
+export type SessionDetail = components["schemas"]["SessionDetail"];
+export type SessionSummary = components["schemas"]["SessionSummary"];
+export type SkillInventoryPayload = components["schemas"]["SkillInventoryPayload"];
+export type TaskPanelPayload = components["schemas"]["TaskPanelPayload"];
+export type UsageView = components["schemas"]["UsageView"];
+export type WorkbenchSkill = components["schemas"]["WorkbenchSkill"];
+export type WorkspacePreset = components["schemas"]["WorkspacePreset"];
+export type WorkspaceView = components["schemas"]["WorkspaceView"];
+export type RuntimeRun = components["schemas"]["RuntimeRun"];
+export type RunList = components["schemas"]["RunList"];
+export type RuntimeEvent = components["schemas"]["RuntimeEvent"];
+export type ProductError = components["schemas"]["ProductError"];
+export type RuntimeCapability = components["schemas"]["RuntimeCapability"];
+export type RuntimeService = components["schemas"]["RuntimeService"];
+export type RuntimeEffectiveConfig = components["schemas"]["RuntimeEffectiveConfig"];
+export type RuntimeResult = components["schemas"]["RuntimeResult"];
+export type ContextManifest = components["schemas"]["ContextManifest"];
+export type SessionList = components["schemas"]["SessionList"];
+export type OutputList = components["schemas"]["OutputList"];
+export type RuntimeCapabilityState = RuntimeCapability["state"];
+export type ProjectId = NonNullable<WorkspaceView["project_id"]>;

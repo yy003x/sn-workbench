@@ -1,0 +1,36 @@
+:host { display: block; font: 14px/1.5 var(--ui); color: var(--ink); }
+.workbench-app { height: calc(100dvh - 215px); min-height: 520px; }
+.page-nav, .standalone-page, .workbench-app { background: var(--panel); color: var(--ink); border-color: var(--line); }
+.page-nav strong, .markdown a { color: var(--teal); }
+.page-nav button { color: var(--sub); }
+.page-nav button[aria-current=page] { background: var(--tint); color: var(--teal); }
+.page-nav span { color: var(--muted); }
+.readiness-card { background: var(--soft); border-color: var(--line); color: var(--ink); }
+.readiness-card p { font-size: 15px; font-weight: 650; }
+.readiness-card dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(126px, 1fr)); gap: 12px; margin: 15px 0 0; }
+.readiness-card dl div { display: grid; gap: 3px; }
+.readiness-card dt { font-size: 12px; color: var(--muted); }
+.readiness-card dd { margin: 0; font-size: 13px; color: var(--ink); }
+:host :is(.conversation-sidebar,.composer-wrap,.session-list,.settings-list > article,.health-row,.technical-details,.file-preview.image) {
+  background: var(--soft); color: var(--ink); border-color: var(--line);
+}
+:host :is(.conversation-main,.conversation-workspace,.chat-header,.composer,.drawer,.settings-group,.execution-settings,.workspace-field,
+  .run-detail,.assets-panel,.preview-modal,.asset-card,.message-surface,.agent-card,.header-actions,.session-search,.settings-list) {
+  background: var(--panel); color: var(--ink); border-color: var(--line);
+}
+:host :is(.gentle-empty,.empty-state,.drawer-intro,.run-row span,.run-row small,.health-row p,.settings-list article span,.execution-settings label,
+  .muted,.section-title span,.workspace-field small,.session-copy > span,.sidebar-settings,.message-label span,.agent-hero p,.run-filters label) {
+  color: var(--muted); border-color: var(--line);
+}
+:host :is(.gentle-empty,.agent-hero,.run-row.selected,.inline-task-card,.suggestion-grid button:hover) { background: var(--soft); }
+:host :is(button,input,select,textarea,.suggestion-grid button) { color: var(--ink); background-color: var(--panel); border-color: var(--line); }
+:host :is(.page-nav button[aria-current=page],.asset-tab.active,.sidebar-settings:hover) { color: var(--teal); background: var(--tint); }
+:host :is(.primary-button,.send-button,.new-session-button) { color: var(--action-on); background: var(--action); border-color: transparent; }
+:host :is(.primary-button,.send-button,.new-session-button):hover:enabled { background: var(--action-hover); }
+:host :is(.friendly-error,.global-error,.send-failure,.danger-button) { color: var(--red); background: var(--red-bg); }
+:host :is(.capability-notice,.inline-warning,.health-overview .warn) { background: var(--amber-bg); color: var(--amber); }
+:host :focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .workbench-app { height: auto; min-height: 60vh; }
+  .page-nav button { padding-inline: 9px; }
+}
