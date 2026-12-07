@@ -215,6 +215,17 @@ class Codex(NativeProcess):
         await self.call("initialize", {"clientInfo": {"name": "sn-workbench", "version": "1"}, "capabilities": {"experimentalApi": True}})
         await self.send({"method": "initialized", "params": {}})
 
+    async def require_image_model(self, model):
+        cursor, seen = None, set()
+        while True:
+            page = await self.call("model/list", {"includeHidden": True, **({"cursor": cursor} if cursor else {})})
+            if model and any(m.get("model") == model and "image" in m.get("inputModalities", []) for m in page["data"]):
+                return
+            cursor = page.get("nextCursor")
+            if not cursor or cursor in seen or len(seen) >= 128:
+                raise ExpertError("Codex 模型目录未证明所选模型支持图片输入", 409)
+            seen.add(cursor)
+
     async def run(self, prompt, binding, writable=(), *, directory=None, readonly=()):
         self.buffer.clear()
         directory = directory or self.workspace
@@ -227,15 +238,7 @@ class Codex(NativeProcess):
         if any(reply.get(key) != val for key, val in options.items()):
             raise ExpertError("Codex 有效模型或提供方与 Stage 声明不符", 409)
         if self.settings.get("requiresImages"):
-            cursor, seen = None, set()
-            while True:
-                page = await self.call("model/list", {"includeHidden": True, **({"cursor": cursor} if cursor else {})})
-                if any(m.get("model") == reply.get("model") and "image" in m.get("inputModalities", []) for m in page["data"]):
-                    break
-                cursor = page.get("nextCursor")
-                if not cursor or cursor in seen or len(seen) >= 128:
-                    raise ExpertError("Codex 模型目录未证明所选模型支持图片输入", 409)
-                seen.add(cursor)
+            await self.require_image_model(reply.get("model"))
         binding(thread, reply.get("model"))
         effort = self.settings.get("thinking")
         sandbox = {"sandboxPolicy": {"type": "workspaceWrite", "writableRoots": list(writable), "networkAccess": False}} if writable else {}

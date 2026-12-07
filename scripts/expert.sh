@@ -4,6 +4,7 @@ set -eu
 usage() {
   cat <<'EOF'
 用法：sh scripts/expert.sh services|catalog
+      sh scripts/expert.sh acp start|watch|steer|cancel|answer --help
       sh scripts/expert.sh chat [Workspace] | chat --resume 会话ID
       sh scripts/expert.sh agent|designer 操作 [JSON]
       sh scripts/expert.sh workspace|service 名称 操作 [JSON]
@@ -86,6 +87,7 @@ chat() {
 
 case "${1:-help}" in
   help|-h|--help) usage; exit 0 ;;
+  acp) shift; exec "$(dirname "$0")/../.bin/agent_python" -m apps.api.expert_acp_cli "$api_root" "$@" ;;
   chat) shift; chat "$@"; exit ;;
   services|catalog) path=$1; shift ;;
   agent|designer) [ "$#" -ge 2 ] || { usage >&2; exit 2; }; segment "$2"; path="$1/$2"; shift 2 ;;

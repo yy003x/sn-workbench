@@ -8,7 +8,7 @@ import threading
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from apps.api.expert_store import ExpertError, digest, encode, fields, find, get, identifier, now, put, records, state_root, text, transaction
+from apps.api.expert_store import ExpertError, base_state_root, digest, encode, fields, find, get, identifier, now, put, records, state_root, text, transaction
 from apps.api import expert_commands as commands
 from apps.api import expert_models as models
 from apps.api.expert_recovery import reconcile, verify_committed
@@ -90,7 +90,8 @@ def summary(task):
     status = task["status"]
     observed = "degraded" if status in ACTIVE and not group_alive(task.get("pid")) else status
     return {k: task[k] for k in ("taskId", "runId", "createdAt", "updatedAt", "workspace")} | {
-        "status": observed, "taskInput": task["input"], "controlState": status}
+        "status": observed, "taskInput": task["input"], "controlState": status,
+        **({"sessionId": task["taskId"]} if task.get("transport") == "acp" else {})}
 
 
 def pagination(values, args):
@@ -113,6 +114,9 @@ def new_stages(release):
 
 
 def launch(db, task):
+    if task.get("transport") == "acp":
+        from apps.api.expert_acp_runner import check_stages
+        check_stages(get(db, "task-definition", task["key"]))
     task["status"] = "starting"
     task["writerEpoch"] = task.get("writerEpoch", 0) + 1
     task["owner"] = identifier()
@@ -121,6 +125,8 @@ def launch(db, task):
     cmd = agent_python_cmd("-m", "apps.api.expert_worker", task.get("key", task["taskId"]), task["owner"])
     env = runner_env(db)
     env["SN_EXPERT_DATA_DIR"] = str(state_root())
+    if task.get("transport") == "acp":
+        env["SN_EXPERT_ACP_PRIVATE_ROOT"] = str(base_state_root())
     try:
         child = subprocess.Popen(cmd, cwd=WB_ROOT, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                  stderr=subprocess.DEVNULL, start_new_session=True)

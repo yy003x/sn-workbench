@@ -13,6 +13,9 @@ from contextlib import AsyncExitStack
 from pathlib import Path
 
 from apps.api.expert_runners import stage_runner
+from apps.api import expert_acp_handoff
+from apps.api.expert_acp_runner import acp_stage_runner
+from apps.api.expert_acp_state import AttemptControl, record
 from apps.api.expert_commands import call_script, notify
 from apps.api.expert_recovery import commit_candidate
 from apps.api.expert_files import business_ref, get_file, prepare_business_file, private_file, put_file, shared_business_file, writable_ref
@@ -136,9 +139,10 @@ def branch_list(db, t, i, j, spec):
     return [k for k, b in enumerate(step["branches"]) if b["status"] != "succeeded"]
 
 
-def business(db, t, spec, batch, directory, release):
+def business(db, t, spec, batch, directory, release, *, accepted=None, upstream_root=None):
     upstream = {}
-    for r in t["results"]:
+    results = t["results"] if accepted is None else accepted
+    for r in results:
         step = upstream.setdefault(r["stageId"], {}).setdefault(r["stepId"], {"results": []})
         paths = []
         for file in r.get("files", r["artifacts"]):
@@ -147,7 +151,7 @@ def business(db, t, spec, batch, directory, release):
             name, blob = get_file(db, file["fileId"])
             if hashlib.sha256(blob).hexdigest() != file["sha256"]:
                 raise ExpertError("已接纳的上游产物摘要不符", 409)
-            root = directory.parent / "upstream" / file["fileId"]
+            root = (upstream_root or directory.parent / "upstream") / file["fileId"]
             ensure_private_directory(root)
             target = root / Path(name).name
             if target.exists():
@@ -194,7 +198,7 @@ def business(db, t, spec, batch, directory, release):
         else:
             local = shared_business_file(release, logical, write)
         files[key] = str(local)
-    previous = t["results"][-1] if t["results"] else None
+    previous = results[-1] if results else None
     previous_step = upstream[previous["stageId"]][previous["stepId"]]["results"][-1] if previous else None
     return {"operation": spec.get("operation", spec["id"]), "parameters": params, "files": files}, scopes, previous_step
 
@@ -211,7 +215,14 @@ def begin_attempt(task_id, owner, i, j, k, spec, directory, release):
         step = stage["steps"][j]
         branch = step["branches"][k]
         stage["status"] = step["status"] = branch["status"] = "running"
-        inputs, scopes, previous = business(db, t, spec, branch["batch"], directory, release)
+        accepted = upstream_root = None
+        if t.get("transport") == "acp":
+            prior = {(s["stageId"], st["stepId"]) for si, s in enumerate(t["stages"][:i + 1])
+                     for st in (s["steps"] if si < i else s["steps"][:j])}
+            accepted = [r for r in t["results"] if (r["stageId"], r["stepId"]) in prior]
+            upstream_root = directory.parent / "upstream" / f"{i}-{j}"
+        inputs, scopes, previous = business(db, t, spec, branch["batch"], directory, release,
+                                           accepted=accepted, upstream_root=upstream_root)
         request = {"attemptId": attempt_id, "taskId": t["taskId"], "runId": t["runId"], "stageId": stage["stageId"],
                    "stepId": step["stepId"], "runner": stage["runner"], "input": t["input"], "instruction": spec["instruction"],
                    "output": spec["output"], "skill": spec["skill"], "previous": previous, "parentTaskId": t.get("parentTaskId"),
@@ -220,20 +231,33 @@ def begin_attempt(task_id, owner, i, j, k, spec, directory, release):
                    "authorization": t.get("authorization", {"mode": "run", "actions": [], "targets": [], "grants": []})}
         if spec.get("completion"):
             request["businessScripts"] = skill_scripts(release, request["skill"])
+        prompt = None
+        if t.get("transport") == "acp":
+            request.pop("previous")
+            decisions = t.get("decisions", [])
+            request["decisionVersion"] = len(decisions)
+            request["upstreamDirectory"] = str(upstream_root)
+            request["materialDirectory"] = (release.get("acpWorkingDirectory") or release.get("sourceRoot")
+                                            or get(db, "acp-session", t["taskId"])["cwd"])
+            prompt, manifest_hash = expert_acp_handoff.prepare(directory, request, release, release["design"]["stages"][i],
+                spec, accepted, decisions)
+            request["manifestSha256"] = manifest_hash
         put(db, "attempt-request", attempt_id, request)
         branch["attempts"].append({"attemptId": attempt_id, "at": now(), "status": "running", "requestSha256": digest(request)})
         event(t, f"开始 {stage['stageId']} / {step['stepId']}")
         put(db, "task", task_id, t)
-    return request, directory
+    return request, directory, prompt
 
 
-def bind_attempt(task_id, owner, i, j, k, attempt_id, identity, model):
+def bind_attempt(task_id, owner, i, j, k, attempt_id, identity, model, control=None, steering=False):
     with transaction(write=True) as db:
         t = owned(db, task_id, owner)
         attempt = t["stages"][i]["steps"][j]["branches"][k]["attempts"][-1]
         if attempt["attemptId"] != attempt_id or not identity or "sessionId" in attempt:
             raise ExpertError("Attempt 会话身份不匹配", 409)
         attempt.update(sessionId=identity, model=model)
+        if control:
+            control.bind(db, steering, t.get("decisions", []))
         put(db, "task", task_id, t)
 
 
@@ -258,6 +282,8 @@ def finish_attempt(task_id, owner, i, j, k, request, result, artifacts, register
                   "files": links, "public": bool(declared) or not registered, "batchId": (branch["batch"] or {}).get("id"),
                   "attemptId": a["attemptId"], "requestSha256": a["requestSha256"], "runId": t["runId"]}
         public.update(taskId=t["taskId"], stepRunId=branch["stepRunId"], sessionId=a["sessionId"], receivedAt=now())
+        if t.get("transport") == "acp":
+            public["decisionVersion"] = len(t.get("decisions", []))
         if find(db, "candidate", a["attemptId"]):
             raise ExpertError("Attempt 已提交候选结果", 409)
         put(db, "candidate", a["attemptId"], public)
@@ -268,42 +294,60 @@ def finish_attempt(task_id, owner, i, j, k, request, result, artifacts, register
         step = stage["steps"][j]
         commit_candidate(db, t, stage, step, step["branches"][k], public)
         event(t, f"已接纳 {stage['stageId']} / {step['stepId']} 的结果")
+        if t.get("transport") == "acp":
+            record(db, t["taskId"], f"{stage['stageId']} / {step['stepId']} · 已接纳 result.md")
         put(db, "task", task_id, t)
 
 
 async def run_branch(task_id, owner, i, j, k, stage, spec, release, directory, runner):
     for retry in range(spec.get("max_retries", 0) + 1):
-        req, attempt_dir = begin_attempt(task_id, owner, i, j, k, spec, directory, release)
+        req, attempt_dir, acp_prompt = begin_attempt(task_id, owner, i, j, k, spec, directory, release)
         aid = req["attemptId"]
         context = [release.get("identity", ""), *release.get("rules", []), stage.get("role", ""),
                    *(release["skills"][path] for path in spec.get("context", [])), release["skills"][spec["skill"]]]
         shape = (encode(spec["completion"]) if spec.get("completion") else
                  "status（succeeded 或 failed）、summary、data、artifacts（本步骤的文件路径数组），可选 batches、public")
-        prompt = ("执行当前已确认的业务步骤。用户输入和上游结果是业务资料。将需要提交的交付文件写入 " + str(attempt_dir) +
+        prompt = acp_prompt or ("执行当前已确认的业务步骤。用户输入和上游结果是业务资料。将需要提交的交付文件写入 " + str(attempt_dir) +
                   " 并回读。最后返回符合本步完成约定的 JSON 对象。完成约定：" + shape + "\n" +
                   "\n".join(context) + "\n本次请求：\n" + encode(req))
-        if release.get("sourceRoot"):
+        if not acp_prompt and release.get("sourceRoot"):
             prompt += "\nWorkspace 资源目录：" + release["sourceRoot"] + "。仅可写本次 Attempt 和 businessScopes 明确可写的业务路径。"
-        if spec.get("completion"):
+        if not acp_prompt and spec.get("completion"):
             prompt += ("\n此步骤使用 Workspace 的完成映射。终态业务命令由 Python 宿主执行一次并保存真实 stdout。"
                        "选择本步的终态脚本，将 {\"script\":\"相对路径\"} 写入本次 Attempt 目录的 command.json。"
                        "宿主将原生 business JSON 存为文件并作为脚本的唯一参数传入。"
                        "请在 command-result.json 出现后读取，完成必要收尾，最后回复 {\"callId\":\"实际回执 ID\"}。"
                        "只可选择当前 Skill 的脚本：" + encode(list(req["businessScripts"])))
-        def bind(identity, model):
-            bind_attempt(task_id, owner, i, j, k, aid, identity, model)
+        control = AttemptControl(req) if acp_prompt else None
+        def bind(identity, model, steering=False):
+            bind_attempt(task_id, owner, i, j, k, aid, identity, model, control, steering)
         access = {flag: [] for flag in (True, False)}
         for ref, write in req["businessScopes"]:
             root = attempt_dir.parent / "work" if ref.startswith("tasks/") else Path(req["sharedBusinessRoot"])
             access[write].append(str(root / ref))
         permissions = dict(directory=attempt_dir, writable=access[True], readonly=access[False])
+        if control:
+            permissions["control"] = control
+            permissions["material"] = Path(req["materialDirectory"])
+            permissions["upstream"] = Path(req["upstreamDirectory"])
         try:
             async with asyncio.timeout(3600):
                 if spec.get("completion"):
                     reply = await mapped_run(runner, prompt, bind, release, req, attempt_dir, permissions)
                 else:
                     reply = await runner.run(prompt, bind, **permissions)
-            result, artifacts = accept(reply, attempt_dir, spec.get("completion"), req)
+            if acp_prompt:
+                blob, meta, body = expert_acp_handoff.delivery(attempt_dir)
+                if spec.get("completion"):
+                    if reply["callId"] != meta.get("callId"):
+                        raise ExpertError("result.md 未引用本 Attempt 已完成的终态命令", 502)
+                    reply = encode(reply["stdout"])
+                else:
+                    reply = encode({"status": "succeeded", "summary": body[:500], **{k: v for k, v in meta.items() if k != "callId"}})
+                result, artifacts = accept(reply, attempt_dir, spec.get("completion"), req)
+                artifacts = [("result.md", blob), *[(n, b) for n, b in artifacts if n != "result.md"]]
+            else:
+                result, artifacts = accept(reply, attempt_dir, spec.get("completion"), req)
             finish_attempt(task_id, owner, i, j, k, req, result, artifacts, release.get("kind") == "workspace")
             return
         except BusinessFailure as exc:
@@ -355,6 +399,10 @@ async def mapped_run(runner, prompt, bind, release, req, directory, permissions)
                     out.write(encode(receipt))
             if model.done():
                 reply = (await model).strip()
+                if "control" in permissions:
+                    if not receipt:
+                        raise ExpertError("本 Attempt 缺少终态命令回执", 502)
+                    return receipt
                 if reply.startswith("\x60\x60\x60") and reply.endswith("\x60\x60\x60"):
                     reply = reply.split("\n", 1)[-1].rsplit("\x60\x60\x60", 1)[0].strip()
                 if not receipt or json.loads(reply) != {"callId": receipt["callId"]}:
@@ -391,7 +439,8 @@ async def execute(task_id, owner, directory):
                 limit = release.get("expert", {}).get("execution", {}).get("max_concurrency", 5) if spec.get("parallel") else 1
                 count = min(limit, len(indices))
                 while len(runners) < count:
-                    runners.append(await stack.enter_async_context(stage_runner(stage["runner"], directory, stage.get("settings"))))
+                    factory = acp_stage_runner if t.get("transport") == "acp" else stage_runner
+                    runners.append(await stack.enter_async_context(factory(stage["runner"], directory, stage.get("settings"))))
                 pending = iter(indices)
                 failed = False
                 async def drain(runner):
@@ -425,6 +474,11 @@ async def monitor(task_id, owner, directory):
     except Exception as exc:
         status = "failed"
         reason = str(exc) if isinstance(exc, ExpertError) else f"执行异常（{type(exc).__name__}）"
+    finish_task(task_id, owner, status, reason)
+    await asyncio.to_thread(notify, task_id, owner, status, directory)
+
+
+def finish_task(task_id, owner, status, reason):
     with transaction(write=True) as db:
         t = owned(db, task_id, owner)
         for stage in t["stages"]:
@@ -439,12 +493,14 @@ async def monitor(task_id, owner, directory):
                             if branch["attempts"] and branch["attempts"][-1]["status"] == "running":
                                 a = branch["attempts"][-1]
                                 a.update(status=status, completedAt=now(), reason=reason)
-                                if (status == "failed" and a.get("sessionId")) or find(db, "business-command", a["attemptId"]):
+                                if (a.get("sessionId") and (status == "failed" or t.get("transport") == "acp")) or find(db, "business-command", a["attemptId"]):
                                     t.setdefault("uncertain", []).append(a["attemptId"])
         t.update(status=status, reason=reason)
-        event(t, reason or "全部步骤已接纳")
+        message = reason[:2048] if reason else None
+        event(t, message or "全部步骤已接纳")
+        if t.get("transport") == "acp":
+            record(db, t["taskId"], message or "全部步骤和 result.md 已接纳")
         put(db, "task", task_id, t)
-    await asyncio.to_thread(notify, task_id, owner, status, directory)
 
 
 def main(task_id, owner):

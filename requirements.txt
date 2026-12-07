@@ -21,6 +21,8 @@ fastapi>=0.115             # 工作台 API 服务
 uvicorn[standard]>=0.30    # FastAPI 本地启动
 pydantic>=2.8              # API 请求/响应 schema
 httpx>=0.28,<1             # 可取消的 Runtime SSE transport 与 API TestClient
+agent-client-protocol==1.1.0  # 工作台与外部 Agent 的 ACP v1 会话
+websockets>=15,<19         # CLI 直连本机 ACP WebSocket
 claude-agent-sdk>=0.2.190,<0.3  # Claude 专家执行器
 markdown-it-py>=4,<5       # 检查和冻结专家发布文档中的附件
 PyYAML>=6,<7               # 偃师 Workspace 契约

@@ -7,11 +7,13 @@ from contextlib import ExitStack, asynccontextmanager
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, WebSocket
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from starlette.background import BackgroundTask
 
 from apps.api import expert_agent as agent
+from apps.api import expert_acp_session as acp_session
+from apps.api.expert_acp_state import current_run, file_page, permission_page
 from apps.api import expert_models as models
 from apps.api import expert_commands, expert_projects, projects
 from apps.api import expert_tasks as tasks
@@ -69,13 +71,52 @@ def origin(request):
     url = request.url
     if not request.client or not loopback(request.client.host) or not loopback(url.hostname):
         raise ExpertError("专家控制接口仅接受本机连接", 403)
-    base = f"{url.scheme}://{url.netloc}"
+    scheme = {"ws": "http", "wss": "https"}.get(url.scheme, url.scheme)
+    base = f"{scheme}://{url.netloc}"
     observed = request.headers.get("origin")
     if observed and observed != base:
         raise ExpertError("浏览器请求来源与工作台不一致", 403)
-    if request.headers.get("sec-fetch-site") == "cross-site" and request.method != "GET":
+    if request.headers.get("sec-fetch-site") == "cross-site" and getattr(request, "method", None) != "GET":
         raise ExpertError("拒绝跨站控制请求", 403)
     return base
+
+
+@router.get("/acp")
+async def acp_options(request: Request):
+    origin(request)
+    with transaction() as db:
+        return acp_session.options(db)
+
+
+@router.get("/acp/sessions/{session_id}")
+async def acp_status(session_id: str, request: Request):
+    origin(request)
+    with transaction() as db:
+        return acp_session.session_view(db, session_id)
+
+
+@router.get("/acp/sessions/{session_id}/files")
+async def acp_files(session_id: str, run_id: str, request: Request, offset: int = 0):
+    origin(request)
+    with transaction() as db:
+        return file_page(current_run(db, session_id, run_id), offset)
+
+
+@router.get("/acp/sessions/{session_id}/permissions")
+async def acp_permissions(session_id: str, request: Request, before: int | None = None, request_id: str | None = None):
+    origin(request)
+    with transaction() as db:
+        return permission_page(db, session_id, before, request_id)
+
+
+@router.websocket("/acp")
+async def acp_socket(socket: WebSocket):
+    try:
+        origin(socket)
+    except ExpertError:
+        await socket.close(code=1008)
+        return
+    await acp_session.serve(socket)
 
 
 def error(exc):
