@@ -382,6 +382,7 @@ PLATFORM_BASE_MODULES: frozenset[str] = frozenset(
         "workflow_state",
         "lifecycle",
         "atomic_fs",
+        "redaction",
         "mirror_content",
     )
 )
