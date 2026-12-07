@@ -22,7 +22,7 @@ layout:
     meaning: Ruff 缓存归位（cache-dir 指向 .cache/ruff）与后续 lint 规则载体，防止根目录出现 .ruff_cache。
   root_directories:
   - path: .bin
-    meaning: 外部可直接执行的仓库命令面；通过 direnv 加入 PATH。.bin/agent_python 是 Workbench 统一执行入口（命令 id 路由 + venv 引导）；commit 是自包含的 Bash 日常命令，直接调用 codex exec，其余只放外部命令薄 wrapper。
+    meaning: 从仓库根目录以 .bin/<命令> 调用。.bin/agent_python 是 Workbench 统一执行入口（命令 id 路由 + venv 引导）。.bin/commit 是自包含的 Bash 命令，直接调用 codex exec，其余条目只放外部命令薄 wrapper。
   - path: archives
     meaning: sn-lifecycle 的本机可恢复归档与 quarantine 根；不进入 Git，也不能作为 lifecycle source。
   - path: apps
@@ -74,7 +74,6 @@ layout:
   - .cache
   - .DS_Store
   - .env
-  - .envrc
   - .git
   - .venv
   - __pycache__

@@ -145,7 +145,7 @@ apps/schedule -> apps.workspace.task -> sn-cli
 
 - `apps/<id>/` 是功能域实现 owner：runtime、CLI、契约测试与固定机器数据都落在 app 内；跨项目平台底座是 `apps/workspace/` 顶层模块（通过 `apps.workspace.*` import，`PLATFORM_BASE` 清单制），根级 validator/smoke 在 `apps/workspace/cli/`。项目专属实现按使用方落位于 `<project>/<domain>/`（通过 `<project>.<domain>.*` import，登记到 `apps/workspace/conf/workspace.yaml` 的 `project_code_packages`）与 `<project>/skills/<skill>/scripts/`。
 - Skill 全仓/跨项目配置放 `configs/`；内部/Public 共享分别用 `sn-*.yaml` / `wb-*.yaml`，项目共享放 `<project>/confs/`，专属配置默认随 Skill。既有其它 app 配置不随此次迁移改变；app 内 `conf/` 保存固定机器数据。
-- `.bin/` 是通过 direnv 暴露的外部日常命令面。
+- 在仓库根目录可直接运行 `.bin/` 下的命令，例如 `.bin/agent_python doctor`。
 - `scripts/` 放项目级内部入口与维护脚本。
 - Skill Source 按结构 Scope 唯一落位：`skills/public/<skill>`、`skills/internal/<skill>`、
   `<project>/skills/<skill>`。`configs/skills.yaml` 清单装配后的 `skills.*.structure` 声明
@@ -199,7 +199,7 @@ Task Instruction（Status: READY 只表示语义完整，不构成执行授权�
 
 ## 常用命令
 
-`commit` 是独立的单文件 Bash 命令，可将 `.bin/commit` 复制到 PATH 中使用；只依赖 Bash 3.2+、支持
+在仓库根目录可直接运行 `.bin/commit`。将这个独立的 Bash 脚本复制到 `PATH` 中的目录后，即可在其他 Git 仓库使用下文的 `commit` 命令。它只依赖 Bash 3.2+、支持
 `git add --pathspec-from-file=- --pathspec-file-nul` 的 Git
 和已认证、能够执行只读工具的完整 Codex CLI，不依赖本仓库、Python、`sn-cli`、Task/Stage 或配套 prompt 文件。它直接使用
 `codex exec`，固定只读沙箱及 `gpt-6-sol + medium`。每次调用使用 `--ignore-user-config`，关闭 plugins、memories、
