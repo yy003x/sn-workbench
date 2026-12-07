@@ -16,6 +16,7 @@ export const centerViews = {
   [legacyChat[1]]: "chat",
   [centerPages.settings]: "settings",
   [centerPages.tasks]: "tasks",
+  "/tasks/session": "taskSession",
   "/tasks/workspace": "workspaceTasks",
   [centerPages.flows]: "flows",
   [centerPages.models]: "models",
@@ -34,13 +35,14 @@ export function activeNavigation(url: URL) {
   if (url.pathname === centerPages.assets) return "assets";
   if (url.pathname === centerPages.runtime) return "chat";
   if (url.pathname === centerPages.models) return "models";
-  if (url.pathname === centerPages.tasks || url.pathname === "/tasks/workspace") return "tasks";
+  if (url.pathname === centerPages.tasks || url.pathname === "/tasks/workspace" || url.pathname === "/tasks/session") return "tasks";
   if (url.pathname === centerPages.flows) return "flows";
   if (centerView(url.pathname) === "chat") return "chat";
 }
 
 // 打开对话页并选定 Workspace；给出 Task 时任务面板直接展示该任务，否则展示新任务输入。
-export function taskLink(workspace: string, taskId?: string) {
+export function taskLink(workspace: string, taskId?: string, sessionId?: string) {
+  if (sessionId) return "/tasks/session?" + new URLSearchParams({ id: sessionId });
   const query = new URLSearchParams({ workspace });
   if (taskId) query.set("taskId", taskId);
   return centerPages.chat + "?" + query + "#task";

@@ -5,9 +5,9 @@ import { taskLink } from "../web-routes";
 
 export const assetLabels = { knowledge: "项目知识", skills: "项目技能", documents: "项目文档", outputs: "项目输出", deliveries: "任务交付物" } as const;
 export type AssetGroup = keyof typeof assetLabels;
-export interface Asset { group: AssetGroup; ref: string; name: string; title?: string; updated: string; bytes?: number; url?: string; workspace?: string; taskId?: string }
+export interface Asset { group: AssetGroup; ref: string; name: string; title?: string; updated: string; bytes?: number; url?: string; workspace?: string; taskId?: string; sessionId?: string }
 export interface AssetPage { counts: Record<AssetGroup, number>; total: number; items: Asset[] }
-export interface Preview { name: string; text: string | null; bytes: number; truncated: boolean; url: string; workspace?: string; taskId?: string }
+export interface Preview { name: string; text: string | null; bytes: number; truncated: boolean; url: string; workspace?: string; taskId?: string; sessionId?: string }
 
 export function createStudio(host: CenterHost) {
   const project = initialProject(host.currentUrl());

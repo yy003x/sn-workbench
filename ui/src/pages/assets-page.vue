@@ -110,7 +110,7 @@ onMounted(()=>window.addEventListener("keydown",escape)); onBeforeUnmount(()=>wi
       <div class="preview-actions"><UiButton v-if="canReuse" variant="primary" :disabled="opening" @click="useFile">用于资料整理</UiButton>
       <UiButton v-if="preview.text" @click="copy">{{copied?'已复制':'复制预览'}}</UiButton>
       <a class="btn" :href="preview.url" download>下载文件</a>
-      <CenterLink v-if="preview.workspace && preview.taskId" class="btn" :href="taskLink(preview.workspace,preview.taskId)">查看来源任务</CenterLink></div></template>
+      <CenterLink v-if="preview.workspace && preview.taskId" class="btn" :href="taskLink(preview.workspace, preview.taskId, preview.sessionId)">查看来源任务</CenterLink></div></template>
     </aside>
   </div></main>
 </template>

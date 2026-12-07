@@ -10,7 +10,8 @@ export default defineConfig({
     proxy: {
       "/api": {
         target: "http://127.0.0.1:" + (process.env.AGENT_WORKBENCH_API_PORT || "8765"),
-        changeOrigin: false
+        changeOrigin: false,
+        ws: true
       }
     }
   }

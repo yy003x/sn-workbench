@@ -15,6 +15,7 @@ const pages = {
   chat: defineAsyncComponent(() => import("./pages/chat-page.vue")),
   settings: defineAsyncComponent(() => import("./pages/settings-page.vue")),
   tasks: defineAsyncComponent(() => import("./pages/activity-page.vue")),
+  taskSession: defineAsyncComponent(() => import("./pages/acp-task-page.vue")),
   workspaceTasks: defineAsyncComponent(() => import("./pages/tasks-page.vue")),
   flows: defineAsyncComponent(() => import("./pages/flows-page.vue")),
   models: defineAsyncComponent(() => import("./pages/models-page.vue")),
@@ -26,7 +27,7 @@ watchEffect(() => {
   if (url.pathname === centerPages.settings && url.hash === "#models") host.navigate(centerPages.models, "replace");
 });
 const view = computed(() => centerView(host.currentUrl().pathname));
-const titles = { console: "控制台", chat: "对话", settings: "设置", tasks: "任务", workspaceTasks:"专家任务", flows: "流程", models: "模型列表", publication: "已发布文件", assets: "资产", runtime: "Runtime 工作区" };
+const titles = { console: "控制台", chat: "对话", settings: "设置", tasks: "任务", taskSession: "任务会话", workspaceTasks:"专家任务", flows: "流程", models: "模型列表", publication: "已发布文件", assets: "资产", runtime: "Runtime 工作区" };
 watchEffect(() => { document.title = (view.value ? titles[view.value] + " · " : "") + studio.name.value + " · 司南工作台"; });
 </script>
 

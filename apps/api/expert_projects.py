@@ -52,6 +52,7 @@ def deliveries(db):
                     if file.get("fileId"):
                         yield {"group": "deliveries", "ref": file["fileId"], "name": file.get("label") or file["fileId"],
                                "updated": task["updatedAt"], "workspace": task["workspace"], "taskId": task["taskId"],
+                               **({"sessionId": task["taskId"]} if task.get("transport") == "acp" else {}),
                                "url": api_path("expert-files/" + file["fileId"])}
 
 

@@ -80,6 +80,6 @@ export function projectLink(target: string, project: string): string {
 }
 
 export function projectApi(path: string, project: string): string {
-  return project !== "global" && /^\/api\/(?:studio|agent|designer|services|catalog|workspaces|task-panel|publish|expert-files|expert-releases)(?:[/?]|$)/.test(path)
+  return project !== "global" && /^\/api\/(?:acp|studio|agent|designer|services|catalog|workspaces|task-panel|publish|expert-files|expert-releases)(?:[/?]|$)/.test(path)
     ? "/api/p/" + encodeURIComponent(project) + path.slice(4) : path;
 }
