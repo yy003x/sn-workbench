@@ -88,6 +88,8 @@ Source、活跃身份、命令和直接引用成组迁移；不保留双活 owne
 数据落点，不批量改写历史文档、immutable receipt、digest 或 transcript。
 历史身份先按原合同验证原始记录，再按兼容映射解释；旧 host_agent 记录不能仅换枚举就声称真实执行器已核实。
 
+`control_plane.projections.retired_skills` 按名称退役宿主入口。保留 Source、注册、Stage、命令和历史记录；同步时撤掉 owned 链接，生成路由与候选时跳过该身份。恢复发布时移出清单，再运行 `make skill`。
+
 Projection 仅由 owner 管理。先全 surface preflight，再修改确认为 owned 且 readback 匹配的链接；未知文件、
 第三方资产、原生 creator 和 foreign manifest 不动。保留 `.wb-create-skill-projections.json` 与其中 owner 的
 历史协议标识以验证既有 ownership，不把它解释为仍存在一个公共 creator。同步后 readback，第二次同步为 no-op。

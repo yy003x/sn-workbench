@@ -1,12 +1,24 @@
 from __future__ import annotations
 
 import unittest
+from functools import partial
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from apps.agent.skill_router import load_config
+from apps.agent.tests.routing_fixtures import published_routing
 from apps.api import workbench
 
 
 class SessionContextTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        root = TemporaryDirectory()
+        cls.addClassCleanup(root.cleanup)
+        routing, catalog = published_routing(Path(root.name), set())
+        cls.enterClassContext(patch.object(workbench, "load_skill_routing_config", partial(load_config, routing, catalog_path=catalog)))
+
     def test_pending_state_comes_from_runtime_attempts(self) -> None:
         view = {
             "attempts": [
@@ -93,9 +105,9 @@ class SessionContextTest(unittest.TestCase):
         self.assertEqual(routed["agent_task"]["task"], "workbench.managed_session_turn")
         self.assertEqual(routed["agent_task"]["side_effects"], "read_only")
         self.assertNotIn("runtime", history.submitted[0])
-        self.assertEqual(routed["skill"], "sn-chat")
+        self.assertEqual(routed["decision"], "host")
         self.assertEqual(submission["runtime"]["run_id"], "turn-2")
-        self.assertEqual(submission["routing"]["skill"], "sn-chat")
+        self.assertNotIn("skill", submission["routing"])
 
     def test_exact_route_is_injected_for_provider_but_hidden_from_history_view(self) -> None:
         routing = {
@@ -117,14 +129,10 @@ class SessionContextTest(unittest.TestCase):
         self.assertIn('"skill":"wb-work"', routed)
         self.assertEqual(normalized["content"], original)
         self.assertEqual(normalized["routing"]["workflow"], "understand")
-        self.assertEqual(normalized["routing"]["closeout"]["owner"], "sn-finalize")
-        self.assertEqual(
-            normalized["routing"]["closeout"]["receipt_contract"],
-            "WB_OWNER_RESULT_V1",
-        )
-        self.assertIn("record-result", routed)
+        self.assertNotIn("closeout", normalized["routing"])
+        self.assertNotIn("record-result", routed)
 
-    def test_add_message_applies_exact_router_before_runtime_submission(self) -> None:
+    def test_retired_exact_phrase_reaches_the_host_before_runtime_submission(self) -> None:
         class FakeSnCLI:
             def __init__(self) -> None:
                 self.content = ""
@@ -174,12 +182,12 @@ class SessionContextTest(unittest.TestCase):
 
         visible, routed = workbench.decode_routed_content(history.content)
         self.assertEqual(visible, original)
-        self.assertEqual(routed["skill"], "wb-repo")
+        self.assertEqual(routed["decision"], "host")
         self.assertEqual(routed["project_id"], "global")
-        self.assertEqual(result["routing"]["workflow"], "understand")
+        self.assertNotIn("workflow", result["routing"])
         self.assertEqual(result["messages"][0]["content"], original)
 
-    def test_exact_operator_route_precedes_active_work_owner(self) -> None:
+    def test_retired_operator_and_previous_work_owner_are_not_resumed(self) -> None:
         messages = [
             {
                 "role": "user",
@@ -206,10 +214,10 @@ class SessionContextTest(unittest.TestCase):
                 messages,
             )
 
-        self.assertEqual(result["skill"], "wb-git")
-        self.assertEqual(result["route_kind"], "operator")
+        self.assertEqual(result["decision"], "host")
+        self.assertNotIn("skill", result)
 
-    def test_add_message_passes_normalized_history_to_semantic_router(self) -> None:
+    def test_add_message_preserves_history_and_skips_retired_semantic_router(self) -> None:
         prior = workbench._routed_content(
             "先给方案",
             {
@@ -283,16 +291,12 @@ class SessionContextTest(unittest.TestCase):
                 project="global",
             )
 
-        call = semantic_route.call_args
-        self.assertEqual(call.kwargs["messages"][0]["content"], "先给方案")
-        self.assertEqual(
-            call.kwargs["messages"][0]["routing"]["skill"],
-            "wb-plan",
-        )
-        self.assertEqual(result["routing"]["skill"], "wb-work")
+        semantic_route.assert_not_called()
+        self.assertEqual(workbench.decode_routed_content(prior)[1]["skill"], "wb-plan")
+        self.assertNotIn("skill", result["routing"])
         visible, routed = workbench.decode_routed_content(history.submitted)
         self.assertEqual(visible, "按照上面的方案开始编码")
-        self.assertEqual(routed["router_source"], "cx-adv")
+        self.assertEqual(routed["router_source"], "host")
         self.assertEqual(routed["project_id"], "global")
 
     def test_create_session_submits_first_turn_and_exposes_latest_context(self) -> None:
@@ -359,7 +363,7 @@ class SessionContextTest(unittest.TestCase):
 
         visible, routed = workbench.decode_routed_content(runtime.created["content"])
         self.assertEqual(visible, "第一轮原始输入")
-        self.assertEqual(routed["skill"], "sn-chat")
+        self.assertEqual(routed["decision"], "host")
         self.assertEqual(routed["project_id"], "agent")
         self.assertEqual(
             routed["agent_task"],
@@ -380,6 +384,8 @@ class SessionContextTest(unittest.TestCase):
         routing = workbench._route_message("执行这个修改", "global", [])
         self.assertEqual(routing["interaction_mode"], "execution")
         self.assertEqual(routing["execution_grant"]["project_id"], "global")
+        self.assertEqual(routing["decision"], "host")
+        self.assertFalse(workbench.execution_intent_owner_is_authorized(routing["execution_grant"], "wb-work"))
 
         routed_content = workbench._routed_content(
             "执行这个修改",
@@ -398,6 +404,13 @@ class SessionContextTest(unittest.TestCase):
 
     def test_review_questions_and_negated_actions_stay_read_only(self) -> None:
         for text in (
+            "上次提交是几点？",
+            "上次提交时间",
+            "昨天发布成功了吗",
+            "谁删除了这个文件",
+            "删除文件后如何找回",
+            "提交代码的步骤",
+            "提交代码后就会生效？",
             "可以修改吗",
             "能帮忙执行吗",
             "只分析怎么修复",
@@ -417,6 +430,27 @@ class SessionContextTest(unittest.TestCase):
                 )
                 _, routed = workbench.decode_routed_content(routed_content)
                 self.assertEqual("read_only", routed["agent_task"]["side_effects"])
+
+    def test_host_continues_only_its_registered_grant_in_the_same_project(self) -> None:
+        original = workbench._route_message("按方案修改代码", "global", [])
+        first = original["execution_grant"]
+        history = [{"role": "user", "routing": dict(original, project_id="global")}]
+        result = workbench._route_message("继续", "global", history)
+        _, envelope = workbench.decode_routed_content(workbench._routed_content("继续", result, "global", target_root="/workspace"))
+        self.assertEqual(envelope["execution_grant"], first)
+        self.assertEqual(envelope["agent_task"]["side_effects"], "user_authorized")
+        self.assertNotIn("skill", result)
+        for text, project, previous in (
+            ("继续", "books", history),
+            ("继续", "global", []),
+            ("继续，换成另一个项目", "global", history),
+            ("继续分析", "global", history),
+            ("继续", "global", [*history, {"role": "user", "content": "看看状态"}]),
+            ("继续", "global", [{"role": "user", "routing": dict(original, decision="direct", skill="wb-work")}]),
+            ("继续", "global", [{"role": "user", "routing": dict(original, execution_grant=dict(first, objective="另一个目标"))}]),
+        ):
+            with self.subTest(text=text, project=project):
+                self.assertNotIn("execution_grant", workbench._route_message(text, project, previous))
 
     def test_normalized_assistant_message_exposes_turn_model_summary_and_artifacts(self) -> None:
         normalized = workbench._normalize_history_message({

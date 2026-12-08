@@ -36,9 +36,11 @@ from apps.agent.skill_router import intent_family_for_skill
 from apps.agent.skill_router import load_config as load_skill_routing_config
 from apps.agent.skill_router import route_text
 from apps.agent.chat_router import (
+    MANAGED_TURN_TASK,
     attach_execution_grant,
     infer_interaction_mode,
     resolve_execution_grant,
+    route_host_turn,
     route_semantically,
 )
 from apps.workspace.execution_grant import execution_intent_owner_is_authorized
@@ -88,6 +90,7 @@ def _route_context(routing: dict, project_id: str = "") -> dict:
     if (
         routing.get("decision") == "direct"
         and routing.get("skill") not in {"sn-chat", "sn-finalize"}
+        and "sn-finalize" in load_skill_routing_config()["_automatic_skills"]
     ):
         context["closeout"] = {
             "required": True,
@@ -100,6 +103,10 @@ def _route_context(routing: dict, project_id: str = "") -> dict:
         context["instruction"] = (
             "Workbench 已完成路由；先读取并遵守 target skill，"
             "由该 skill 执行边界自检，必要时再交接 canonical owner。"
+        )
+    elif routing.get("decision") == "host":
+        context["instruction"] = (
+            "请向用户澄清目标和作用域。" if routing.get("mode") == "clarify" else "由当前宿主直接处理用户请求。"
         )
     elif routing.get("mode") == "answer":
         context["instruction"] = (
@@ -135,15 +142,15 @@ def _routed_content(
         if not root.is_absolute():
             raise ValueError("managed Session AgentTask target_root 必须是绝对路径")
         context["agent_task"] = {
-            "task": "workbench.managed_session_turn",
+            "task": MANAGED_TURN_TASK,
             "target_root": str(root.resolve(strict=False)),
             "input_mode": "user_turn",
             "side_effects": (
                 "user_authorized"
-                if context.get("decision") == "direct"
-                and isinstance(context.get("skill"), str)
+                if context.get("decision") in {"direct", "host"}
                 and execution_intent_owner_is_authorized(
-                    context.get("execution_grant"), str(context["skill"])
+                    context.get("execution_grant"),
+                    MANAGED_TURN_TASK if context["decision"] == "host" else context.get("skill"),
                 )
                 else "read_only"
             ),
@@ -1793,6 +1800,10 @@ def _route_message(content: str, project_id: str, messages: list[dict]) -> dict:
         project_id=project_id,
         available_skills=available_skills,
     )
+    if routing["decision"] == "host":
+        if routing.get("mode") == "clarify":
+            return routing
+        return route_host_turn(content, routing_config, project_id=project_id, messages=messages)
     if routing.get("match_type") == "fallback":
         routing = route_semantically(
             content,
@@ -1815,7 +1826,7 @@ def _route_message(content: str, project_id: str, messages: list[dict]) -> dict:
         if interaction_mode is not None:
             routing["interaction_mode"] = interaction_mode
         if execution_grant is not None:
-            routing = attach_execution_grant(routing, execution_grant)
+            routing = attach_execution_grant(routing, execution_grant, fallback_skill=routing_config["fallback_skill"])
     return routing
 
 
@@ -2553,7 +2564,9 @@ def workbench_skills_payload(project: str | None = None) -> dict:
             "owner": config.get("owner"),
             "intent_family": intent_family_for_skill(routing_config, name),
             "surface": (
-                "automatic"
+                "retired"
+                if item.get("host_retired")
+                else "automatic"
                 if name in routing_config.get("_automatic_skills", set())
                 else "user"
                 if intent_family_for_skill(routing_config, name)
@@ -2576,7 +2589,11 @@ def workbench_skills_payload(project: str | None = None) -> dict:
                     continue
                 name = item["name"]
                 folder = selected.root / "skills" / name
-                skills.append({**item, "source": str(folder), "path": str(folder / "SKILL.md"), "source_exists": True})
+                skills.append({
+                    **item, "surface": "retired" if item.get("host_retired") else item.get("surface") or "specialist",
+                    "projection": str(item.get("projection") or ""),
+                    "source": str(folder), "path": str(folder / "SKILL.md"), "source_exists": True,
+                })
     groups: dict[str, int] = {}
     scope_groups: dict[str, int] = {}
     for item in skills:
@@ -2599,7 +2616,7 @@ def workbench_skills_payload(project: str | None = None) -> dict:
 
 
 def list_skills() -> list[dict]:
-    return list(workbench_skills_payload().get("skills") or [])
+    return [item for item in workbench_skills_payload()["skills"] if item["surface"] != "retired"]
 
 
 def _active_owner_from_messages(messages: list[dict]) -> dict | None:
@@ -2614,6 +2631,8 @@ def _active_owner_from_messages(messages: list[dict]) -> dict | None:
         routing = message.get("routing")
         if not isinstance(routing, dict):
             continue
+        if routing.get("decision") == "host":
+            return None
         owner = routing.get("active_owner")
         if isinstance(owner, dict) and owner.get("skill"):
             return {
@@ -2682,6 +2701,8 @@ def agent_payload(
     degraded: list[str] = []
     try:
         capabilities = _agent_capabilities(scope.id)
+        if active_owner and active_owner["skill"] not in {item["id"] for item in capabilities}:
+            active_owner = None
     except Exception:  # noqa: BLE001
         capabilities = []
         degraded.append("capabilities")

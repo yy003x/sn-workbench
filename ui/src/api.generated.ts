@@ -2470,11 +2470,8 @@ export interface components {
              * @default
              */
             path?: string;
-            /**
-             * Project
-             * @default
-             */
-            project?: string;
+            /** Project */
+            project?: string | null;
             /**
              * Projection
              * @default
@@ -2502,6 +2499,11 @@ export interface components {
              * @default false
              */
             source_exists?: boolean;
+            /**
+             * Surface
+             * @default
+             */
+            surface?: string;
         };
         /** WorkbenchTask */
         WorkbenchTask: {

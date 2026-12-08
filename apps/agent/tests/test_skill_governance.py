@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from contextlib import AbstractContextManager, redirect_stderr
+from dataclasses import replace
 import io
 import json
 import os
@@ -16,6 +17,39 @@ from apps.agent import skill_governance, skill_scope
 
 
 class SkillGovernanceTest(unittest.TestCase):
+    def test_unclaimed_link_to_retired_source_is_reported_and_left_in_place(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root, home = self._root(directory)
+            item = replace(self._identity(root, home, "sn-example", "workbench"), host_retired=True)
+            identities = {item.name: item}
+            item.projection.parent.mkdir(parents=True, exist_ok=True)
+            item.projection.symlink_to(item.source)
+            check = skill_governance.inspect_skill(item, identities, root=root, home=home)
+            self.assertEqual(check["projection_status"], "conflict")
+            self.assertFalse(check["projections"][0]["managed"])
+            with self.assertRaisesRegex(skill_governance.SkillGovernanceError, "unowned link"):
+                skill_governance.sync_projections(identities, root=root, home=home)
+            self.assertTrue(item.projection.samefile(item.source))
+            self.assertFalse((item.projection.parent / skill_governance.MANIFEST_NAME).exists())
+
+    def test_registered_skill_can_retire_and_republish_without_moving_its_source(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root, home = self._root(directory)
+            item = self._identity(root, home, "sn-example", "workbench")
+            active = {item.name: item}
+            retired = {item.name: replace(item, host_retired=True)}
+            skill_governance.sync_projections(active, root=root, home=home)
+            foreign = item.projection.with_name("user-skill")
+            foreign.symlink_to(item.source)
+
+            self.assertEqual(skill_governance.sync_projections(retired, root=root, home=home)["changed"], 1)
+            self.assertFalse(item.projection.is_symlink())
+            self.assertTrue((item.source / "SKILL.md").is_file())
+            self.assertTrue(foreign.is_symlink())
+            self.assertEqual(skill_governance.sync_projections(retired, root=root, home=home)["changed"], 0)
+            self.assertEqual(skill_governance.sync_projections(active, root=root, home=home)["changed"], 1)
+            self.assertTrue(item.projection.samefile(item.source))
+
     def test_sync_retires_only_owned_links_after_project_deregistration(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root, home = self._root(directory)

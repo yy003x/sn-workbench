@@ -131,7 +131,7 @@ export function skillCapability(skill: WorkbenchSkill): AgentCapability {
 
 export function filterSkills(skills: WorkbenchSkill[], projectId: string) {
   return skills.filter((skill) => {
-    if (skill.enabled === false || skill.source_exists === false || skill.explicit_user === "deny") {
+    if (skill.surface === "retired" || skill.enabled === false || skill.source_exists === false || skill.explicit_user === "deny") {
       return false;
     }
     if (skill.scope === "project") {

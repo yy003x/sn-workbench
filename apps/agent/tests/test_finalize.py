@@ -7,6 +7,7 @@ import json
 import subprocess
 import tempfile
 import unittest
+from jsonschema import Draft202012Validator
 from datetime import datetime
 from pathlib import Path
 from unittest import mock
@@ -140,6 +141,32 @@ class TestFinalize(unittest.TestCase):
                 )
 
             self.assertEqual(list(root.rglob("*.json")), [])
+
+    def test_host_routed_input_records_no_skill_owner(self) -> None:
+        direct = {"decision": "direct", "skill": "wb-plan", "match_type": "exact-phrase"}
+        host = {"decision": "host", "match_type": "host", "router_source": "host", "client_request_id": "request_native_001"}
+        def envelope(route: dict) -> str:
+            return ROUTED_CONTENT_PREFIX + json.dumps(route) + ROUTED_CONTENT_SEPARATOR + "继续"
+
+        schema = Draft202012Validator(json.loads((WB_ROOT / "apps/agent/conf/task-record/v2.schema.json").read_text()))
+        with tempfile.TemporaryDirectory() as tmp:
+            write = self._record(Path(tmp), original_inputs=[], routed_inputs=[envelope(direct), envelope(host)])
+            payload = json.loads(write.path.read_text())
+            trace = payload["routing_trace"]
+            self.assertEqual(trace["status"], "recorded")
+            self.assertIsNone(trace["final_owner"])
+            self.assertIsNone(trace["entries"][-1]["target"])
+            self.assertEqual(trace["entries"][-1]["client_request_id"], host["client_request_id"])
+            schema.validate(payload)
+            self.assertEqual(TaskRecordCodec.validate(payload), [])
+            trace["entries"][-1]["target"] = trace["entries"][0]["target"]
+            self.assertFalse(schema.is_valid(payload))
+            self.assertTrue(TaskRecordCodec.validate(payload))
+            trace["entries"][-1].update(decision="direct", target=None)
+            self.assertFalse(schema.is_valid(payload))
+            self.assertTrue(TaskRecordCodec.validate(payload))
+            with self.assertRaisesRegex(FinalizeError, "host routing"):
+                self._record(Path(tmp), routing_entries=[{**host, "skill": "wb-work"}])
 
     def test_routed_input_is_split_and_persisted_as_structured_trace(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

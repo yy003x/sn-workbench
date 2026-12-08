@@ -2,25 +2,33 @@ from __future__ import annotations
 
 import json
 import copy
+from pathlib import Path
+import tempfile
 import unittest
 
 from apps.agent.chat_router import (
+    attach_execution_grant,
     available_skill_catalog,
     build_route_context,
     infer_interaction_mode,
     resolve_execution_grant,
     parse_model_result,
     render_semantic_prompt,
+    route_locally,
     route_semantically,
     _portable_catalog,
 )
-from apps.agent.skill_router import DEFAULT_CONFIG, configured_available_skills, load_config
+from apps.agent.skill_router import configured_available_skills, load_config
+from apps.agent.tests.routing_fixtures import published_routing
 
 
 class ChatRouterTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.config = load_config(DEFAULT_CONFIG)
+        directory = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(directory.cleanup)
+        routing, catalog = published_routing(Path(directory.name))
+        cls.config = load_config(routing, catalog_path=catalog)
         cls.available = configured_available_skills(cls.config, project_id="global")
 
     @staticmethod
@@ -145,15 +153,60 @@ class ChatRouterTests(unittest.TestCase):
     def test_prompt_and_parser_are_delegated_to_skill_runtime(self) -> None:
         prompt = render_semantic_prompt(text="调查问题", context={}, routing_config=self.config, available_skills=self.available)
         self.assertIn('"name": "wb-repo"', prompt)
-        parsed = parse_model_result(self._model_result("wb-repo"), available_skills=self.available)
+        parsed = parse_model_result(self._model_result("wb-repo"), available_skills=self.available, routing_config=self.config)
         self.assertEqual(parsed["decision"], "direct")
         self.assertEqual(parsed["primary"]["skill"], "wb-repo")
 
     def test_interaction_mode_remains_host_owned(self) -> None:
         self.assertEqual(infer_interaction_mode("帮我设计一个实现方案"), "proposal-only")
         self.assertEqual(infer_interaction_mode("按方案开始实现这个功能"), "execution")
+        self.assertEqual(infer_interaction_mode("请按方案修改代码？"), "execution")
         self.assertEqual(infer_interaction_mode("不要执行这个修改，只分析"), "review-only")
         self.assertEqual(infer_interaction_mode("可以修改吗"), "review-only")
+
+    def test_live_semantic_router_ignores_retired_continuations(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        routing, catalog = published_routing(Path(directory.name), set())
+        config = load_config(routing, catalog_path=catalog)
+        available = {"wb-work", "sn-chat"}
+        messages = [{"role": "user", "routing": {"decision": "direct", "skill": "wb-work"}}]
+        self.assertEqual(available_skill_catalog(config, available), [])
+        result = route_semantically("继续", config, project_id="global", available_skills=available, messages=messages)
+        self.assertEqual(result["decision"], "host")
+        self.assertNotIn("execution_grant", result)
+
+    def test_just_published_router_can_receive_an_empty_catalog(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            _, empty = published_routing(Path(tmp), set())
+            config = {**self.config, "_catalog_path": empty}
+            args = dict(project_id="global", available_skills=self.available)
+            for router in (route_locally, route_semantically):
+                self.assertEqual(router("你好", config, **args)["decision"], "host")
+            self.assertEqual(render_semantic_prompt(text="你好", context={}, routing_config=config, available_skills=self.available), "")
+
+    def test_partial_retirement_preserves_the_other_history_owner(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            routing, catalog = published_routing(Path(tmp), {"wb-repo", "sn-chat"},
+                                                roots=[".", "../../public/wb-repo", "../../public/wb-work"])
+            config = load_config(routing, catalog_path=catalog)
+            self.assertEqual({row["name"] for row in json.loads(catalog.read_text())["skills"]}, {"sn-chat", "wb-repo"})
+            owners = {"active_owner": {"skill": "wb-repo"}, "pending_handoff": {"skill": "wb-work"}}
+            messages = [{"role": "user", "routing": owners}]
+            result = route_semantically("继续", config, project_id="global", available_skills={"sn-chat", "wb-repo"}, messages=messages)
+            self.assertEqual(result["skill"], "wb-repo")
+            self.assertNotIn("execution_grant", result)
+            for owner in ("wb-work", "wb-repo"):
+                grant = resolve_execution_grant("按方案修改代码", project_id="global", routing_config=config)
+                previous = attach_execution_grant({"decision": "direct", "skill": owner}, grant)
+                continuation = route_semantically("继续", config, project_id="global", available_skills={"sn-chat", "wb-repo"},
+                                                  messages=[{"role": "user", "routing": {**previous, **owners}}])
+                self.assertEqual(continuation["skill"], "wb-repo")
+                self.assertEqual(continuation.get("execution_grant"), grant if owner == "wb-repo" else None)
+            owners.update(active_owner={"skill": "wb-work"}, pending_handoff={"skill": "wb-repo"})
+            context = build_route_context(text="确认", project_id="global", messages=messages, routing_config=config)
+            self.assertIsNone(context["active_owner"])
+            self.assertEqual(context["pending_handoff"]["skill"], "wb-repo")
 
     def test_every_project_candidate_has_current_source_and_strict_scope(self) -> None:
         for project in ("global",):

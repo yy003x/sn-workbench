@@ -21,6 +21,7 @@ class TerminalReceiptTests(unittest.TestCase):
     def test_projects_only_terminal_direct_workbench_requests(self) -> None:
         routing = {
             "decision": "direct",
+            "closeout": {"required": True},
             "skill": "wb-work",
             "intent_family": "work",
             "project_id": "baigong",
@@ -52,6 +53,11 @@ class TerminalReceiptTests(unittest.TestCase):
             },
         ]
 
+        optional = {key: value for key, value in routing.items() if key != "closeout"}
+        for request_id, policy in (("request_omitted", {}), ("request_optional", {"closeout": {"required": False}})):
+            envelope = {**optional, **policy, "client_request_id": request_id}
+            runs.append({**runs[0], "request": {"input": _input(envelope)}})
+
         result = project_terminal_receipts(
             runs,
             days=30,
@@ -67,6 +73,7 @@ class TerminalReceiptTests(unittest.TestCase):
     def test_retry_receipts_are_deduplicated_by_client_request(self) -> None:
         routing = {
             "decision": "direct",
+            "closeout": {"required": True},
             "skill": "wb-repo",
             "project_id": "baigong",
             "client_request_id": "request_abcdefgh",

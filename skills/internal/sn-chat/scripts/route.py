@@ -220,7 +220,7 @@ def _validate_catalog(payload: dict[str, Any]) -> dict[str, Any]:
     if payload.get("schema_version") not in {1, 2}:
         raise RouteError("catalog schema_version is invalid")
     items = payload.get("skills")
-    if not isinstance(items, list) or not items:
+    if not isinstance(items, list) or (not items and payload["schema_version"] == 1):
         raise RouteError("catalog contract is invalid")
     expected_top_level = (
         {"schema_version", "self_skill", "routing_policy", "skills"}
@@ -254,7 +254,7 @@ def _validate_catalog(payload: dict[str, Any]) -> dict[str, Any]:
         seen.add(item["name"])
         _metadata(item)
     config = _runtime_config(payload)
-    if config["self_skill"] not in seen:
+    if seen and config["self_skill"] not in seen:
         raise RouteError("catalog does not contain its self Skill")
     for item in items:
         for adjacent in _metadata(item)["adjacent_owners"]:
@@ -299,7 +299,7 @@ def _result(
     config: dict[str, Any],
     *,
     decision: str,
-    skill: str = "sn-chat",
+    skill: str | None = "sn-chat",
     score: float = 1.0,
     alternatives: list[dict[str, Any]] | None = None,
     complexity: str = "simple",
@@ -314,7 +314,7 @@ def _result(
         "lane": _lane(config, "answer" if decision == "answer" else "route"),
         "complexity": complexity,
         "interaction_mode": None,
-        "primary": _candidate(skill, score),
+        "primary": _candidate(skill, score) if skill is not None else None,
         "alternatives": alternatives or [],
         "needs_clarification": decision == "clarify",
         "clarification_question": question,
@@ -704,6 +704,8 @@ def route_request(
                 missing=["skill_catalog"],
                 reasons=["catalog-unavailable"],
             )
+    if not catalog["skills"]:
+        return _result(config, decision="host", skill=None, reasons=["no-published-skills"])
     normalized = normalize(text)
     if not normalized:
         return _result(
@@ -870,7 +872,7 @@ def main(argv: list[str] | None = None) -> int:
             model_output=model_output,
             no_model=args.no_model,
         )
-        if args.print_prompt:
+        if args.print_prompt and result["decision"] != "host":
             prompt = result.get("prompt")
             if not isinstance(prompt, str):
                 catalog = load_catalog(catalog_path)

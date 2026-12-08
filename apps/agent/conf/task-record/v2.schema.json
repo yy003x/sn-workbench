@@ -220,11 +220,14 @@
     "routeEntry": {
       "type": "object",
       "additionalProperties": false,
+      "if": {"properties": {"decision": {"const": "host"}}},
+      "then": {"properties": {"target": {"type": "null"}}},
+      "else": {"properties": {"target": {"$ref": "#/$defs/routeTarget"}}},
       "required": ["sequence", "decision", "target", "route_id", "match_type", "router_source", "confidence", "margin", "complexity", "interaction_mode", "active_owner", "pending_handoff", "clarification_question", "missing_context", "reason_codes"],
       "properties": {
         "sequence": {"type": "integer", "minimum": 1},
-        "decision": {"enum": ["direct", "chat"]},
-        "target": {"$ref": "#/$defs/routeTarget"},
+        "decision": {"enum": ["direct", "chat", "host"]},
+        "target": {"description": "Selected Skill target, or null when handled by the host."},
         "route_id": {"type": ["string", "null"]},
         "match_type": {"type": "string", "minLength": 1},
         "router_source": {"type": "string", "minLength": 1},

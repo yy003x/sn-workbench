@@ -7,11 +7,11 @@
   "required": ["schema_version", "decision", "lane", "complexity", "interaction_mode", "primary", "alternatives", "needs_clarification", "clarification_question", "missing_context", "reason_codes", "answer", "prompt"],
   "properties": {
     "schema_version": {"const": 1},
-    "decision": {"enum": ["answer", "direct", "needs_model", "clarify"]},
+    "decision": {"enum": ["host", "answer", "direct", "needs_model", "clarify"]},
     "lane": {"$ref": "#/$defs/lane"},
     "complexity": {"enum": ["simple", "complex"]},
     "interaction_mode": {"type": "null"},
-    "primary": {"$ref": "#/$defs/candidate"},
+    "primary": {"oneOf": [{"$ref": "#/$defs/candidate"}, {"type": "null"}]},
     "alternatives": {"type": "array", "maxItems": 3, "items": {"$ref": "#/$defs/candidate"}},
     "needs_clarification": {"type": "boolean"},
     "clarification_question": {"type": ["string", "null"], "maxLength": 500},
@@ -20,6 +20,9 @@
     "answer": {"type": ["string", "null"], "maxLength": 2000},
     "prompt": {"type": ["string", "null"]}
   },
+  "if": {"properties": {"decision": {"const": "host"}}},
+  "then": {"properties": {"primary": {"type": "null"}}},
+  "else": {"properties": {"primary": {"$ref": "#/$defs/candidate"}}},
   "$defs": {
     "lane": {"type": "object", "additionalProperties": false, "required": ["name", "model", "reasoning"], "properties": {"name": {"enum": ["answer", "route"]}, "model": {"enum": ["fast", "standard", "strong", "none"]}, "reasoning": {"enum": ["none", "low", "medium", "high"]}}},
     "candidate": {"type": "object", "additionalProperties": false, "required": ["skill", "score", "mode", "workflow"], "properties": {"skill": {"type": "string", "minLength": 1, "maxLength": 128}, "score": {"type": "number", "minimum": 0, "maximum": 1}, "mode": {"type": "null"}, "workflow": {"type": "null"}}}

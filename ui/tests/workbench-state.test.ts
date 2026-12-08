@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { appendRuns, fetchRunPage, ScopeRequests, laterSequence, withScope, subscribeRuntime } from "../src/workbenchState.ts";
+import { appendRuns, fetchRunPage, filterSkills, ScopeRequests, laterSequence, withScope, subscribeRuntime } from "../src/workbenchState.ts";
 import { api, ApiError } from "../src/api.ts";
+
+test("host capabilities exclude retired sources and retain published project skills", () => {
+  const retired = {name: "wb-plan", scope: "public", enabled: true, source_exists: true, surface: "retired"};
+  const published = {name: "book-intake", scope: "project", project: "books", enabled: true, source_exists: true};
+  assert.deepEqual(filterSkills([retired, published], "books"), [published]);
+});
 
 test("scope reset aborts old fetches and rejects late responses", () => {
   const requests = new ScopeRequests(), old = requests.capture();

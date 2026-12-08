@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import importlib.util
+from importlib import import_module
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from jsonschema import Draft202012Validator
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -267,8 +269,18 @@ class RouteTests(unittest.TestCase):
         result = route.route_request("你好", catalog=malformed, no_model=True)
         self.assertEqual("clarify", result["decision"])
 
-    def test_committed_catalog_routes_clear_public_skill_intents(self) -> None:
-        catalog = route.load_catalog()
+    def test_retired_catalog_leaves_the_request_to_the_host(self) -> None:
+        empty = {**CATALOG, "skills": []}
+        schema = Draft202012Validator(json.loads((ROOT / "schemas/catalog.schema.json").read_text()))
+        schema.validate(empty)
+        schema.validate(route.load_catalog())
+        result = route.route_request("继续", catalog=empty, context={"active_owner": {"skill": "wb-repo"}})
+        self.assertEqual(result["decision"], "host")
+        self.assertIsNone(result["primary"])
+
+    def test_published_catalog_routes_clear_public_skill_intents(self) -> None:
+        refresh = import_module("skills.internal.sn-chat.scripts.refresh")
+        catalog, _ = refresh.compile_catalog(roots_override=[ROOT.parents[1] / "public", ROOT.parent])
         cases = {
             "当前项目实现了什么": "wb-repo",
             "这个功能实现了什么，详细描述": "wb-repo",
@@ -291,7 +303,8 @@ class RouteTests(unittest.TestCase):
                 self.assertEqual(expected, result["primary"]["skill"])
 
     def test_bare_session_wording_does_not_select_cli_ops(self) -> None:
-        catalog = route.load_catalog()
+        refresh = import_module("skills.internal.sn-chat.scripts.refresh")
+        catalog, _ = refresh.compile_catalog(roots_override=[ROOT.parents[1] / "public", ROOT.parent])
         for text in ("查看当前 session", "当前会话怎么样", "Lark 会话有问题"):
             with self.subTest(text=text):
                 result = route.route_request(text, catalog=catalog, no_model=True)

@@ -76,7 +76,7 @@ owner 只加载实际需要的层，不为形式完整创建空文件。`<projec
 `process`、`output` 根，skill 内部逻辑子目录自行处理。
 `control_plane.projections.home_envs` 是 Public Host HOME 环境变量名的唯一数组；投影创建、更新、
 检查、清理和 rollback 共用该数组。变量不存在或为空时跳过对应 Host，数组为空时不执行任何用户级
-Host 投影。
+Host 投影。`configs/wb-projections.yaml` 的 `retired_skills` 按登记名称控制宿主发布状态，投影、会话路由与语义目录共用此清单。登记、Source 和后台命令保留。
 Public Skill 需要保留本仓 project/data 落点时，使用外部
 `bindings.workbench.{projects,data}`；该窄 binding 只由本仓 adapter 合并消费，不能被 Public Source
 当作正确执行的依赖，也不能与顶层同名字段并存。

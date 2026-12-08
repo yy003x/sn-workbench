@@ -185,7 +185,7 @@ def test_repo_invariants() -> None:
     predictions = skill_routing_evaluate.load_predictions(
         skill_routing_evaluate.DEFAULT_PREDICTIONS
     )
-    result = skill_routing_evaluate.evaluate(cases, predictions=predictions)
+    result = skill_routing_evaluate.evaluate(cases, predictions=predictions, fixture=True)
     assert result["passed"], f"portable routing 回归失败: {result}"
 
 

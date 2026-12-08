@@ -3,3 +3,24 @@
 control_plane:
   projections:
     home_envs: []
+    # 保留源码、历史与后台命令，按身份退出宿主发现和对话路由。
+    retired_skills:
+      - wb-git
+      - wb-instruction
+      - wb-naming
+      - wb-plan
+      - wb-repo
+      - wb-research
+      - wb-work
+      - sn-chat
+      - sn-cli-ops
+      - sn-create-skill
+      - sn-finalize
+      - sn-knowledge
+      - sn-learning
+      - sn-lifecycle
+      - sn-memory
+      - sn-model
+      - sn-rules
+      - sn-subagent
+      - sn-training

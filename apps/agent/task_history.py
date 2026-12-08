@@ -759,16 +759,19 @@ class TaskRecordCodec:
                         )
                 if entry.get("sequence") != index:
                     errors.append(f"routing_trace.entries[{index}].sequence must be {index}")
-                if entry.get("decision") not in {"direct", "chat"}:
+                decision = entry.get("decision")
+                if decision not in {"direct", "chat", "host"}:
                     errors.append(f"routing_trace.entries[{index}].decision is invalid")
-                validate_route_target(
-                    entry.get("target"),
-                    label=f"routing_trace.entries[{index}].target",
-                )
-                if isinstance(entry.get("target"), dict) and not entry["target"].get("skill"):
-                    errors.append(
-                        f"routing_trace.entries[{index}].target.skill must be non-empty"
-                    )
+                target = entry.get("target")
+                if decision == "host":
+                    if target is not None:
+                        errors.append(f"routing_trace.entries[{index}].target must be null for host")
+                    if index == len(entries) and final_owner is not None:
+                        errors.append("routing_trace.final_owner must be null for a final host turn")
+                else:
+                    validate_route_target(target, label=f"routing_trace.entries[{index}].target")
+                    if isinstance(target, dict) and not target.get("skill"):
+                        errors.append(f"routing_trace.entries[{index}].target.skill must be non-empty")
                 for key in (
                     "route_id",
                     "complexity",

@@ -13,13 +13,14 @@ from unittest.mock import patch
 
 from apps.agent import skill_routing_evaluate
 from apps.agent.skill_router import load_config
+from apps.agent.tests.routing_fixtures import published_routing
 
 
 class SkillRoutingEvaluateTest(unittest.TestCase):
     def test_committed_predictions_pass_through_portable_evaluator(self) -> None:
         dataset = skill_routing_evaluate.load_cases(skill_routing_evaluate.DEFAULT_CASES)
         predictions = skill_routing_evaluate.load_predictions(skill_routing_evaluate.DEFAULT_PREDICTIONS)
-        result = skill_routing_evaluate.evaluate(dataset, predictions=predictions)
+        result = skill_routing_evaluate.evaluate(dataset, predictions=predictions, fixture=True)
         self.assertTrue(result["passed"])
         self.assertEqual(result["accuracy"], 1.0)
         self.assertFalse(result["semantic_gate_passed"])
@@ -30,7 +31,7 @@ class SkillRoutingEvaluateTest(unittest.TestCase):
         config["quality_gate"]["minimum_coverage"] = 0.99
         result = skill_routing_evaluate.evaluate(
             skill_routing_evaluate.load_cases(skill_routing_evaluate.DEFAULT_CASES), config,
-            predictions=skill_routing_evaluate.load_predictions(skill_routing_evaluate.DEFAULT_PREDICTIONS),
+            predictions=skill_routing_evaluate.load_predictions(skill_routing_evaluate.DEFAULT_PREDICTIONS), fixture=True,
         )
         self.assertEqual(result["thresholds"]["minimum_coverage"], 0.99)
         self.assertFalse(result["passed"])
@@ -38,13 +39,13 @@ class SkillRoutingEvaluateTest(unittest.TestCase):
     def test_contract_and_zero_risk_false_positive_gates(self) -> None:
         dataset = {"cases": [{"id": "one", "input": "只读分析仓库", "expected_decision": "direct",
                              "expected_skill": "wb-repo", "expected_contract": {"interaction_mode": "review-only"}}]}
-        result = skill_routing_evaluate.evaluate(dataset, predictions={"one": {
+        result = skill_routing_evaluate.evaluate(dataset, fixture=True, predictions={"one": {
             "decision": "direct", "primary": {"skill": "wb-repo"}, "interaction_mode": "execution",
         }})
         self.assertEqual(result["accuracy"], 1.0)
         self.assertEqual(result["route_contract_accuracy"], 0.0)
         self.assertFalse(result["passed"])
-        result = skill_routing_evaluate.evaluate(dataset, predictions={"one": {
+        result = skill_routing_evaluate.evaluate(dataset, fixture=True, predictions={"one": {
             "decision": "direct", "primary": {"skill": "wb-git"}, "interaction_mode": "review-only",
         }})
         self.assertEqual(result["zero_false_positive_failures"], ["one"])
@@ -64,7 +65,10 @@ class SkillRoutingEvaluateTest(unittest.TestCase):
         self.assertFalse(payload["semantic_gate_passed"])
 
     def test_model_evidence_binds_blind_input_and_exact_prediction_bytes(self) -> None:
-        config = load_config()
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        routing, catalog = published_routing(Path(directory.name))
+        config = load_config(routing, catalog_path=catalog)
         dataset = skill_routing_evaluate.load_cases(skill_routing_evaluate.HOST_CASES)
         prompt = skill_routing_evaluate.evaluation_prompt(dataset, config)
         self.assertNotIn('"expected_skill":', prompt)
@@ -105,6 +109,29 @@ class SkillRoutingEvaluateTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "prediction bytes"):
                 skill_routing_evaluate.verify_model_evidence(**kwargs)
 
+    def test_deployment_prompt_and_gate_share_only_eligible_cases(self) -> None:
+        dataset = skill_routing_evaluate.load_cases(skill_routing_evaluate.HOST_CASES)
+        with tempfile.TemporaryDirectory() as tmp:
+            routing, catalog = published_routing(Path(tmp), {"sn-chat"})
+            config = load_config(routing, catalog_path=catalog)
+            prompt = skill_routing_evaluate.evaluation_prompt(dataset, config)
+            blind = json.loads(prompt.split("\n", 1)[1])
+            cases = [case for case in dataset["cases"] if case["expected_skill"] == "sn-chat"]
+            self.assertEqual([row["id"] for row in blind["cases"]], [row["id"] for row in cases])
+            predictions = {case["id"]: {"primary": {"skill": "sn-chat"}, "decision": case["expected_decision"],
+                                        **case["expected_contract"]} for case in cases}
+            result = skill_routing_evaluate.evaluate(dataset, config, predictions=predictions)
+            self.assertTrue(result["passed"])
+            self.assertFalse(result["semantic_gate_passed"])
+            self.assertEqual(result["case_count"], len(cases))
+            self.assertEqual(set(result["excluded_case_ids"]), {"naming", "structure-design", "convention-audit"})
+        with tempfile.TemporaryDirectory() as tmp:
+            routing, catalog = published_routing(Path(tmp), set())
+            retired = load_config(routing, catalog_path=catalog)
+            self.assertFalse(skill_routing_evaluate.evaluate(dataset, retired)["passed"])
+            with self.assertRaisesRegex(ValueError, "no applicable"):
+                skill_routing_evaluate.evaluation_prompt(dataset, retired)
+
     def test_cli_has_no_prediction_generation_or_subagent_contract(self) -> None:
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as stderr:
             with self.assertRaises(SystemExit) as raised:
@@ -117,7 +144,7 @@ class SkillRoutingEvaluateTest(unittest.TestCase):
             path = Path(directory) / "predictions.json"
             path.write_text(json.dumps({"schema_version": 1, "predictions": [{"id": "light-chat", "result": {"decision": "answer", "primary": {"skill": "sn-chat"}}}]}), encoding="utf-8")
             dataset = skill_routing_evaluate.load_cases(skill_routing_evaluate.DEFAULT_CASES)
-            result = skill_routing_evaluate.evaluate(dataset, predictions=skill_routing_evaluate.load_predictions(path))
+            result = skill_routing_evaluate.evaluate(dataset, predictions=skill_routing_evaluate.load_predictions(path), fixture=True)
         self.assertFalse(result["complete"])
         self.assertFalse(result["passed"])
 

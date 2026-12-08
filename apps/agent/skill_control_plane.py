@@ -520,6 +520,23 @@ def compatibility_view(path: Path = DEFAULT_CONFIG) -> dict[str, dict[str, Any]]
 def _routing_compatibility_view(payload: Mapping[str, Any]) -> dict[str, Any]:
     document = copy.deepcopy(payload["control_plane"]["routing"])
     route_kinds = document.pop("route_kinds", {})
+    retired = skill_scope.retired_host_skills(payload)
+    document["retired_skills"] = sorted(retired)
+    document["routes"] = [route for route in document["routes"] if route["target"]["skill"] not in retired]
+    for field in ("automatic_skills", "explicit_only_skills", "semantic_only_skills"):
+        document[field] = [name for name in document.get(field, []) if name not in retired]
+    families = []
+    for family in document["intent_families"]:
+        members = [name for name in family["skills"] if name not in retired]
+        if members:
+            family["skills"] = members
+            if family["entry_skill"] in retired:
+                family["entry_skill"] = members[0]
+            families.append(family)
+    document["intent_families"] = families
+    if document.get("fallback_skill") in retired:
+        document["fallback_skill"] = None
+        document["semantic_routing"]["enabled"] = False
     for route in document.get("routes", []):
         if "kind" not in route:
             route["kind"] = route_kinds[route["id"]]

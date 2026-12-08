@@ -26,8 +26,8 @@
 
 `configs/skills.yaml` 是 Workbench exact route 与宿主 envelope 的人工事实源；生成的
 `apps/agent/conf/skill-routing.yaml` 与 `apps.agent.skill_router` 提供无模型的完整短语 exact route。
-未完整命中且没有 active continuation 时回到可移植 `sn-chat`，由其自己的 YAML 用户级 Skill
-catalog 完成语义分流；Workbench 只在外层叠加 project scope、授权与审计。
+生成时会应用 `configs/wb-projections.yaml` 的 `retired_skills`。当前日常请求由宿主处理，路由返回
+`decision=host`。重新发布 `sn-chat` 后才能使用其语义分流；已退役的身份始终排除在候选之外。
 
 `.bin/agent_python sn-learning` 是 `sn-learning` manager entrypoint。学习候选写入 `runs/global/wb-learning/candidates/`，默认项目为 `global`。`.bin/agent_python sn-finalize` 把 canonical TaskRecord 写入 Git 跟踪的 `history/tasks/`，pending 直接从 TaskRecord 派生，本机并发锁写入 `runs/global/wb-finalize/state/`。`.bin/agent_python sn-rules` 统一读取、校验和显式修改根级与项目级 `rules/`；写命令要求 scope、写入门禁和确认词。
 

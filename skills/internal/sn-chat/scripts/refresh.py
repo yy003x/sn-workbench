@@ -294,7 +294,7 @@ def _registry_roots(
     if not isinstance(registry, dict) or set(registry) != {"roots"}:
         raise RefreshError("config.skill_registry must contain only roots")
     raw_roots: list[Path | str]
-    if roots_override:
+    if roots_override is not None:
         raw_roots = list(roots_override)
     else:
         configured = registry.get("roots")
@@ -426,6 +426,20 @@ def compile_catalog(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     config_path = config_path.expanduser().resolve()
     config, roots, overlays, policy = _config(config_path, roots_override)
+    self_skill = str(config["self_skill"])
+    # Workbench 部署按已发布的身份编目。独立使用时仍可显式指定 Source。
+    workbench_root = config_path.parent.parent.parent.parent
+    registry = workbench_root / "configs" / "skills.yaml"
+    workbench_deployment = (roots_override is None and registry.is_file()
+                            and config_path == workbench_root / "skills/internal/sn-chat/config.yaml")
+    if workbench_deployment:
+        from apps.agent.skill_scope import load_identities
+
+        identities = load_identities(registry, root=workbench_root)
+        published = [item for item in identities.values() if item.enabled and not item.host_retired]
+        roots = tuple(item.source for item in published if item.source in roots or item.source.parent in roots)
+        if identities[self_skill].source not in roots:
+            roots = ()
     discovered: dict[str, dict[str, Any]] = {}
     source_routing: dict[str, dict[str, list[str]]] = {}
     for root in roots:
@@ -445,13 +459,14 @@ def compile_catalog(
                 "source": f"skill:{name}/SKILL.md",
             }
             source_routing[name] = routing_metadata
-    self_skill = str(config["self_skill"])
-    if self_skill not in discovered:
+    if roots and self_skill not in discovered:
         raise RefreshError(f"self Skill is not present in discovery roots: {self_skill}")
     empty_metadata = normalize_routing_metadata({}, label="empty routing metadata")
     skills: list[dict[str, Any]] = []
     for name in sorted(discovered):
         merged = _merge_routing_metadata(source_routing[name], overlays.get(name, empty_metadata))
+        if workbench_deployment:
+            merged["adjacent_owners"] = [owner for owner in merged["adjacent_owners"] if owner in discovered]
         skills.append({**discovered[name], "routing_metadata": merged})
     catalog = {
         "schema_version": 2,

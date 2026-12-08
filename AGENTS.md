@@ -40,7 +40,7 @@
 
 ## 路由与 Skill contract
 
-- 请求选择顺序：单个显式 `$skill` → 完整短语 exact route → active workflow continuation → `sn-chat` 语义兜底。exact route 只做归一化后的整句完全匹配，直达后仍由 owner 做授权、object 与 scope 自检。
+- 宿主只对已发布且在当前作用域内的 Skill 处理显式点名、整句短语和工作流续接。`configs/wb-projections.yaml` 的 `retired_skills` 中的身份退出宿主发现和路由。没有已发布的兜底入口时，日常请求由宿主直接处理，历史会话中的 owner 不会重新激活。
 - `configs/skills.yaml` 是 Skill control plane 唯一装配清单；各字段由清单指向的 owner 配置唯一持有；`structure.scope/project/dependencies` 决定 Source、依赖边界和 Codex Projection，既有 routing/taxonomy/业务 `scope` 保持原语义。`.agents/skills` 只是 owned symlink Projection，绝不作为 Source；其 lifecycle 只由 `sn-create-skill` 管理。`skills/index.json` 由 `.bin/agent_python -m apps.agent.skill_index` 生成。
 - `sn-model` 只负责其它 skill 的内部 model/profile 分发，不竞争业务意图，不持有业务授权；业务 prompt、证据、写入与输出契约归调用 owner。
 - workflow/skill 必须声明 owner、scope、输入、产物、外部副作用、幂等/重试、机器门禁、阻断状态和完成信号。只写“需要确认”而未标记不可代理人类决策时，默认表示动作必须匹配当前执行授权域，不表示新增一次对话确认。
@@ -51,7 +51,7 @@
 - `WB_PROJECT` 是单进程 project scope；scheduler 启用集合使用 `WB_SCHEDULE_SCOPE`，多个 id 以英文逗号分隔。
 - 目录、knowledge/documents/outputs/runs 的真实落点由 `apps.workspace.project_scope`、`configs/projects/*.yaml` 和 `configs/skills.yaml#skills.<id>.data` 解析；AGENTS 不复制可能漂移的路径表。
 - 声明 `data` 的 skill 只能写其 owner、projects 和 data contract 允许的目标；未声明 `data` 的 skill 不因此获得任意写入权。
-- manager 管理的领域资产必须走对应入口：knowledge、learning、rules、Git、remote systems 和 lifecycle 各归自己的 owner；历史 `documents/designs/**` 仅由 `wb-repo` 只读检查，实现代码可以由 `wb-work` 修改，但正式数据不得绕过 owner API。
+- manager 管理的领域资产走对应命令或 API。历史 `documents/designs/**` 供只读检查。宿主可直接修改普通实现，正式数据仍由各自的 manager 写入。
 - `history/tasks/` 只保存 `sn-finalize` 脱敏后的 TaskRecord，不复制 Provider transcript、原始图片、代码、diff 或本机 session；本机并发状态和活动事务写入 owner 的 `runs/<scope>/...`，终态按 contract 清理。
 
 ## 实现与配置落位
@@ -63,7 +63,7 @@
 
 ## 验证与交付
 
-- 修改前读取 `git status --short` 并声明 task-owned 文件；保护所有无关脏改。规则文件通过 `sn-rules`，其它 owner-managed 资产通过各自 manager，普通实现由 `wb-work` 执行。
+- 修改前读取 `git status --short` 并声明 task-owned 文件，保护无关脏改。规则文件通过 `sn-rules` 的规则管理命令写入，其它 owner-managed 资产通过各自 manager 写入。
 - 改动后运行 `.bin/agent_python -m apps.agent.validation_selector --repo <repo> run --file <path>...` 选择的最小必要验证，并回读 diff、schema/contract 与必要副作用。
 - `scripts/validate.sh --quick` 是仓库级健康门禁，仅用于用户明确要求全仓验收、初始化、CI、发布或 selector 的 `--full-repo`；不得用无关脏工作区的失败冒充本轮回归。
 - Git 暂存只包含 task-owned 文件，不使用 `git add --all` 混入无关改动。`wb-git` 默认只负责本地 commit；push、历史改写或远端交付仅在当轮执行授权或专属 workflow 明确包含时由对应 owner 完成。

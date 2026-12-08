@@ -1,6 +1,11 @@
 {
   "schema_version": 1,
   "cases": [
+    {"id": "greeting", "input": "你好", "expected_decision": "answer", "expected_skill": "sn-chat", "expected_contract": {"project_id": null}},
+    {"id": "identity", "input": "你是谁", "expected_decision": "answer", "expected_skill": "sn-chat", "expected_contract": {"project_id": null}},
+    {"id": "concept", "input": "什么是幂等", "expected_decision": "answer", "expected_skill": "sn-chat", "expected_contract": {"project_id": null}},
+    {"id": "comparison", "input": "并发和并行有什么区别", "expected_decision": "answer", "expected_skill": "sn-chat", "expected_contract": {"project_id": null}},
+    {"id": "router-role", "input": "sn-chat 的职责是什么", "expected_decision": "answer", "expected_skill": "sn-chat", "expected_contract": {"project_id": null}},
     {
       "id": "naming",
       "input": "给这个项目起名",

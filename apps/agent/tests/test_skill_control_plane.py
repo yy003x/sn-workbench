@@ -45,11 +45,12 @@ class SkillControlPlaneTests(unittest.TestCase):
     def test_live_counts_and_compatibility_views(self) -> None:
         report = skill_control_plane.report(self.payload)
 
-        self.assertEqual(report.public_count, 7)
-        self.assertEqual(report.workbench_count, 12)
-        self.assertEqual(report.project_count, 0)
+        scopes = [spec["structure"]["scope"] for spec in self.payload["skills"].values()]
+        self.assertEqual(report.public_count, scopes.count("public"))
+        self.assertEqual(report.workbench_count, scopes.count("workbench"))
+        self.assertEqual(report.project_count, scopes.count("project"))
         self.assertEqual(report.invalid_count, 0)
-        self.assertEqual(report.stage_count, 50)
+        self.assertEqual(report.stage_count, len(portable_stages.stage_ids()))
         view = skill_control_plane.compatibility_view()
         self.assertNotIn("book-campaign-operations", view)
         self.assertEqual(view["wb-plan"]["status"], "native_v4")
@@ -61,7 +62,7 @@ class SkillControlPlaneTests(unittest.TestCase):
         environments = skill_scope.projection_home_environments_from_payload(
             self.payload
         )
-        self.assertEqual(environments, ())
+        self.assertEqual(environments, tuple(self.payload["control_plane"]["projections"]["home_envs"]))
 
         def duplicate_environment(payload: dict) -> None:
             payload["control_plane"]["projections"]["home_envs"].extend(["CODEX_HOME", "CODEX_HOME"])
@@ -89,17 +90,17 @@ class SkillControlPlaneTests(unittest.TestCase):
         self.assertNotIn("lark", records)
         self.assertEqual(records["sn-chat"]["scope"], "workbench")
         self.assertEqual(records["sn-chat"]["source"], "skills/internal/sn-chat")
-        self.assertEqual(records["sn-chat"]["projection"], ".agents/skills/sn-chat")
+        retired = set(self.payload["control_plane"]["projections"].get("retired_skills", []))
+        for name, record in records.items():
+            self.assertEqual(record["host_retired"], name in retired)
+            self.assertEqual(record["projection"] is None, name in retired)
         wb_names = {
             name for name in self.payload["skills"] if name.startswith("wb-")
         }
-        self.assertEqual(len(wb_names), 7)
         for name in wb_names:
             self.assertEqual(records[name]["scope"], "public")
             self.assertEqual(records[name]["source"], f"skills/public/{name}")
-            self.assertEqual(
-                records[name]["projection"], f".agents/skills/{name}"
-            )
+            self.assertTrue(records[name]["enabled"])
 
     def test_generated_compatibility_views_match_single_source(self) -> None:
         self.assertEqual(skill_control_plane.check_generated(self.payload), [])

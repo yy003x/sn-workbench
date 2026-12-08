@@ -89,6 +89,11 @@ class ExpertWorkbenchTest(unittest.TestCase):
         (source / "skills").mkdir()
         index = {"skills": [{"name": "review", "scope": "project", "project": "books", "source": "books/skills/review",
                              "category": "books", "short_description": "审阅文稿", "enabled": True}]}
+        archived = skill.parent / "old-review"
+        archived.mkdir()
+        (archived / "SKILL.md").write_text("原有审阅流程")
+        index["skills"].append({**index["skills"][0], "name": "old-review", "source": "books/skills/old-review",
+                                "short_description": "原有审阅流程", "host_retired": True, "projection": None})
         (source / "skills/index.json").write_text(json.dumps(index))
         (docs / "link.txt").symlink_to(source / "notes/documents/说明.txt")
         (docs / ".private").write_text("hidden")
@@ -96,7 +101,8 @@ class ExpertWorkbenchTest(unittest.TestCase):
         self.assertEqual(self.call("p/books/studio/assets", {"group": "skills", "search": "文稿"})["items"][0]["name"], "review")
         self.assertIn("review", self.call("p/books/designer/info")["skills"])
         legacy = self.http.get("/api/skills/internal/skills", params={"project": "books"}).json()
-        self.assertIn("review", {s["name"] for s in legacy["skills"] if s.get("project") == "books"})
+        surfaces = {s["name"]: s["surface"] for s in legacy["skills"] if s.get("project") == "books"}
+        self.assertEqual(surfaces, {"review": "specialist", "old-review": "retired"})
         for owner in ("books", "notes"):
             path = f"p/{owner}/studio/"
             files = self.call(path + "assets", {"group": "documents"})

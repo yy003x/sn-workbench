@@ -16,6 +16,7 @@ from apps.agent.skill_router import (
     route_text,
 )
 from apps.agent.routing_normalization import normalize_phrase
+from apps.agent.tests.routing_fixtures import published_routing
 from apps.workspace.config_layers import load_document
 
 
@@ -25,8 +26,10 @@ ROOT = Path(__file__).resolve().parents[3]
 class SkillRouterTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.config = load_config(DEFAULT_CONFIG)
-        cls.source_config = load_config(DEFAULT_SOURCE_CONFIG)
+        directory = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(directory.cleanup)
+        cls.published_path, _ = published_routing(Path(directory.name))
+        cls.config = load_config(cls.published_path)
 
     def test_repository_understand_exact_phrase_routes_directly(self) -> None:
         result = route_text("看下当前项目实现了什么功能", self.config)
@@ -129,6 +132,8 @@ class SkillRouterTests(unittest.TestCase):
                 self.assertEqual((result["skill"], result["intent_family"]), expected)
 
     def test_source_mode_matches_generated_router_policy(self) -> None:
+        source = load_config(DEFAULT_SOURCE_CONFIG)
+        generated = load_config(DEFAULT_CONFIG)
         for key in (
             "routes",
             "fallback_skill",
@@ -145,7 +150,32 @@ class SkillRouterTests(unittest.TestCase):
             "_skill_policies",
         ):
             with self.subTest(key=key):
-                self.assertEqual(self.source_config[key], self.config[key])
+                self.assertEqual(source[key], generated[key])
+
+    def test_retired_deployment_leaves_daily_requests_to_the_host(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            routing, catalog = published_routing(Path(directory), set())
+            config = load_config(routing, catalog_path=catalog)
+        self.assertEqual(configured_available_skills(config, project_id="global"), set())
+        self.assertEqual(config["routes"], [])
+        self.assertIsNone(config["fallback_skill"])
+        for text in ("看下当前项目实现了什么功能", "$wb-plan", "$sn-chat", "继续"):
+            with self.subTest(text=text):
+                result = route_text(text, config, available_skills={"wb-plan", "sn-chat"})
+                self.assertEqual(result["decision"], "host")
+                self.assertNotIn("skill", result)
+
+    def test_republishing_one_skill_restores_only_its_routes(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            routing, catalog = published_routing(Path(directory), {"wb-plan"})
+            config = load_config(routing, catalog_path=catalog)
+        self.assertEqual(configured_available_skills(config, project_id="global"), {"wb-plan"})
+        self.assertEqual(route_text("评估这个方案", config)["skill"], "wb-plan")
+        self.assertEqual(route_text("$wb-repo", config)["decision"], "host")
+        self.assertIsNone(config["fallback_skill"])
+        blocked = route_text("$wb-plan", config, available_skills=set())
+        self.assertEqual(blocked["mode"], "clarify")
+        self.assertIsNone(blocked["skill"])
 
     def test_safe_lifecycle_inspection_is_exact_and_vague_slimming_stays_chat(self) -> None:
         for text in ("预览可归档数据", "扫描项目历史数据", "查看项目瘦身状态"):
@@ -218,7 +248,7 @@ class SkillRouterTests(unittest.TestCase):
         self.assertEqual(result["mode"], "clarify")
 
     def test_duplicate_normalized_phrase_is_rejected(self) -> None:
-        payload = load_document(DEFAULT_CONFIG)
+        payload = load_document(self.published_path)
         payload["routes"][1]["exact_phrases"].append("看下当前项目实现了什么功能。")
         with tempfile.TemporaryDirectory() as temp_dir:
             path = Path(temp_dir) / "routing.json"
@@ -227,7 +257,7 @@ class SkillRouterTests(unittest.TestCase):
                 load_config(path)
 
     def test_missing_intent_family_assignment_is_rejected(self) -> None:
-        payload = load_document(DEFAULT_CONFIG)
+        payload = load_document(self.published_path)
         payload["intent_families"][4]["skills"] = []
         with tempfile.TemporaryDirectory() as temp_dir:
             path = Path(temp_dir) / "routing.json"
@@ -236,7 +266,7 @@ class SkillRouterTests(unittest.TestCase):
                 load_config(path)
 
     def test_unknown_target_is_rejected(self) -> None:
-        payload = load_document(DEFAULT_CONFIG)
+        payload = load_document(self.published_path)
         payload["routes"][0]["target"]["skill"] = "wb-missing"
         with tempfile.TemporaryDirectory() as temp_dir:
             path = Path(temp_dir) / "routing.json"
@@ -245,7 +275,7 @@ class SkillRouterTests(unittest.TestCase):
                 load_config(path)
 
     def test_every_user_facing_skill_requires_a_mapping(self) -> None:
-        payload = load_document(DEFAULT_CONFIG)
+        payload = load_document(self.published_path)
         payload["routes"] = [
             route for route in payload["routes"] if route["target"]["skill"] != "wb-plan"
         ]
@@ -360,7 +390,7 @@ class SkillRouterTests(unittest.TestCase):
                 self.assertEqual(result["match_type"], "explicit-skill-internal")
 
     def test_semantic_only_skill_does_not_require_exact_phrase(self) -> None:
-        payload = load_document(DEFAULT_CONFIG)
+        payload = load_document(self.published_path)
         payload["routes"] = [
             route for route in payload["routes"] if route["target"]["skill"] != "wb-git"
         ]
@@ -376,7 +406,7 @@ class SkillRouterTests(unittest.TestCase):
         self.assertIn("wb-git", config["semantic_only_skills"])
 
     def test_index_rejects_invalid_structural_scope(self) -> None:
-        payload = load_document(DEFAULT_CONFIG)
+        payload = load_document(self.published_path)
         index_payload = json.loads(
             (ROOT / "skills" / "index.json").read_text(encoding="utf-8")
         )

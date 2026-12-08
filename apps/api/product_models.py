@@ -349,8 +349,9 @@ class WorkbenchSkill(Product):
     projection: str = ""
     source_exists: bool = False
     enabled: bool = False
+    surface: str = ""
     scope: str = ""
-    project: str = ""
+    project: str | None = None
     dependencies: list[str] = Field(default_factory=list)
     explicit_user: str = ""
     projects: list[str] = Field(default_factory=list)

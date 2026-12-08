@@ -63,7 +63,8 @@ def project_terminal_receipts(
         ).strip()
         if not request_id or (project_id and routed_project != project_id):
             continue
-        if routing.get("decision") != "direct":
+        closeout = routing.get("closeout")
+        if not isinstance(closeout, dict) or closeout.get("required") is not True or routing.get("decision") != "direct":
             continue
         skill = str(routing.get("skill") or "").strip()
         if not skill or skill in {"sn-chat", "sn-finalize"}:

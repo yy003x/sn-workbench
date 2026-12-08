@@ -316,7 +316,7 @@ def _desired_by_surface(
 ) -> dict[Path, dict[str, skill_scope.SkillIdentity]]:
     desired: dict[Path, dict[str, skill_scope.SkillIdentity]] = {}
     for identity in identities.values():
-        if not identity.enabled:
+        if not identity.enabled or identity.host_retired:
             continue
         for base, surface in surfaces.items():
             applies = identity.scope == "public" and surface.scope == "public"
@@ -695,7 +695,7 @@ def inspect_projections(
     # never adopt, rewrite, or remove that foreign entry.
     recorded = {(item.skill, item.projection) for item in findings}
     for identity in identities.values():
-        if not identity.enabled:
+        if not identity.enabled and not identity.host_retired:
             continue
         for base, surface in surfaces.items():
             if surface.retired:
@@ -708,12 +708,15 @@ def inspect_projections(
             key = (identity.name, candidate)
             if key in recorded:
                 continue
+            if identity.host_retired and _link_target(candidate) != identity.source.resolve(strict=False):
+                continue
             findings.append(
                 ProjectionFinding(
                     "conflict",
                     identity.name,
                     candidate,
-                    "duplicate same-name projection exists on another Scope surface",
+                    "unowned link still exposes the retired Skill source" if identity.host_retired
+                    else "duplicate same-name projection exists on another Scope surface",
                     identity.name in claims_by_surface.get(base, set()),
                     identity.source,
                     surface.host,
@@ -1496,7 +1499,10 @@ def inspect_skill(
         for item in projection_findings
         if item.source == identity.source
     ]
-    if identity.scope == "public":
+    if identity.host_retired:
+        projection_status = next((item.status for item in projection_findings if item.status == "conflict"),
+                                 projection_findings[0].status if projection_findings else "retired")
+    elif identity.scope == "public":
         if not expected:
             projection_status = "not_configured"
         else:
@@ -1515,7 +1521,7 @@ def inspect_skill(
         "scope": identity.scope,
         "project": identity.project,
         "source": str(identity.source),
-        "projection": str(identity.projection),
+        "projection": None if identity.host_retired else str(identity.projection),
         "projection_status": projection_status,
         "projections": expected,
         "dependency_status": "ready" if not dependency_issues else "invalid",

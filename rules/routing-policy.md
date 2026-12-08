@@ -6,14 +6,16 @@
 解析与 envelope 以 `apps/agent/chat_router.py` 及其契约测试为准，内部 `sn-chat` 只返回空的
 `interaction_mode`，不持有授权策略。
 
+宿主候选由 `configs/skills.yaml` 装配的发布清单决定。`control_plane.projections.retired_skills` 中的身份保留源码、后台命令和历史记录。日常会话直接交给宿主处理。下列匹配、续接、交接和自动收尾仅适用于已经发布且通过作用域检查的目标。
+
 ## 路由链路
 
 1. 单个显式 `$skill` -> 目标已注册并通过 invocation/scope/authorization policy 时直达；显式调用不能绕过 gate。
 2. 完整输入命中 `configs/skills.yaml#control_plane.routing` 的全局唯一短语 -> 通过 target policy 后按 `business|operator|migration` 直达。
 3. active workflow continuation -> 只在确定性层未命中且当前输入确实延续时恢复原 owner。
-4. 其它输入 -> `sn-chat mode=triage|clarify`；semantic candidate 在模型前按 taxonomy、project scope 与 object gate 过滤。
+4. 其它输入 -> 若已发布 `sn-chat` 则进入 `triage|clarify`，否则由宿主处理；semantic candidate 在模型前按 taxonomy、project scope 与 object gate 过滤。
 
-确定性路由只做完整短语匹配，不做子串/词频计分；短输入不自动直达，长输入不因包含某个关键词而强制直达。短语在同一配置中归一化后必须全局唯一。Workbench API 在 turn 提交前执行该 router；direct 或 sn-chat fallback 决策都作为 provider 路由上下文传入，History 展示还原原始用户输入。路由结果只选择 owner，不能替代用户执行意图或产生新授权。
+确定性路由只做完整短语匹配，不做子串/词频计分；短输入不自动直达，长输入不因包含某个关键词而强制直达。短语在同一配置中归一化后必须全局唯一。Workbench API 在 turn 提交前执行该 router；直达、已发布的语义兜底或宿主处理决策都作为 provider 路由上下文传入，History 展示还原原始用户输入。路由结果只选择 owner，不能替代用户执行意图或产生新授权。
 
 ## Owner 选择原则
 
@@ -30,7 +32,7 @@
 8. 同一 project 的复合请求若明确先要计划、执行顺序或任务拆解，则选择唯一 planning owner；不能
    只因后续有多个交付物就要求用户选择 skill。跨 project、owner 并列或缺失答案会改变授权域时才追问。
 
-## 信号到 owner
+## 已发布目标的选择
 
 | 信号 | owner / mode |
 |---|---|
@@ -90,13 +92,15 @@
 - `sn-finalize` 只记录脱敏语义 TaskRecord，不复制 Provider transcript 或敏感原文。
 - 低风险歧义采用最佳安全判断继续；只有歧义会改变 project、target、audience/actor、数据边界、权限、不可逆副作用或长期事实时才停止澄清。写入、远端、删除等动作已被当前执行授权域和 contract 明确覆盖时，不因动作类型本身暂停。
 
-## 命中率验收
+## 发布语义路由时的验收
 
 - 确定性层：配置校验、全局短语唯一性和路由单测必须 `100%` 通过，严重误直达为 `0`。
 - 语义层：维护带期望 owner 的真实表达评测集；每次路由规则/skill description 变更后目标 top-1 owner accuracy `>=95%`，且写入、Git、session 控制等高风险 owner 不允许误直达。
 - 静态契约回归只证明 rules/skill/map 一致，不冒充模型语义准确率；没有运行语义评测时不得宣称已经实测达到 `95%`。
 
-Public 路由评测集为 `skills/internal/sn-chat/references/cases.json`，固定 predictions 为同目录
-`predictions.json`；运行 `.bin/agent_python wb-chat-evaluate --json` 做可重复 contract gate。Host 级
-project scope、exact phrase、授权和内部 owner 路由仍由本规则及 `configs/skills.yaml` 的独立测试覆盖，
-不能用 Public catalog 评测冒充 Host 全路由准确率。
+运行 `.bin/agent_python -m apps.agent.skill_routing_evaluate --fixture --json` 可用
+`skills/internal/sn-chat/references/` 下的完整用例和固定预测验证路由契约。
+当前部署的语义评测使用同一入口的 `--print-prompt` 生成盲测输入。生成输入和评分时都按每条用例
+实际可选的 owner 筛选，结果的 `excluded_case_ids` 列出排除项。全退役时没有适用的语义用例。
+使用 `--semantic --predictions <file> --request <file> --receipt <file>` 验证本次模型结果。
+Host 的 project scope、exact phrase、授权和内部 owner 路由由各自的契约测试覆盖。

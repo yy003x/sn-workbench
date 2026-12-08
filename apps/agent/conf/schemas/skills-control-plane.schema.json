@@ -37,6 +37,11 @@
           "type": "object",
           "required": ["home_envs"],
           "properties": {
+            "retired_skills": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}
+            },
             "home_envs": {
               "type": "array",
               "uniqueItems": true,

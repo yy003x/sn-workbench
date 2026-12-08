@@ -14,7 +14,7 @@ pending 视图每次直接从 canonical TaskRecord 的 `lifecycle_status=pending
 - `classification` 与 `relations` 支持任务分类和跨任务关联。
 - `original_inputs[].kind` 区分用户文本与图片解析内容；不保存路由 envelope、图片、base64 或附件副本。
 - `expectation` 分开保存用户预期来源、验收条件、预期产物、授权范围和满足度。
-- `routing_trace` 保存实际可得的 decision、目标 owner、source、score/margin、连续性、可选 `execution_grant.authorization_ref`、追问与最终 owner；缺失证据使用 `unavailable|not_applicable`，不从执行结果反推。
+- `routing_trace` 保存实际可得的 decision、目标 owner、source、score/margin、连续性、可选 `execution_grant.authorization_ref`、追问与最终 owner。宿主处理的条目使用 `decision=host` 和 `target=null`，最后一轮由宿主处理时 `final_owner=null`。缺失路由证据时使用 `unavailable|not_applicable`。
 - `execution_process.steps/attempts` 分开记录 skill 的 `why/what/how` 与多次尝试。
 - `execution_result` 使用结构化 artifact、changed file、validation、risk 和 next step。
 - `evidence_quality` 标记证据来源，以及输入与验证证据是否完整。

@@ -49,6 +49,7 @@ class SkillIdentity:
     project: str | None = None
     workbench_binding: Mapping[str, Any] | None = None
     contract_mode: str = "local"
+    host_retired: bool = False
 
     def source_display(self, *, root: Path = ROOT) -> str:
         try:
@@ -116,7 +117,7 @@ def projection_home_environments_from_payload(
     projections = control_plane.get("projections")
     if not isinstance(projections, dict):
         raise SkillScopeError("control_plane.projections must be an object")
-    unknown_projection_fields = sorted(set(projections) - {"home_envs"})
+    unknown_projection_fields = sorted(set(projections) - {"home_envs", "retired_skills"})
     if unknown_projection_fields:
         raise SkillScopeError(
             "control_plane.projections has unknown key(s): "
@@ -139,6 +140,16 @@ def projection_home_environments_from_payload(
 
 def load_projection_home_environments(path: Path = CONFIG_PATH) -> tuple[str, ...]:
     return projection_home_environments_from_payload(load_payload(path))
+
+
+def retired_host_skills(payload: Mapping[str, Any]) -> set[str]:
+    names = payload.get("control_plane", {}).get("projections", {}).get("retired_skills", [])
+    if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
+        raise SkillScopeError("projections.retired_skills must be an array of registered Skill names")
+    retired = set(names)
+    if len(retired) != len(names) or not retired.issubset(payload.get("skills", {})):
+        raise SkillScopeError("projections.retired_skills contains duplicate or unregistered Skill names")
+    return retired
 
 
 def configured_project_ids(project_config_root: Path = PROJECT_CONFIG_ROOT) -> set[str]:
@@ -323,6 +334,7 @@ def identities_from_payload(
         known_projects = configured_project_ids(config_root)
     settings = payload.get("control_plane", {}).get("projections", {})
     local_public = settings.get("home_envs") == []
+    retired = retired_host_skills(payload)
     result: dict[str, SkillIdentity] = {}
     for name, raw_value in raw_skills.items():
         if not isinstance(name, str) or not SKILL_RE.fullmatch(name):
@@ -385,6 +397,7 @@ def identities_from_payload(
             ),
             dependencies=dependencies,
             enabled=enabled,
+            host_retired=name in retired,
             workbench_binding=workbench_binding,
             contract_mode=contract_mode,
         )

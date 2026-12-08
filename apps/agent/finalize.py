@@ -703,7 +703,7 @@ def _normalize_routing_entries(
             continue
         seen.add(marker)
         decision = str(raw.get("decision") or "").strip()
-        if decision not in {"direct", "chat"}:
+        if decision not in {"direct", "chat", "host"}:
             raise FinalizeError(f"routing decision is invalid: {decision or '<empty>'}")
         match_type = str(raw.get("match_type") or "").strip()
         if not match_type:
@@ -728,9 +728,14 @@ def _normalize_routing_entries(
             if not 0 <= score <= 1:
                 raise FinalizeError(f"routing {key} must be within 0..1")
             scores[key] = round(score, 6)
-        target = _route_target(raw.get("target"), fallback=raw)
-        if not target["skill"]:
-            raise FinalizeError("routing target skill is required")
+        if decision == "host":
+            if raw.get("target") is not None or raw.get("skill") is not None:
+                raise FinalizeError("host routing must not specify a target Skill")
+            target = None
+        else:
+            target = _route_target(raw.get("target"), fallback=raw)
+            if not target["skill"]:
+                raise FinalizeError("routing target skill is required")
         active_owner = (
             _route_target(raw.get("active_owner"))
             if isinstance(raw.get("active_owner"), dict)
@@ -779,6 +784,8 @@ def _normalize_routing_entries(
 
 def _final_route_owner(entries: list[dict[str, Any]]) -> dict[str, Any] | None:
     for entry in reversed(entries):
+        if entry["decision"] == "host":
+            return None
         target = entry.get("target")
         if isinstance(target, dict) and target.get("skill"):
             return dict(target)

@@ -2,19 +2,21 @@
 
 每轮交互模式先于任务类型：先判断 interaction mode 和执行授权域，再判断任务类型。事实不清先读 canonical source；只有缺失答案会实质改变 scope、target、audience/actor、数据边界、副作用或验收时才澄清。
 
+宿主仅使用当前发布的 Skill。`control_plane.projections.retired_skills` 中的身份保留源码、后台命令和历史记录。日常会话直接交给宿主处理。下列匹配、续接、交接和自动收尾仅适用于已经发布且通过作用域检查的目标。
+
 ## 入口优先级
 
-1. 用户只显式点名一个已注册、非内部且在当前 project/Agent 加载面的 `$skill`：直达该 skill，由它执行反触发与边界自检；否则回 `sn-chat` 澄清。
-2. 输入经 Unicode NFKC、大小写、空白和句末标点归一化后，完整命中 `configs/skills.yaml#control_plane.routing` 的全局唯一短语，且通过 target policy：直达映射 owner；否则回 `sn-chat`。
+1. 用户只显式点名一个已注册、非内部且在当前 project/Agent 加载面的 `$skill`：直达该 skill，由它执行反触发与边界自检；否则交给当前有效的兜底入口。
+2. 输入经 Unicode NFKC、大小写、空白和句末标点归一化后，完整命中 `configs/skills.yaml#control_plane.routing` 的全局唯一短语，且通过 target policy：直达映射 owner；否则交给当前有效的兜底入口。
 3. 已有 active workflow/pending handoff 且当前输入是有效 continuation：恢复原 owner。
-4. 未命中、仅子串命中、多个显式 skill 或复合意图：进入 `sn-chat` semantic 分流；Scoped/Gated Skill 在模型看到候选前完成 project/object gate。
+4. 未命中、仅子串命中、多个显式 skill 或复合意图：若已发布 `sn-chat` 则进入 semantic 分流，未发布时由宿主直接处理；Scoped/Gated Skill 在模型看到候选前完成 project/object gate。
 4. 输入长度不参与直达判断；`sn-model` 是内部模型分发底座，不是业务路由目标。
 
-Workbench API 会在提交 turn 前执行同一确定性 router，并把 direct 或 sn-chat fallback 结果作为 provider 路由上下文传入；History/API 展示仍还原用户原文。CLI 可用 `--project` 和重复的 `--available-skill` 复现 scope-aware 判定。路由只选择 owner，不产生执行授权。
+Workbench API 会在提交 turn 前执行同一确定性 router，并把 direct 或宿主处理结果作为 provider 路由上下文传入；History/API 展示仍还原用户原文。CLI 可用 `--project` 和重复的 `--available-skill` 复现 scope-aware 判定。路由只选择 owner，不产生执行授权。
 
-## 六类用户入口
+## 发布时的意图映射
 
-用户发现面只暴露六类稳定表达；内部按业务对象和 owner contract 分工。`sn-finalize` 是实质任务的自动收口 owner，不作为第七类用户入口。
+发布时按已发布的成员展示下列意图；内部按业务对象和 owner contract 分工。`sn-finalize` 是实质任务的自动收口 owner，不作为第七类用户入口。
 
 | 用户表达 | 系统内部 |
 |---|---|

@@ -2,7 +2,7 @@
 
 司南为 Codex、Claude Code、Pi 和 OpenCode 提供通用 Skill、执行、知识、学习和调度能力。默认作用域为 `global`，其文档、规则和记忆位于仓库根目录，运行记录与产出位于 `runs/global` 和 `outputs/global`。
 
-从本仓库目录启动宿主。Pi 首次运行时需信任本仓，可用 `pi --approve` 对本次启动授权。Codex 和 Pi 读取 `.agents/skills/`，Claude Code 读取 `.claude/skills/`，OpenCode 按 `opencode.json` 读取 Skill 源目录。这些入口通过相对链接共用 `skills/public/` 和 `skills/internal/` 中的源文件。
+可在本仓库目录启动 Codex、Claude Code、Pi 或 OpenCode，直接用自然语言交代任务。仓库自带的 19 个 Skill 已退出日常会话。源码、配置和脚本仍可在 `skills/public/` 与 `skills/internal/` 查阅。
 
 ## 专家工作台
 
@@ -164,38 +164,20 @@ apps/schedule -> apps.workspace.task -> sn-cli
 - Secret 只通过环境变量或被忽略的本机配置提供，不进入 Git。
 - 配置分类、命名和加载优先级见 `configs/README.md`；Knowledge 配置位于 `configs/knowledge.yaml` 和 `configs/knowledge-models.yaml`；根环境变量目录以 `apps/workspace/conf/environment.yaml` 为事实源，使用 `.bin/agent_python config-doctor --json` 做脱敏体检。
 
-`sn-finalize` 在实质任务收尾时写入随仓库 Git 同步的脱敏 TaskRecord；记录用户文本原指令或图片解析内容、skill 的 `why/what/how`、精细结果摘要、Git 证据引用、非 Git 决策上下文、验证与用户反馈，不写或复制 Runtime session/transcript、原始图片、代码或 diff。pending 直接从 `history/tasks/` 派生，本机并发锁位于 `runs/global/wb-finalize/state/`。
+`sn-finalize` 在后台工作流显式调用时写入随仓库 Git 同步的脱敏 TaskRecord；记录用户文本原指令或图片解析内容、skill 的 `why/what/how`、精细结果摘要、Git 证据引用、非 Git 决策上下文、验证与用户反馈，不写或复制 Runtime session/transcript、原始图片、代码或 diff。pending 直接从 `history/tasks/` 派生，本机并发锁位于 `runs/global/wb-finalize/state/`。
 
 ## 发起任务
 
-日常请求只需记住六类表达，由路由选择 entry skill（事实源：
-`configs/skills.yaml#control_plane.routing.intent_families`）：
+直接描述目标即可，例如「看下当前项目实现了什么功能」或「帮我做个执行计划」。当前 Workbench 把这类请求交给宿主。即使上次对话点名了已退役的 Skill，「继续」也不会重新加载它。
 
-| 意图 | 表达 | 入口 skill |
-|---|---|---|
-| ask | 问、查、了解 | `sn-chat` |
-| design | 讨论、判断、设计、规划 | `wb-plan` |
-| work | 做、改、修、验证 | `wb-work` |
-| operate | 看运行、停止、恢复 | `sn-cli-ops` |
-| deliver | 提交 | `wb-git` |
-| learn | 复盘、优化自己 | `sn-learning` |
-
-三种直达方式：单个显式 `$<skill-id>`（或 `/<skill-id>`、`skill: <skill-id>`）；完整命中全局唯一
-确定性短语（如「帮我做个执行计划」→ `wb-plan`、「把这段需求整理成任务指令」→ `wb-instruction`）；
-未命中短语时由 `sn-chat` 根据已登记 Source 生成的 Workbench Skill catalog 语义兜底分流。路由只选择
-owner，不产生执行授权。
+`configs/wb-projections.yaml` 的 `retired_skills` 是退役清单。源码和注册仍供后台命令、定时任务及历史查询使用。要恢复某个 Skill，从清单移除该名称后运行 `make skill`，即可恢复仓库内的入口。若还需要用户级入口，用 `.bin/agent_python skill-governance sync --surface <host>=<绝对目录>` 指定要发布的宿主。已有项目和第三方 Skill 仍按各自配置使用。
 
 ```bash
-# 探测一条输入会路由到哪个 skill
+# 查看这句话的实际路由；当前返回 decision=host
 .bin/agent_python -m apps.agent skills route --text '帮我做个执行计划'
-.bin/agent_python -m apps.agent skills route --check
+# 检查已发布的路由、目录和宿主链接
+make skill check
 ```
-
-公共 skill 中两个常用入口：`wb-plan` 承接非 Skill 任务的讨论、技术判断、设计与规划，
-内部按需选择 DISCUSS / DECIDE / DESIGN / PLAN 四档深度，只有 PLAN 要求
-self-contained、decision-complete、execution-ready 的 Execution Graph；
-`wb-instruction` 把口语化、零散的任务描述整理成另一个 AI Agent 可直接执行的
-Task Instruction（Status: READY 只表示语义完整，不构成执行授权）。
 
 ## 常用命令
 

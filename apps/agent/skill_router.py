@@ -95,6 +95,8 @@ def _skill_records(
 def load_config(
     config_path: Path = DEFAULT_SOURCE_CONFIG,
     index_path: Path = DEFAULT_INDEX,
+    *,
+    catalog_path: Path | None = None,
 ) -> dict[str, Any]:
     try:
         payload = load_document(config_path)
@@ -115,8 +117,13 @@ def load_config(
         root_routable_skills,
         internal_skills,
     ) = _skill_records(index_path)
-    routable_root_skills = root_routable_skills
     known_skills = set(skill_records)
+    retired = payload.get("retired_skills", [])
+    if not isinstance(retired, list) or not all(isinstance(name, str) and name in known_skills for name in retired):
+        raise RoutingConfigError("retired_skills 必须是已注册 Skill 名称数组")
+    active_skills = known_skills.difference(retired)
+    root_routable_skills &= active_skills
+    routable_root_skills = root_routable_skills
     raw_policies = payload.get("skill_policies")
     if not isinstance(raw_policies, dict):
         raise RoutingConfigError("skill_policies 必须是 YAML object")
@@ -147,15 +154,15 @@ def load_config(
             "wb-* Skill 缺少 native-v2 policy: " + ", ".join(missing_wb_policies)
         )
     fallback = payload.get("fallback_skill")
-    if not isinstance(fallback, str) or fallback not in known_skills:
+    if (fallback is None and not retired) or (
+        fallback is not None and (not isinstance(fallback, str) or fallback not in active_skills)
+    ):
         raise RoutingConfigError(f"fallback_skill 未注册: {fallback!r}")
-    if fallback not in root_routable_skills:
+    if fallback is not None and fallback not in root_routable_skills:
         raise RoutingConfigError(f"fallback_skill 未进入 root 可路由面: {fallback}")
 
     intent_families = payload.get("intent_families")
-    if not isinstance(intent_families, list) or len(intent_families) != len(
-        USER_INTENT_FAMILY_IDS
-    ):
+    if not isinstance(intent_families, list) or (not retired and len(intent_families) != len(USER_INTENT_FAMILY_IDS)):
         raise RoutingConfigError("intent_families 必须声明六类用户入口")
     family_by_skill: dict[str, str] = {}
     normalized_families: list[dict[str, Any]] = []
@@ -184,7 +191,7 @@ def load_config(
             raise RoutingConfigError(f"intent family {family_id}.skills 不得重复")
         if entry_skill not in skills:
             raise RoutingConfigError(f"intent family {family_id}.entry_skill 必须属于 skills")
-        unknown = sorted(set(skills) - known_skills)
+        unknown = sorted(set(skills) - active_skills)
         if unknown:
             raise RoutingConfigError(
                 f"intent family {family_id} 包含未注册 skill: {', '.join(unknown)}"
@@ -205,7 +212,7 @@ def load_config(
                 "skills": list(skills),
             }
         )
-    if tuple(family_ids) != USER_INTENT_FAMILY_IDS:
+    if family_ids != [name for name in USER_INTENT_FAMILY_IDS if name in family_ids]:
         raise RoutingConfigError(
             "intent_families 顺序必须是 " + ", ".join(USER_INTENT_FAMILY_IDS)
         )
@@ -216,7 +223,7 @@ def load_config(
         raise RoutingConfigError("automatic_skills 必须是 string array")
     if len(automatic_skills) != len(set(automatic_skills)):
         raise RoutingConfigError("automatic_skills 不得重复")
-    unknown_automatic = sorted(set(automatic_skills) - known_skills)
+    unknown_automatic = sorted(set(automatic_skills) - active_skills)
     if unknown_automatic:
         raise RoutingConfigError(
             "automatic_skills 包含未注册 skill: " + ", ".join(unknown_automatic)
@@ -235,7 +242,7 @@ def load_config(
     if len(explicit_only_skills) != len(set(explicit_only_skills)):
         raise RoutingConfigError("explicit_only_skills 不得重复")
     explicit_only = set(explicit_only_skills)
-    unknown_explicit_only = sorted(explicit_only - known_skills)
+    unknown_explicit_only = sorted(explicit_only - active_skills)
     if unknown_explicit_only:
         raise RoutingConfigError(
             "explicit_only_skills 包含未注册 skill: "
@@ -285,7 +292,7 @@ def load_config(
     if len(semantic_only_skills) != len(set(semantic_only_skills)):
         raise RoutingConfigError("semantic_only_skills 不得重复")
     semantic_only = set(semantic_only_skills)
-    unknown_semantic = sorted(semantic_only - known_skills)
+    unknown_semantic = sorted(semantic_only - active_skills)
     if unknown_semantic:
         raise RoutingConfigError(f"semantic-only skill 未注册: {', '.join(unknown_semantic)}")
     invalid_semantic = sorted(
@@ -399,7 +406,7 @@ def load_config(
         skill = target["skill"]
         if route_kind not in ROUTE_KINDS:
             raise RoutingConfigError(f"route {route_id} 的 kind 无效: {route_kind!r}")
-        if skill not in known_skills:
+        if skill not in active_skills:
             raise RoutingConfigError(f"route {route_id} 的 target skill 未注册: {skill}")
         if skill in internal_skills:
             raise RoutingConfigError(f"route {route_id} 不得直接映射内部 skill: {skill}")
@@ -451,7 +458,7 @@ def load_config(
 
     unmapped = sorted(
         skill
-        for skill in known_skills
+        for skill in active_skills
         if skill_records[skill].get("enabled", True) is True
         and skill not in targeted_skills
         and skill not in internal_skills
@@ -466,7 +473,7 @@ def load_config(
     if unmapped:
         raise RoutingConfigError(f"用户可见 skill 缺少 exact phrase 映射: {', '.join(unmapped)}")
 
-    payload["_known_skills"] = known_skills
+    payload["_known_skills"] = active_skills
     payload["_skill_records"] = skill_records
     payload["_root_routable_skills"] = root_routable_skills
     payload["_internal_skills"] = internal_skills
@@ -477,6 +484,8 @@ def load_config(
     payload["_intent_family_by_skill"] = family_by_skill
     payload["_automatic_skills"] = set(automatic_skills)
     payload["_explicit_only_skills"] = explicit_only
+    if catalog_path is not None:
+        payload["_catalog_path"] = catalog_path
     return payload
 
 
@@ -518,6 +527,7 @@ def configured_available_skills(
             name
             for name, record in config["_skill_records"].items()
             if record.get("enabled", True) is True
+            and name in config["_known_skills"]
             and record.get("project") == project_id
             and name not in config["_internal_skills"]
         )
@@ -580,7 +590,7 @@ def resolve_request_context(
             source="explicit" if explicit_project else "cwd",
         )
     session_policy = config.get("_skill_policies", {}).get("sn-cli-ops", {})
-    if isinstance(session_policy, dict) and _host_runtime_object_matches(text, session_policy):
+    if "sn-cli-ops" in config["_known_skills"] and _host_runtime_object_matches(text, session_policy):
         return ResolvedContext(
             kind="host",
             project_id=None,
@@ -607,7 +617,7 @@ def semantic_eligible_skills(
 
     eligible: set[str] = set()
     policies: dict[str, dict[str, Any]] = config.get("_skill_policies", {})
-    for skill in available_skills:
+    for skill in available_skills & config["_known_skills"]:
         policy = policies.get(skill)
         if policy is None:
             # Project-domain compatibility Skills preserve their existing routing.
@@ -621,7 +631,7 @@ def semantic_eligible_skills(
                 eligible.add(skill)
         elif semantic == "gated" and _host_runtime_object_matches(text, policy):
             eligible.add(skill)
-    if include_entry and "sn-chat" in available_skills:
+    if include_entry and "sn-chat" in available_skills and "sn-chat" in config["_known_skills"]:
         eligible.add("sn-chat")
     return eligible
 
@@ -666,7 +676,7 @@ def _scope_mismatch_reason(
 
 def _scope_fallback(
     *,
-    fallback: str,
+    fallback: str | None,
     candidate_skill: str,
     match_type: str,
     reason: str,
@@ -791,6 +801,10 @@ def _route_text(
     }
 
 
+def host_route() -> dict[str, Any]:
+    return {"decision": "host", "match_type": "host", "router_source": "host"}
+
+
 def route_text(
     text: str,
     config: dict[str, Any],
@@ -798,15 +812,12 @@ def route_text(
     project_id: str | None = None,
     available_skills: set[str] | None = None,
 ) -> dict[str, Any]:
-    return attach_intent_family(
-        _route_text(
-            text,
-            config,
-            project_id=project_id,
-            available_skills=available_skills,
-        ),
-        config,
-    )
+    result = _route_text(text, config, project_id=project_id, available_skills=available_skills)
+    if result["decision"] == "chat" and config["fallback_skill"] is None:
+        if result.get("mode") == "clarify":
+            return {**result, "decision": "host", "router_source": "host"}
+        return host_route()
+    return attach_intent_family(result, config)
 
 
 def main(argv: list[str] | None = None) -> int:
