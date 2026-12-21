@@ -81,7 +81,7 @@ class AgentTaskPromptTest(unittest.TestCase):
         payload = agent_task.audit_contracts()
 
         self.assertTrue(payload["ok"], payload["errors"])
-        self.assertEqual(52, payload["stage_count"])
+        self.assertEqual(48, payload["stage_count"])
         stages = {item["task"]: item for item in payload["stages"]}
         self.assertIn(".bin/commit", stages["wb-git.commit"]["implementation_sources"])
         self.assertEqual(

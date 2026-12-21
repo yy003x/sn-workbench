@@ -338,7 +338,6 @@ ALLOWED_APP_AGGREGATIONS: dict[str, frozenset[str]] = {
     }),
     "api": frozenset(
         {
-            "apps.agent.skill_router",
             "apps.agent.chat_router",
             # 纯函数 prompt 组装复用（原 wb 包 re-export 的直连替代），
             # 与路由入口同性质：热路径纯逻辑，无业务授权。

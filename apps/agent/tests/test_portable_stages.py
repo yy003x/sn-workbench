@@ -12,7 +12,6 @@ from apps.agent import portable_stages, skill_scope
 
 ROOT = Path(__file__).resolve().parents[3]
 STAGE_OWNER_NAMES = (
-    "sn-chat",
     "wb-repo",
     "wb-git",
     "sn-learning",
@@ -28,13 +27,11 @@ class PortableStageContractTest(unittest.TestCase):
     def test_live_catalog_is_valid(self) -> None:
         result = portable_stages.validate_all()
         self.assertEqual(result["status"], "pass")
-        self.assertEqual(result["skills"], 14)
-        self.assertEqual(result["stages"], 50)
+        self.assertEqual(result["skills"], 13)
+        self.assertEqual(result["stages"], 48)
 
-    def test_wb_chat_has_only_route_and_refresh_business_stages(self) -> None:
-        document = portable_stages.discover()["sn-chat"]
-        self.assertEqual(set(document["stages"]), {"route", "refresh"})
-        self.assertNotIn("evaluate", document["stages"])
+    def test_semantic_router_stage_owner_is_retired(self) -> None:
+        self.assertNotIn("sn-chat", portable_stages.discover())
 
     def test_each_owner_survives_extension_free_copy(self) -> None:
         for source in _stage_owners():

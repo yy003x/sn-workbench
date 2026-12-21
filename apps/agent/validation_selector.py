@@ -488,41 +488,18 @@ def _build_config_doctor(selection: ValidationSelection) -> tuple[ValidationComm
     )
 
 
-def _build_wb_chat_routing_tests(
+def _build_host_turn_envelope_tests(
     selection: ValidationSelection,
 ) -> tuple[ValidationCommand, ...]:
-    source = _skill_source_relative(selection, "sn-chat")
     return (
         ValidationCommand(
-            "wb-chat-portable-tests",
+            "host-turn-envelope-tests",
             _agent_run(
                 selection,
                 "-m",
                 "unittest",
-                "discover",
-                "-s",
-                f"{source}/tests",
-            ),
-        ),
-        ValidationCommand(
-            "wb-chat-routing-tests",
-            _agent_run(
-                selection,
-                              "-m",
-                "unittest",
-                "apps.agent.tests.test_skill_router",
                 "apps.agent.tests.test_chat_router",
-                "apps.agent.tests.test_skill_routing_evaluate",
                 "apps.api.tests.test_session_context",
-            ),
-        ),
-        ValidationCommand(
-            "wb-chat-portable-evaluation",
-            _agent_run(
-                selection,
-                              "-m",
-                "apps.agent.skill_routing_evaluate",
-                "--fixture",
             ),
         ),
     )
@@ -700,10 +677,6 @@ def _build_skill_control_plane_tests(
             ),
         ),
         ValidationCommand(
-            "skill-router-check",
-            _agent_run(selection, "-m", "apps.agent.skill_router", "--check"),
-        ),
-        ValidationCommand(
             "skill-doctor-lint",
             _agent_run(selection, "-m", "apps.agent.skill_doctor", "lint"),
         ),
@@ -723,7 +696,6 @@ def _build_skill_control_plane_tests(
                 "apps.agent.tests.test_portable_stages",
                 "apps.agent.tests.test_skill_execution",
                 "apps.agent.tests.test_wb_model_dispatch",
-                "apps.agent.tests.test_skill_router",
                 "apps.agent.tests.test_skill_governance",
                 "apps.agent.tests.test_wb_create_skill_scaffold",
                 "apps.workspace.tests.test_skill_config",
@@ -822,7 +794,7 @@ _CHECK_BUILDERS = {
     ),
     "skill-control-plane-tests": _build_skill_control_plane_tests,
     "scheduler-control-plane-tests": _build_scheduler_control_plane_tests,
-    "wb-chat-routing-tests": _build_wb_chat_routing_tests,
+    "host-turn-envelope-tests": _build_host_turn_envelope_tests,
     "execution-grant-tests": _fixed_agent_check(
         "execution-grant-tests",
               "-m",

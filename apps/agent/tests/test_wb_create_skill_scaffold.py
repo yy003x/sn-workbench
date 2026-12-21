@@ -2,7 +2,7 @@
 """sn-create-skill Scope-aware creation contract tests."""
 from __future__ import annotations
 
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
 import io
 from pathlib import Path
 import tempfile
@@ -18,13 +18,6 @@ from apps.workspace.config_layers import load_document
 
 
 ROOT = Path(__file__).resolve().parents[3]
-
-
-def _routing_body() -> str:
-    return """    route_kinds: {}
-    semantic_only_skills: []
-    routes: []
-"""
 
 
 class SkillLifecycleContractTest(unittest.TestCase):
@@ -65,7 +58,6 @@ class SkillScaffoldTest(unittest.TestCase):
             "skills": root / "skills",
             "public": root / "skills" / "public",
             "workbench": root / "skills" / "internal",
-            "routing": root / "apps/agent/conf/skill-routing.yaml",
             "config": root / "configs/skills.yaml",
             "index": root / "skills/index.json",
         }
@@ -74,34 +66,33 @@ class SkillScaffoldTest(unittest.TestCase):
         paths["skills"].mkdir(parents=True)
         paths["public"].mkdir()
         paths["workbench"].mkdir()
-        paths["routing"].parent.mkdir(parents=True)
         paths["config"].parent.mkdir(parents=True, exist_ok=True)
-        paths["routing"].write_text("routes: []\n", encoding="utf-8")
         paths["config"].write_text(
             "schema_version: 4\nskills:\n"
             "  wb-existing:\n"
             "    enabled: true\n"
             "    structure: {scope: public, dependencies: []}\n"
-            "control_plane:\n  routing:\n" + _routing_body(),
+            "control_plane:\n  lifecycle: {legacy_new_starts: false}\n",
             encoding="utf-8",
         )
         paths["index"].write_text("{}\n", encoding="utf-8")
         return paths
 
-    def _patches(self, paths: dict[str, Path]):
-        return (
-            mock.patch.object(scaffold, "ROOT", paths["root"]),
-            mock.patch.object(scaffold, "SKILLS_DIR", paths["skills"]),
-            mock.patch.object(scaffold, "PUBLIC_DIR", paths["public"]),
-            mock.patch.object(scaffold, "WORKBENCH_DIR", paths["workbench"]),
-            mock.patch.object(scaffold, "INDEX_PATH", paths["index"]),
-            mock.patch.object(scaffold, "ROUTING_CONFIG", paths["routing"]),
-            mock.patch.object(scaffold, "SKILLS_CONFIG", paths["config"]),
-            mock.patch.object(scaffold, "_refresh_generated_configs"),
-            mock.patch.object(scaffold, "_refresh_skill_index"),
-            mock.patch.object(scaffold, "_refresh_projections"),
-            mock.patch.object(scaffold, "load_routing_config"),
-        )
+    def _patches(self, paths: dict[str, Path], **overrides) -> ExitStack:
+        stack = ExitStack()
+        for name, value in {
+            "ROOT": paths["root"],
+            "SKILLS_DIR": paths["skills"],
+            "PUBLIC_DIR": paths["public"],
+            "WORKBENCH_DIR": paths["workbench"],
+            "INDEX_PATH": paths["index"],
+            "SKILLS_CONFIG": paths["config"],
+        }.items():
+            stack.enter_context(mock.patch.object(scaffold, name, value))
+        for name in ("_refresh_skill_index", "_refresh_projections"):
+            stack.enter_context(mock.patch.object(scaffold, name, **overrides.get(name, {})))
+        stack.enter_context(mock.patch("apps.agent.skill_control_plane.load_control_plane"))
+        return stack
 
     def test_scope_is_required(self) -> None:
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
@@ -124,8 +115,7 @@ class SkillScaffoldTest(unittest.TestCase):
             existing_path.write_text(yaml.safe_dump({'skills': existing}, sort_keys=False))
             physical['config_sources'] = ['skills/public/wb-existing/config/workbench.yaml']
             paths['config'].write_text(yaml.safe_dump(physical, sort_keys=False))
-            patches = self._patches(paths)
-            with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6], patches[7], patches[8], patches[9], patches[10], redirect_stdout(io.StringIO()):
+            with self._patches(paths), redirect_stdout(io.StringIO()):
                 scaffold.main(['--name', 'wb-demo-audit', '--scope', 'public', '--category', 'public',
                                '--description', 'Review demo assets.', '--short-description', '审查演示资产', '--allow-write'])
                 composed = scaffold._load_config(paths['config'])
@@ -136,8 +126,7 @@ class SkillScaffoldTest(unittest.TestCase):
     def test_public_create_uses_public_source_and_structure_registry(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             paths = self._fixture(directory)
-            patches = self._patches(paths)
-            with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6], patches[7], patches[8], patches[9], patches[10], redirect_stdout(io.StringIO()):
+            with self._patches(paths), redirect_stdout(io.StringIO()):
                 result = scaffold.main(
                     [
                         "--name", "wb-demo-audit",
@@ -146,7 +135,6 @@ class SkillScaffoldTest(unittest.TestCase):
                         "--category", "public",
                         "--scope", "public",
                         "--dependency", "wb-existing",
-                        "--routing", "semantic",
                         "--allow-write",
                     ]
                 )
@@ -171,10 +159,7 @@ class SkillScaffoldTest(unittest.TestCase):
                 payload["skills"]["wb-demo-audit"]["structure"],
                 {"scope": "public", "dependencies": ["wb-existing"]},
             )
-            self.assertIn(
-                "wb-demo-audit",
-                payload["control_plane"]["routing"]["semantic_only_skills"],
-            )
+            self.assertNotIn("routing", payload["control_plane"])
 
     def test_workbench_internal_create_uses_workbench_source(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -186,8 +171,7 @@ class SkillScaffoldTest(unittest.TestCase):
             document = json.loads((ROOT / "skills/internal/sn-memory/stages.yaml").read_text())
             document["skill"] = "sn-demo"
             stage_file.write_text(json.dumps(document))
-            patches = self._patches(paths)
-            with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6], patches[7], patches[8], patches[9], patches[10], redirect_stdout(io.StringIO()):
+            with self._patches(paths), redirect_stdout(io.StringIO()):
                 scaffold.main(
                     [
                         "--name", "sn-demo",
@@ -196,7 +180,7 @@ class SkillScaffoldTest(unittest.TestCase):
                         "--category", "public",
                         "--scope", "workbench",
                         "--stages-file", str(stage_file),
-                        "--routing", "internal",
+                        "--internal",
                         "--allow-write",
                     ]
                 )
@@ -214,8 +198,7 @@ class SkillScaffoldTest(unittest.TestCase):
     def test_project_create_preserves_existing_project_source_rule(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             paths = self._fixture(directory)
-            patches = self._patches(paths)
-            with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6], patches[7], patches[8], patches[9], patches[10], redirect_stdout(io.StringIO()):
+            with self._patches(paths), redirect_stdout(io.StringIO()):
                 scaffold.main(
                     [
                         "--name", "book-demo",
@@ -224,7 +207,6 @@ class SkillScaffoldTest(unittest.TestCase):
                         "--category", "example",
                         "--scope", "project",
                         "--project", "example",
-                        "--routing", "semantic",
                         "--allow-write",
                     ]
                 )
@@ -236,7 +218,7 @@ class SkillScaffoldTest(unittest.TestCase):
             )
             self.assertEqual(payload["skills"]["book-demo"]["projects"], ["example"])
 
-    def test_public_cannot_use_internal_routing(self) -> None:
+    def test_public_cannot_be_internal(self) -> None:
         with self.assertRaisesRegex(SystemExit, "only valid for Workbench"):
             scaffold.main(
                 [
@@ -245,7 +227,7 @@ class SkillScaffoldTest(unittest.TestCase):
                     "--short-description", "审查演示资产",
                     "--category", "public",
                     "--scope", "public",
-                    "--routing", "internal",
+                    "--internal",
                 ]
             )
 
@@ -264,11 +246,7 @@ class SkillScaffoldTest(unittest.TestCase):
     def test_create_rejects_unknown_dependency_before_write(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             paths = self._fixture(directory)
-            patches = self._patches(paths)
-            with (
-                patches[0], patches[1], patches[2], patches[3], patches[4],
-                patches[5], patches[6], redirect_stderr(io.StringIO()),
-            ):
+            with self._patches(paths), redirect_stderr(io.StringIO()):
                 with self.assertRaisesRegex(SystemExit, "dependency is not registered"):
                     scaffold.main(
                         [
@@ -282,23 +260,13 @@ class SkillScaffoldTest(unittest.TestCase):
                     )
             self.assertFalse((paths["public"] / "wb-demo-audit").exists())
 
-    def test_exact_route_requires_unique_phrase(self) -> None:
-        payload = {"routes": [{"id": "wb-existing", "exact_phrases": ["运行检查"]}]}
-        with self.assertRaisesRegex(SystemExit, "conflicts with route wb-existing"):
-            scaffold._validate_routing_request(
-                "wb-demo-audit", "exact", ["运行检查。"], payload
-            )
-
     def test_failed_refresh_rolls_back_source_and_registry(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             paths = self._fixture(directory)
             before = paths["config"].read_bytes()
-            patches = self._patches(paths)
+            refresh = {"_refresh_skill_index": {"side_effect": RuntimeError("refresh failed")}}
             with (
-                patches[0], patches[1], patches[2], patches[3], patches[4],
-                patches[5], patches[6], patches[7],
-                mock.patch.object(scaffold, "_refresh_skill_index", side_effect=RuntimeError("refresh failed")),
-                patches[9], patches[10],
+                self._patches(paths, **refresh),
                 redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()),
             ):
                 with self.assertRaisesRegex(RuntimeError, "refresh failed"):
@@ -309,8 +277,7 @@ class SkillScaffoldTest(unittest.TestCase):
                             "--short-description", "审查演示资产",
                             "--category", "public",
                             "--scope", "public",
-                            "--routing", "semantic",
-                            "--allow-write",
+                                "--allow-write",
                         ]
                     )
             self.assertFalse((paths["public"] / "wb-demo-audit").exists())

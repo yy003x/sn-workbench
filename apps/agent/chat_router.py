@@ -1,49 +1,27 @@
 #!/usr/bin/env python3
-"""Workbench host adapter for the portable sn-chat router."""
+"""Host turn envelope: interaction mode and scope-bound execution grant.
+
+Every conversation turn is handled by the host; no Skill is selected here.
+"""
 
 from __future__ import annotations
 
-from apps.agent.stage_entry import business_entry
-
-import argparse
-import copy
-from functools import lru_cache
-import json
-from pathlib import Path
 import re
-import runpy
-import sys
-from typing import Any, Callable
+import unicodedata
+from typing import Any
 
 from apps.agent.finalize import redact_text
-from apps.agent.skill_router import (
-    DEFAULT_CONFIG,
-    DEFAULT_INDEX,
-    attach_intent_family,
-    configured_available_skills,
-    host_route,
-    load_config,
-    normalize_phrase,
-    semantic_eligible_skills,
-)
 from apps.workspace.execution_grant import (
     ExecutionGrantError,
     authorize_execution_intent_owner,
     load_execution_intent,
     register_execution_intent,
 )
-from apps.workspace.paths import WB_ROOT
-from apps.workspace.project_scope import infer_project_from_path
 from apps.workspace.route_envelope import execution_grant_ref, normalize_execution_grant
 
-
-SKILL_ROOT = WB_ROOT / "skills" / "internal" / "sn-chat"
 MANAGED_TURN_TASK = "workbench.managed_session_turn"
-ROUTE_SCRIPT = SKILL_ROOT / "scripts" / "route.py"
-DEFAULT_PROMPT = SKILL_ROOT / "prompts" / "route.md"
-DEFAULT_SCHEMA = SKILL_ROOT / "schemas" / "result.schema.json"
-DEFAULT_CATALOG = SKILL_ROOT / "catalog" / "skills.json"
-DEFAULT_HISTORY_ROOT = WB_ROOT / "history" / "tasks"  # compatibility-only argument
+TERMINAL_PUNCTUATION_RE = re.compile(r"[。！？!?；;，,、.]+$")
+
 INTERACTION_MODES = {"review-only", "discovery-only", "proposal-only", "execution"}
 CONFIRMATION_PHRASES = {
     "好", "好的", "可以", "确认", "按这个来", "按照这个来", "按这个执行", "按照这个执行",
@@ -63,29 +41,14 @@ STRONG_EXECUTION_SIGNALS = {
     *EXECUTION_SIGNALS, "改动", "编码", "开始实现", "实现这个", "实现该", "实现功能",
 }
 PROPOSAL_SIGNALS = {"建议", "方案", "设计", "评估", "是否合理", "review", "proposal"}
-WRITE_OWNER_SKILLS = {"wb-work"}
-HIGH_RISK_SIGNALS: dict[str, set[str]] = {
-    "wb-git": {"git", "提交", "commit", "暂存", "分支", "合并", "cherry-pick", "rebase"},
-    "sn-cli-ops": {"tmux", "profile", "daemon", "sn-cli", "运行日志", "停止任务", "停止当前"},
-}
 
 
-class SemanticRoutingError(ValueError):
-    """Raised when the portable route adapter cannot satisfy its contract."""
+def normalize_phrase(value: str) -> str:
+    """Return the canonical complete-phrase form used for confirmations."""
 
-
-ModelRunner = Callable[[str, str, int], str]
-
-
-@lru_cache(maxsize=1)
-def _runtime() -> dict[str, Any]:
-    if not ROUTE_SCRIPT.is_file():
-        raise SemanticRoutingError(f"sn-chat route script missing: {ROUTE_SCRIPT}")
-    namespace = runpy.run_path(str(ROUTE_SCRIPT), run_name="wb_chat_portable_route")
-    for name in ("load_catalog", "load_config", "parse_model_result", "render_prompt", "route_request"):
-        if not callable(namespace.get(name)):
-            raise SemanticRoutingError(f"sn-chat route runtime missing callable: {name}")
-    return namespace
+    normalized = unicodedata.normalize("NFKC", value).casefold().strip()
+    normalized = re.sub(r"\s+", " ", normalized)
+    return TERMINAL_PUNCTUATION_RE.sub("", normalized).strip()
 
 
 def _clean_text(value: object, max_chars: int) -> str:
@@ -189,59 +152,24 @@ def infer_interaction_mode(text: str, previous: str | None = None) -> str | None
     return None
 
 
-def _route_state_from_messages(messages: list[dict[str, Any]], project_id: str | None) -> dict[str, Any]:
+def _previous_host_state(messages: list[dict[str, Any]], project_id: str | None) -> dict[str, Any]:
+    """Return the latest same-project host turn state; other decisions are not resumed."""
+
     for message in reversed(messages):
         if message.get("role") != "user":
             continue
         routing = message.get("routing")
-        if not isinstance(routing, dict) or (
+        if not isinstance(routing, dict) or routing.get("decision") != "host" or (
             "project_id" in routing and (routing["project_id"] or "global") != (project_id or "global")
         ):
-            break
-        active = routing.get("active_owner")
-        if not isinstance(active, dict):
-            skill = str(routing.get("skill") or "")
-            active = {"skill": skill} if routing.get("decision") == "direct" and skill and skill != "sn-chat" else None
-        pending = routing.get("pending_handoff")
+            return {}
+        mode = routing.get("interaction_mode")
+        grant = routing.get("execution_grant")
         return {
-            "decision": routing.get("decision"),
-            "active_owner": active if isinstance(active, dict) else None,
-            "pending_handoff": pending if isinstance(pending, dict) else None,
-            "interaction_mode": routing.get("interaction_mode") if routing.get("interaction_mode") in INTERACTION_MODES else None,
-            "execution_grant": routing.get("execution_grant") if isinstance(routing.get("execution_grant"), dict) else None,
+            "interaction_mode": mode if mode in INTERACTION_MODES else None,
+            "execution_grant": grant if isinstance(grant, dict) else None,
         }
     return {}
-
-
-def _recent_messages(messages: list[dict[str, Any]], *, maximum: int, max_chars: int) -> list[dict[str, str]]:
-    result: list[dict[str, str]] = []
-    for message in messages[-maximum:]:
-        role = str(message.get("role") or "")
-        if role not in {"user", "assistant"}:
-            continue
-        content = _clean_text(message.get("content"), max_chars)
-        if content:
-            result.append({"role": role, "content": content})
-    return result
-
-
-def _high_risk_skills(routing_config: dict[str, Any]) -> set[str]:
-    return set(routing_config["quality_gate"].get("zero_false_positive_skills", []))
-
-
-def _explicit_high_risk_signal(skill: str, text: str) -> bool:
-    normalized = normalize_phrase(text)
-    if skill == "wb-git":
-        return any(value in normalized for value in HIGH_RISK_SIGNALS["wb-git"])
-    if skill == "sn-cli-ops":
-        return any(
-            value in normalized
-            for value in ("sn-cli", "tmux", "profile", "daemon", "runtime server", "workbench api")
-        ) and any(
-            value in normalized
-            for value in ("状态", "日志", "停止", "恢复", "卡", "运行", "查看", "健康")
-        )
-    return False
 
 
 def _changes_grant_scope(text: str) -> bool:
@@ -249,24 +177,23 @@ def _changes_grant_scope(text: str) -> bool:
     return any(phrase in normalized for phrase in ("换成", "改成", "改为", "改到", "另一个目标", "另一个项目", "另一个群", "另一个人", "产品群", "发到", "发给", "发送到", "发送给", "新的目标", "扩大范围", "增加权限", "公开发布"))
 
 
-def _normalize_execution_grant(value: object, *, project_id: str | None, high_risk_skills: set[str]) -> dict[str, Any] | None:
+def _normalize_execution_grant(value: object, *, project_id: str | None) -> dict[str, Any] | None:
     try:
-        return normalize_execution_grant(value, expected_project_id=project_id, allowed_risk_skills=high_risk_skills)
+        return normalize_execution_grant(value, expected_project_id=project_id, allowed_risk_skills=set())
     except ValueError:
         return None
 
 
-def resolve_execution_grant(text: str, *, project_id: str | None, routing_config: dict[str, Any], previous: object = None, previous_owners: set[str] | None = None) -> dict[str, Any] | None:
+def resolve_execution_grant(text: str, *, project_id: str | None, previous: object = None, previous_owners: set[str] | None = None) -> dict[str, Any] | None:
     """Create or continue one host-signed, scope-bound execution intent."""
 
-    high_risk = _high_risk_skills(routing_config)
     mode = infer_interaction_mode(text)
     continuation = _is_continuation(text)
     if continuation or _is_confirmation(text):
         if mode in {"review-only", "discovery-only", "proposal-only"} or _changes_grant_scope(text):
             return None
         if previous is not None:
-            inherited = _normalize_execution_grant(previous, project_id=project_id, high_risk_skills=high_risk)
+            inherited = _normalize_execution_grant(previous, project_id=project_id)
             if inherited is None or not isinstance(inherited["project_id"], str):
                 return None
             try:
@@ -281,19 +208,14 @@ def resolve_execution_grant(text: str, *, project_id: str | None, routing_config
             return None
     if mode == "execution":
         objective = _clean_text(text, 1000)
-        writes = [part for part, mode in _request_modes(text) if mode == "execution"]
-        risk_skills = sorted(skill for skill in high_risk if any(
-            _explicit_high_risk_signal(skill, part) and (skill != "wb-git" or
-                re.search(r"提交|暂存|commit|cherry-pick|rebase|合并.{0,8}分支|(?:创建|删除|切换).{0,8}分支", part, re.I))
-            for part in writes))
         grant = {
             "schema_version": 1,
-            "authorization_ref": execution_grant_ref(project_id=project_id, objective=objective, risk_skills=risk_skills),
+            "authorization_ref": execution_grant_ref(project_id=project_id, objective=objective, risk_skills=[]),
             "source": "explicit-user-input",
             "project_id": project_id,
             "objective": objective,
             "scope_binding": "exact-user-input-and-canonical-contract",
-            "risk_skills": risk_skills,
+            "risk_skills": [],
             "delegable": True,
         }
         try:
@@ -304,283 +226,31 @@ def resolve_execution_grant(text: str, *, project_id: str | None, routing_config
     return None
 
 
-def _grant_authorizes_skill(grant: object, *, skill: str, high_risk_skills: set[str]) -> bool:
-    if not isinstance(grant, dict):
-        return False
-    return skill in set(grant.get("risk_skills") or []) if skill in high_risk_skills else grant.get("delegable") is True
+def host_route() -> dict[str, Any]:
+    return {"decision": "host", "match_type": "host", "router_source": "host"}
 
 
-def _attach_execution_grant(result: dict[str, Any], grant: object, *, fallback_skill: str | None = "sn-chat") -> dict[str, Any]:
+def attach_execution_grant(result: dict[str, Any], grant: object) -> dict[str, Any]:
     if not isinstance(grant, dict):
         return result
-    decision = result.get("decision")
-    owner = MANAGED_TURN_TASK if decision == "host" else result.get("skill")
-    if decision in {"host", "direct"} and isinstance(owner, str):
-        try:
-            authorize_execution_intent_owner(grant, owner)
-        except ExecutionGrantError:
-            if decision == "host" or fallback_skill is None:
-                return {**host_route(), "reason_codes": ["owner-authorization-failed"]}
-            result = {
-                **result,
-                "decision": "chat",
-                "skill": "sn-chat",
-                "mode": "triage",
-                "reason": "执行意图无法绑定到当前 owner，已安全回退 sn-chat",
-                "reason_codes": [*list(result.get("reason_codes") or []), "owner-authorization-failed"],
-            }
+    try:
+        authorize_execution_intent_owner(grant, MANAGED_TURN_TASK)
+    except ExecutionGrantError:
+        return {**host_route(), "reason_codes": ["owner-authorization-failed"]}
     result["execution_grant"] = dict(grant)
     return result
 
 
-def attach_execution_grant(result: dict[str, Any], grant: object, *, fallback_skill: str | None = "sn-chat") -> dict[str, Any]:
-    return _attach_execution_grant(result, grant, fallback_skill=fallback_skill)
+def route_host_turn(text: str, *, project_id: str | None, messages: list[dict[str, Any]]) -> dict[str, Any]:
+    """Build the host envelope for one turn: interaction mode plus an optional grant."""
 
-
-def build_route_context(*, text: str, project_id: str | None, messages: list[dict[str, Any]], routing_config: dict[str, Any], history_root: Path = DEFAULT_HISTORY_ROOT, host_turn: bool = False) -> dict[str, Any]:
-    del history_root
-    policy = routing_config["_semantic_routing"]
-    state = _route_state_from_messages(messages, project_id)
-    previous_owners = None
-    if host_turn:
-        if state.get("decision") != "host":
-            state = {}
-        previous_owners = {MANAGED_TURN_TASK}
-    else:
-        fields = ("active_owner", "pending_handoff")
-        for field in fields:
-            if (state.get(field) or {}).get("skill") in routing_config.get("retired_skills", []):
-                state[field] = None
-                previous_owners = set()
-        if previous_owners is not None:
-            previous_owners.update(owner["skill"] for field in fields if (owner := state.get(field)) and isinstance(owner.get("skill"), str))
-        if state.get("decision") == "host":
-            state = {}
-    grant = resolve_execution_grant(text, project_id=project_id, routing_config=routing_config,
-                                    previous=state.get("execution_grant"), previous_owners=previous_owners)
-    interaction_mode = "execution" if grant is not None else infer_interaction_mode(text, state.get("interaction_mode") if state.get("interaction_mode") != "execution" else None)
-    return {
-        "project_id": project_id,
-        "interaction_mode": interaction_mode,
-        "execution_grant": grant,
-        "active_owner": state.get("active_owner"),
-        "pending_handoff": state.get("pending_handoff"),
-        "recent_messages": [] if host_turn else _recent_messages(messages, maximum=int(policy["max_history_messages"]), max_chars=int(policy["max_message_chars"])),
-        "context_truncated": False,
-    }
-
-
-def _portable_catalog(available_skills: set[str], routing_config: dict[str, Any] | None = None, *, text: str | None = None, project_id: str | None = None, context: dict[str, Any] | None = None) -> dict[str, Any]:
-    runtime = _runtime()
-    catalog = copy.deepcopy(runtime["load_catalog"]((routing_config or {}).get("_catalog_path", DEFAULT_CATALOG)))
-    if not catalog["skills"]:
-        return catalog
-    excluded = set(routing_config.get("_internal_skills", set())) | set(routing_config.get("_explicit_only_skills", set())) if routing_config else set()
-    allowed = set(available_skills) - excluded
-    if routing_config and text is not None:
-        allowed &= configured_available_skills(routing_config, project_id=project_id)
-        scoped_available = set(allowed)
-        allowed = semantic_eligible_skills(routing_config, allowed, text=text, project_id=project_id)
-        if context and (_is_continuation(text) or _is_confirmation(text)):
-            active = (context.get("active_owner") or {}).get("skill")
-            if active in scoped_available and routing_config.get("_skill_policies", {}).get(active, {}).get("semantic") == "gated":
-                allowed.add(active)
-    if routing_config:
-        allowed &= routing_config["_known_skills"]
-    if not routing_config or routing_config["fallback_skill"] == "sn-chat":
-        allowed.add("sn-chat")
-    by_name = {item["name"]: item for item in catalog["skills"]}
-    if routing_config:
-        for name, record in routing_config["_skill_records"].items():
-            if record.get("scope") == "project" and name in allowed:
-                by_name[name] = {
-                    "name": name, "description": record["description"],
-                    "short_description": record.get("short_description"),
-                    "digest": record["digest"], "source": f"skill:{name}/SKILL.md",
-                    "routing_metadata": copy.deepcopy(record["routing_metadata"]),
-                }
-        effective = routing_config["_semantic_routing"]
-        catalog["routing_policy"]["thresholds"] = {
-            "self_accept": effective["self_accept_threshold"],
-            "model_accept": effective["model_accept_threshold"],
-            "minimum_margin": effective["minimum_margin"],
-        }
-        catalog["routing_policy"]["limits"].update({
-            "max_context_messages": effective["max_history_messages"],
-            "max_message_chars": effective["max_message_chars"],
-        })
-    catalog["skills"] = [item for name, item in sorted(by_name.items()) if name in allowed]
-    visible = {item["name"] for item in catalog["skills"]}
-    for item in catalog["skills"]:
-        metadata = item["routing_metadata"]
-        metadata["adjacent_owners"] = [name for name in metadata["adjacent_owners"] if name in visible]
-    return catalog
-
-
-def _catalog_config(catalog: dict[str, Any]) -> dict[str, Any]:
-    return {"schema_version": 4, "self_skill": catalog["self_skill"], **catalog["routing_policy"]}
-
-
-def available_skill_catalog(routing_config: dict[str, Any], available_skills: set[str]) -> list[dict[str, Any]]:
-    catalog = _portable_catalog(available_skills, routing_config)
-    intent_by_skill = routing_config.get("_intent_family_by_skill", {})
-    return [{**item, "intent_family": intent_by_skill.get(item["name"])} for item in catalog["skills"]]
-
-
-def render_semantic_prompt(*, text: str, context: dict[str, Any], routing_config: dict[str, Any], available_skills: set[str], prompt_path: Path = DEFAULT_PROMPT, schema_path: Path = DEFAULT_SCHEMA) -> str:
-    if routing_config["fallback_skill"] is None:
-        return ""
-    runtime = _runtime()
-    catalog = _portable_catalog(available_skills, routing_config, text=text, project_id=context.get("project_id"), context=context)
-    if not catalog["skills"]:
-        return ""
-    return runtime["render_prompt"](
-        text=text,
-        context=context,
-        catalog=catalog,
-        config=_catalog_config(catalog),
-        prompt_path=prompt_path,
-        schema_path=schema_path,
-    )
-
-
-def parse_model_result(raw: str, *, available_skills: set[str], internal_skills: set[str] | None = None, routing_config: dict[str, Any] | None = None) -> dict[str, Any]:
-    runtime = _runtime()
-    config = routing_config if routing_config is not None else load_config()
-    catalog = _portable_catalog(available_skills - set(internal_skills or ()), config)
-    return runtime["parse_model_result"](raw, catalog=catalog, config=_catalog_config(catalog))
-
-
-def _direct_result(skill: str, *, source: str, match_type: str, score: float, margin: float, complexity: str, interaction_mode: str | None, pending_handoff: dict[str, Any] | None = None, reasons: list[str]) -> dict[str, Any]:
-    return {
-        "decision": "direct", "skill": skill, "mode": None, "workflow": None,
-        "match_type": match_type, "router_source": source, "confidence": round(score, 6),
-        "margin": round(margin, 6), "complexity": complexity, "interaction_mode": interaction_mode,
-        "active_owner": {"skill": skill, "mode": None, "workflow": None},
-        "pending_handoff": pending_handoff, "reason_codes": reasons,
-        "reason": "portable sn-chat selected one owner; Workbench host gates passed",
-    }
-
-
-def _chat_result(*, mode: str, source: str, match_type: str, complexity: str, interaction_mode: str | None, active_owner: dict[str, Any] | None, pending_handoff: dict[str, Any] | None = None, score: float = 0.0, margin: float = 0.0, question: str | None = None, missing: list[str] | None = None, reasons: list[str], answer: str | None = None) -> dict[str, Any]:
-    result = {
-        "decision": "chat", "skill": "sn-chat", "mode": mode, "match_type": match_type,
-        "router_source": source, "complexity": complexity, "interaction_mode": interaction_mode,
-        "active_owner": active_owner, "pending_handoff": pending_handoff,
-        "confidence": round(score, 6), "margin": round(margin, 6),
-        "missing_context": missing or [], "reason_codes": reasons,
-        "reason": "sn-chat retained the turn for a lightweight answer or safe clarification",
-    }
-    if question:
-        result["clarification_question"] = question
-    if answer:
-        result["answer"] = answer
-    return result
-
-
-def _portable_to_host(payload: dict[str, Any], *, text: str, context: dict[str, Any], routing_config: dict[str, Any], source: str) -> dict[str, Any]:
-    decision = payload["decision"]
-    if decision == "host":
-        return host_route()
-    primary = payload["primary"]
-    alternatives = payload.get("alternatives") or []
-    runner_score = float(alternatives[0]["score"]) if alternatives else 0.0
-    margin = float(primary["score"]) - runner_score
-    interaction_mode = context.get("interaction_mode")
-    grant = context.get("execution_grant")
-    high_risk = _high_risk_skills(routing_config)
-    if decision == "answer":
-        return _chat_result(mode="answer", source=source, match_type="semantic-self-answer" if source == "self" else "semantic-model-answer", complexity=payload["complexity"], interaction_mode=interaction_mode, active_owner=None, score=float(primary["score"]), margin=margin, reasons=list(payload["reason_codes"]), answer=payload.get("answer"))
-    if decision == "direct":
-        skill = str(primary["skill"])
-        authorized = _grant_authorizes_skill(grant, skill=skill, high_risk_skills=high_risk)
-        readonly_continuation = (
-            interaction_mode == "review-only" and _is_continuation(text)
-            and (context.get("active_owner") or {}).get("skill") == skill
-        )
-        high_risk_blocked = skill in high_risk and not authorized and (
-            interaction_mode == "execution" or not _explicit_high_risk_signal(skill, text) and not readonly_continuation)
-        write_blocked = skill in WRITE_OWNER_SKILLS and not authorized
-        if not high_risk_blocked and not write_blocked:
-            match = "semantic-active-owner" if "active-owner-continuation" in payload["reason_codes"] else "semantic-pending-handoff" if "pending-handoff-confirmed" in payload["reason_codes"] else "semantic-self-score" if source == "self" else "semantic-model"
-            return _direct_result(skill, source=source, match_type=match, score=float(primary["score"]), margin=margin, complexity=payload["complexity"], interaction_mode=interaction_mode, reasons=list(payload["reason_codes"]))
-        pending = {"skill": skill, "mode": None, "workflow": None, "gate": "explicit-request", "reason": "Workbench host authorization or high-risk evidence is required"}
-        question = f"请明确说明是否要执行 {skill} 对应的操作。"
-        return _chat_result(mode="clarify", source=source, match_type="semantic-host-gate", complexity=payload["complexity"], interaction_mode=interaction_mode, active_owner=context.get("active_owner"), pending_handoff=pending, score=float(primary["score"]), margin=margin, question=question, missing=["host_authorization"], reasons=[*list(payload["reason_codes"]), "host-gate"])
-    if decision == "needs_model":
-        return _chat_result(mode="triage", source="host_agent_required", match_type="semantic-host-model-required", complexity=payload["complexity"], interaction_mode=interaction_mode, active_owner=context.get("active_owner"), score=float(primary["score"]), margin=margin, missing=list(payload["missing_context"]), reasons=list(payload["reason_codes"]))
-    return _chat_result(mode="clarify", source=source, match_type="semantic-model-clarify" if source != "self" else "semantic-self-clarify", complexity=payload["complexity"], interaction_mode=interaction_mode, active_owner=context.get("active_owner"), score=float(primary["score"]), margin=margin, question=payload.get("clarification_question") or "这次请求最希望由哪类能力来处理？", missing=list(payload["missing_context"]), reasons=list(payload["reason_codes"]))
-
-
-def route_host_turn(text: str, routing_config: dict[str, Any], *, project_id: str | None, messages: list[dict[str, Any]]) -> dict[str, Any]:
-    context = build_route_context(text=text, project_id=project_id, messages=messages, routing_config=routing_config, host_turn=True)
+    state = _previous_host_state(messages, project_id)
+    grant = resolve_execution_grant(text, project_id=project_id, previous=state.get("execution_grant"),
+                                    previous_owners={MANAGED_TURN_TASK})
+    previous_mode = state.get("interaction_mode")
+    interaction_mode = "execution" if grant is not None else infer_interaction_mode(
+        text, previous_mode if previous_mode != "execution" else None)
     result = host_route()
-    if context["interaction_mode"]:
-        result["interaction_mode"] = context["interaction_mode"]
-    return _attach_execution_grant(result, context["execution_grant"])
-
-
-def route_locally(text: str, routing_config: dict[str, Any], *, project_id: str | None, available_skills: set[str]) -> dict[str, Any] | None:
-    result = route_semantically(text, routing_config, project_id=project_id, available_skills=available_skills)
-    return None if result.get("match_type") == "semantic-host-model-required" else result
-
-
-@business_entry("sn-chat", "route")
-def route_semantically(text: str, routing_config: dict[str, Any], *, project_id: str | None, available_skills: set[str], messages: list[dict[str, Any]] | None = None, model_runner: ModelRunner | None = None, history_root: Path = DEFAULT_HISTORY_ROOT) -> dict[str, Any]:
-    messages = messages or []
-    if routing_config["fallback_skill"] is None:
-        return route_host_turn(text, routing_config, project_id=project_id, messages=messages)
-    state = _route_state_from_messages(messages, project_id)
-    catalog = _portable_catalog(available_skills, routing_config, text=text, project_id=project_id, context=state)
-    if not catalog["skills"]:
-        return route_host_turn(text, routing_config, project_id=project_id, messages=messages)
-    context = build_route_context(text=text, project_id=project_id, messages=messages, routing_config=routing_config, history_root=history_root)
-    runtime = _runtime()
-    payload = runtime["route_request"](text, catalog=catalog, context=context, no_model=True)
-    source = "self"
-    if payload["decision"] == "needs_model" and model_runner is not None:
-        try:
-            raw = model_runner(str(payload["prompt"]), str(routing_config["_semantic_routing"]["stage"]), int(routing_config["_semantic_routing"]["model_timeout_seconds"]))
-            payload = runtime["route_request"](text, catalog=catalog, context=context, model_output=raw)
-            source = "host_agent"
-        except (OSError, ValueError, TypeError):
-            payload = runtime["route_request"](text, catalog=catalog, context=context, model_output="invalid")
-            source = "unavailable"
-    result = _portable_to_host(payload, text=text, context=context, routing_config=routing_config, source=source)
-    return attach_intent_family(_attach_execution_grant(result, context.get("execution_grant")), routing_config)
-
-
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Workbench adapter for portable sn-chat")
-    parser.add_argument("--config", default=str(DEFAULT_CONFIG))
-    parser.add_argument("--index", default=str(DEFAULT_INDEX))
-    parser.add_argument("--text", help="input text; omit to read stdin")
-    parser.add_argument("--project")
-    parser.add_argument("--print-prompt", action="store_true")
-    parser.add_argument("--no-model", action="store_true")
-    parser.add_argument("--model-result", type=Path, help="validated by the router: JSON decision from the current host agent")
-    args = parser.parse_args(argv)
-    if args.no_model and args.model_result:
-        parser.error("--no-model and --model-result cannot be combined")
-    from apps.agent.stage_entry import enter_cli
-    enter_cli("sn-chat", args, operation="route")
-    try:
-        config = load_config(Path(args.config).expanduser().resolve(), Path(args.index).expanduser().resolve())
-        text = args.text if args.text is not None else sys.stdin.read()
-        project_id = args.project or infer_project_from_path(Path.cwd())
-        available = configured_available_skills(config, project_id=project_id)
-        if args.print_prompt:
-            print(render_semantic_prompt(text=text, context=build_route_context(text=text, project_id=project_id, messages=[], routing_config=config), routing_config=config, available_skills=available))
-        else:
-            # 当前宿主提供语义决定，仍由既有 catalog、schema 和授权检查准入。
-            model_output = args.model_result.read_text(encoding="utf-8") if args.model_result else None
-            model_runner = (lambda _prompt, _stage, _timeout: model_output) if model_output is not None else None
-            print(json.dumps(route_semantically(text, config, project_id=project_id, available_skills=available, model_runner=model_runner), ensure_ascii=False, indent=2))
-        return 0
-    except (SemanticRoutingError, ValueError, OSError) as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
-        return 2
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+    if interaction_mode:
+        result["interaction_mode"] = interaction_mode
+    return attach_execution_grant(result, grant)

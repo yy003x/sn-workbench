@@ -5,25 +5,16 @@ defaults:
   checks:
   - git-diff-check
 rules:
-- id: wb-chat-routing
+- id: host-turn-envelope
   paths:
-  - skills/internal/sn-chat/**
-  - apps/agent/conf/skill-routing.yaml
   - apps/agent/chat_router.py
-  - apps/agent/skill_router.py
-  - apps/agent/skill_routing_evaluate.py
-  - apps/agent/conf/skill-routing-cases.json
   - apps/api/workbench.py
   - apps/agent/tests/test_chat_router.py
-  - apps/agent/tests/test_skill_router.py
-  - apps/agent/tests/test_skill_routing_regression.py
-  - apps/agent/tests/test_skill_routing_evaluate.py
   - apps/api/tests/test_session_context.py
   tier: contract
   checks:
   - python-compile
-  - skill-execution-policy
-  - wb-chat-routing-tests
+  - host-turn-envelope-tests
 - id: execution-grant-control-plane
   paths:
   - apps/workspace/execution_grant.py
@@ -75,7 +66,6 @@ rules:
   - apps/agent/portable_stages.py
   - apps/agent/conf/schemas/portable-skill-stages.schema.json
   - apps/agent/skill_control_plane.py
-  - apps/agent/conf/skill-routing.yaml
   - apps/agent/conf/schemas/skills-control-plane.schema.json
   - apps/agent/agent_task.py
   - apps/agent/model_dispatch.py
@@ -249,7 +239,6 @@ rules:
   checks:
   - python-compile
   - skill-control-plane-tests
-  - wb-chat-routing-tests
   - wb-instruction-tests
 - id: wb-work-entry
   paths:

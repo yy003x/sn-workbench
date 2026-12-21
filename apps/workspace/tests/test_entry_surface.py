@@ -264,7 +264,7 @@ class DependencyDirectionTest(unittest.TestCase):
     def test_platform_base_module_no_upward_import(self) -> None:
         violations = self._scan_app(
             "apps/workspace/run_journal.py",
-            "from apps.agent import skill_router\n"
+            "from apps.agent import chat_router\n"
             "from apps.workspace.task import service\n"
             "from apps.workspace import paths\n",
         )
@@ -332,7 +332,7 @@ class ProjectAppZoneTest(unittest.TestCase):
     def test_project_app_flags_cross_app_without_exemption(self) -> None:
         violations = self._scan(
             "baigong/apps/lark_runtime/runner.py",
-            "from apps.agent.skill_router import route_request\n"
+            "from apps.agent.chat_router import route_host_turn\n"
             "from apps.knowledge.indexing import rebuild\n",
         )
         rules = {rule for _, rule, _ in violations}

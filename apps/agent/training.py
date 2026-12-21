@@ -227,7 +227,7 @@ def _validate_target_surface(target_type: str, refs: list[str], project_ids: lis
     registry = load_skill_registry()
     registry_root = registry.sources[0].parent.parent
     registration_refs = {source.relative_to(registry_root).as_posix() for source in registry.sources}
-    generated_refs = {"skills/index.json", "apps/agent/conf/skill-routing.yaml"}
+    generated_refs = {"skills/index.json"}
     for ref in refs:
         parts = Path(ref).parts
         if target_type == "memory":

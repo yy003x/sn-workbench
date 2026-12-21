@@ -19,7 +19,6 @@ ROOT = WB_ROOT
 sys.path.insert(0, str(ROOT))
 
 from apps.agent import skill_doctor  # noqa: E402
-from apps.agent import skill_routing_evaluate  # noqa: E402
 
 
 def _write(path: Path, text: str) -> None:
@@ -181,20 +180,13 @@ def test_repo_invariants() -> None:
     graph = skill_doctor.build_graph(skills)
     assert graph["edges"], "引用图谱不应为空"
 
-    cases = skill_routing_evaluate.load_cases(skill_routing_evaluate.DEFAULT_CASES)
-    predictions = skill_routing_evaluate.load_predictions(
-        skill_routing_evaluate.DEFAULT_PREDICTIONS
-    )
-    result = skill_routing_evaluate.evaluate(cases, predictions=predictions, fixture=True)
-    assert result["passed"], f"portable routing 回归失败: {result}"
-
 
 def test_project_source_references_keep_full_coordinate() -> None:
     from dataclasses import replace
     caller = next(skill for skill in skill_doctor.load_skills() if skill.name == "sn-memory")
     reference = "skills/internal/sn-finalize/references/closeout-contract.md"
-    entry = "skills/internal/sn-chat/SKILL.md"
-    script = "skills/internal/sn-chat/scripts/route.py"
+    entry = "skills/internal/sn-rules/SKILL.md"
+    script = "skills/internal/sn-rules/scripts/rules.py"
     fixture = replace(caller, body=f"`{reference}` `{entry}` `{script}`")
     assert skill_doctor.extract_doc_refs(fixture) == [(reference, ROOT / reference)]
     assert skill_doctor.extract_skill_file_refs(fixture) == [(entry, ROOT / entry)]

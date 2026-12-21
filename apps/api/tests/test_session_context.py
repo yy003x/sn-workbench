@@ -1,24 +1,13 @@
 from __future__ import annotations
 
 import unittest
-from functools import partial
-from pathlib import Path
-from tempfile import TemporaryDirectory
+import json
 from unittest.mock import patch
 
-from apps.agent.skill_router import load_config
-from apps.agent.tests.routing_fixtures import published_routing
 from apps.api import workbench
 
 
 class SessionContextTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls) -> None:
-        root = TemporaryDirectory()
-        cls.addClassCleanup(root.cleanup)
-        routing, catalog = published_routing(Path(root.name), set())
-        cls.enterClassContext(patch.object(workbench, "load_skill_routing_config", partial(load_config, routing, catalog_path=catalog)))
-
     def test_pending_state_comes_from_runtime_attempts(self) -> None:
         view = {
             "attempts": [
@@ -80,15 +69,6 @@ class SessionContextTest(unittest.TestCase):
         history = FakeSnCLI()
         with patch.object(workbench, "HISTORY_RUNTIME", history), patch.object(
             workbench, "workbench_config", return_value={"chat_provider": "cli", "chat_profile": "cx"},
-        ), patch.object(
-            workbench,
-            "route_semantically",
-            return_value={
-                "decision": "chat",
-                "skill": "sn-chat",
-                "mode": "triage",
-                "match_type": "semantic-model-fallback",
-            },
         ):
             detail = workbench.get_session("chat-abc123abc123")
             submission = workbench.add_message(
@@ -109,7 +89,7 @@ class SessionContextTest(unittest.TestCase):
         self.assertEqual(submission["runtime"]["run_id"], "turn-2")
         self.assertNotIn("skill", submission["routing"])
 
-    def test_exact_route_is_injected_for_provider_but_hidden_from_history_view(self) -> None:
+    def test_legacy_skill_envelope_stays_readable_but_is_not_reissued(self) -> None:
         routing = {
             "decision": "direct",
             "skill": "wb-work",
@@ -119,18 +99,24 @@ class SessionContextTest(unittest.TestCase):
             "match_type": "exact-phrase",
         }
         original = "看下当前项目实现了什么功能"
-
-        routed = workbench._routed_content(original, routing)
-        normalized = workbench._normalize_history_message(
-            {"message_id": "m1", "role": "user", "content": routed}
+        legacy = (
+            workbench.ROUTED_CONTENT_PREFIX
+            + json.dumps(routing, ensure_ascii=False, separators=(",", ":"))
+            + workbench.ROUTED_CONTENT_SEPARATOR
+            + original
         )
 
-        self.assertTrue(routed.startswith(workbench.ROUTED_CONTENT_PREFIX))
-        self.assertIn('"skill":"wb-work"', routed)
+        normalized = workbench._normalize_history_message(
+            {"message_id": "m1", "role": "user", "content": legacy}
+        )
+        routed = workbench._routed_content(original, routing)
+
         self.assertEqual(normalized["content"], original)
         self.assertEqual(normalized["routing"]["workflow"], "understand")
-        self.assertNotIn("closeout", normalized["routing"])
-        self.assertNotIn("record-result", routed)
+        self.assertTrue(routed.startswith(workbench.ROUTED_CONTENT_PREFIX))
+        self.assertNotIn('"skill"', routed)
+        self.assertNotIn("closeout", routed)
+        self.assertIn("由当前宿主直接处理用户请求", routed)
 
     def test_retired_exact_phrase_reaches_the_host_before_runtime_submission(self) -> None:
         class FakeSnCLI:
@@ -169,10 +155,6 @@ class SessionContextTest(unittest.TestCase):
             workbench,
             "workbench_config",
             return_value={"chat_provider": "cli", "chat_profile": "cx"},
-        ), patch.object(
-            workbench,
-            "route_semantically",
-            side_effect=AssertionError("exact route 不应调用语义模型"),
         ):
             result = workbench.add_message(
                 "chat-route",
@@ -203,29 +185,29 @@ class SessionContextTest(unittest.TestCase):
                 },
             }
         ]
-        with patch.object(
-            workbench,
-            "route_semantically",
-            side_effect=AssertionError("exact operator route 不应进入 continuation/semantic"),
-        ):
-            result = workbench._route_message(
-                "提交当前未提交代码",
-                "global",
-                messages,
-            )
+        result = workbench._route_message(
+            "提交当前未提交代码",
+            "global",
+            messages,
+        )
 
         self.assertEqual(result["decision"], "host")
         self.assertNotIn("skill", result)
 
     def test_add_message_preserves_history_and_skips_retired_semantic_router(self) -> None:
-        prior = workbench._routed_content(
-            "先给方案",
-            {
-                "decision": "direct",
-                "skill": "wb-plan",
-                "interaction_mode": "proposal-only",
-                "match_type": "semantic-model",
-            },
+        prior = (
+            workbench.ROUTED_CONTENT_PREFIX
+            + json.dumps(
+                {
+                    "decision": "direct",
+                    "skill": "wb-plan",
+                    "interaction_mode": "proposal-only",
+                    "match_type": "semantic-model",
+                },
+                separators=(",", ":"),
+            )
+            + workbench.ROUTED_CONTENT_SEPARATOR
+            + "先给方案"
         )
 
         class FakeSnCLI:
@@ -260,38 +242,18 @@ class SessionContextTest(unittest.TestCase):
                 self.submitted = kwargs["content"]
                 return {"run_id": "turn-semantic", "state": "pending"}
 
-        semantic_result = {
-            "decision": "direct",
-            "skill": "wb-work",
-            "mode": "implement",
-            "match_type": "semantic-model",
-            "router_source": "cx-adv",
-            "confidence": 0.96,
-            "margin": 0.70,
-            "interaction_mode": "execution",
-            "active_owner": {
-                "skill": "wb-work",
-                "mode": "implement",
-                "workflow": None,
-            },
-        }
         history = FakeSnCLI()
         with patch.object(workbench, "HISTORY_RUNTIME", history), patch.object(
             workbench,
             "workbench_config",
             return_value={"chat_provider": "cli", "chat_profile": "cx"},
-        ), patch.object(
-            workbench,
-            "route_semantically",
-            return_value=semantic_result,
-        ) as semantic_route:
+        ):
             result = workbench.add_message(
                 "chat-semantic",
                 "按照上面的方案开始编码",
                 project="global",
             )
 
-        semantic_route.assert_not_called()
         self.assertEqual(workbench.decode_routed_content(prior)[1]["skill"], "wb-plan")
         self.assertNotIn("skill", result["routing"])
         visible, routed = workbench.decode_routed_content(history.submitted)
@@ -346,15 +308,6 @@ class SessionContextTest(unittest.TestCase):
             workbench, "_conversation_workspace", return_value=workspace,
         ), patch.object(workbench.projects, "resolve_project", return_value=scope), patch.object(
             workbench.projects, "project_info", return_value={"root": "/workspace"},
-        ), patch.object(
-            workbench,
-            "route_semantically",
-            return_value={
-                "decision": "chat",
-                "skill": "sn-chat",
-                "mode": "answer",
-                "match_type": "semantic-model",
-            },
         ):
             detail = workbench.create_session(
                 first_message="第一轮原始输入",

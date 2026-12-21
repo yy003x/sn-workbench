@@ -15,6 +15,16 @@ from apps.api.tests.runtime_fixture import ProjectWorkbenchFixture
 from apps.api.schemas import RuntimeConfigRequest, StartRuntimeRequest
 
 
+
+def _legacy_envelope(content: str, routing: dict) -> str:
+    """Build a history envelope written before host turns stopped routing to Skills."""
+    return (
+        workbench.ROUTED_CONTENT_PREFIX
+        + json.dumps(routing, ensure_ascii=False, separators=(",", ":"))
+        + workbench.ROUTED_CONTENT_SEPARATOR
+        + content
+    )
+
 class WorkbenchAgentApiTest(unittest.TestCase):
     def test_public_session_dtos_use_current_ids_without_transition_aliases(self) -> None:
         message = workbench._normalize_history_message({
@@ -44,10 +54,9 @@ class WorkbenchAgentApiTest(unittest.TestCase):
             self.assertNotIn("provider_profile", payload)
 
     def test_nested_message_hides_route_envelope_and_exposes_usage(self) -> None:
-        content = workbench._routed_content(
+        content = _legacy_envelope(
             "修复这个问题",
-            {"decision": "direct", "skill": "wb-work"},
-            "global",
+            {"decision": "direct", "skill": "wb-work", "project_id": "global"},
         )
         message = workbench._normalize_history_message({
             "sequence": 3,
@@ -179,10 +188,9 @@ class WorkbenchAgentApiTest(unittest.TestCase):
             "session": {"session_id": "session_1", "profile_id": "cx-deep"},
             "messages": [{
                 "role": "user",
-                "content": workbench._routed_content(
+                "content": _legacy_envelope(
                     "按照方案实现",
-                    {"skill": "wb-work", "mode": "implement"},
-                    "global",
+                    {"skill": "wb-work", "mode": "implement", "project_id": "global"},
                 ),
             }],
             "events": [],
@@ -484,7 +492,7 @@ class WorkbenchAgentApiTest(unittest.TestCase):
         ), patch.object(
             workbench,
             "_route_message",
-            return_value={"decision": "chat", "skill": "sn-chat"},
+            return_value={"decision": "host", "match_type": "host", "router_source": "host"},
         ), patch.object(
             workbench,
             "agent_payload",
@@ -533,7 +541,7 @@ class WorkbenchAgentApiTest(unittest.TestCase):
                 "cwd": "/workspace/global",
                 "input": workbench._routed_content(
                     "立即轮询",
-                    {"skill": "sn-chat", "project_id": "global"},
+                    {"decision": "host", "project_id": "global"},
                     "global",
                 ),
             },
@@ -651,7 +659,7 @@ class WorkbenchAgentApiTest(unittest.TestCase):
         ), patch.object(
             workbench,
             "_route_message",
-            return_value={"decision": "chat", "skill": "sn-chat"},
+            return_value={"decision": "host", "match_type": "host", "router_source": "host"},
         ), patch.object(
             workbench,
             "agent_payload",

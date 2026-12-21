@@ -25,7 +25,6 @@ Secret 只写根 `.env` 或外部 secret store，不写任何 YAML。`~/.sn/conf
 | `apps/workspace/conf/managers.yaml` | manager 入口、实现 owner 和默认项目等固定机器数据 |
 | `apps/workspace/conf/lifecycle.yaml` | Repo 瘦身的固定 domain adapter、安全排除和归档协议 |
 | `apps/agent/conf/runtime.yaml` | sn-cli Runtime 兼容契约 |
-| `apps/agent/conf/skill-routing.yaml` | 从 `configs/skills.yaml` 生成的 Routing compatibility view，不人工修改 |
 | `apps/agent/conf/validation-selection.yaml` | task-owned 文件到固定验证 check 的机器选择契约 |
 
 机器协议需要演进时可以使用 `schema_version`；人工 YAML 默认禁止该字段，唯一例外是作为 Skill control plane 的 `configs/skills.yaml`。

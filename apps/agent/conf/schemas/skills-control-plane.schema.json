@@ -24,7 +24,7 @@
     },
     "control_plane": {
       "type": "object",
-      "required": ["lifecycle", "projections", "routing", "adapters"],
+      "required": ["lifecycle", "projections", "adapters"],
       "properties": {
         "lifecycle": {
           "type": "object",
@@ -50,7 +50,6 @@
           },
           "additionalProperties": false
         },
-        "routing": {"type": "object"},
         "adapters": {"type": "object"},
         "legacy": {"type": "object"}
       },

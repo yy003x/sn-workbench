@@ -1,27 +1,24 @@
 #!/usr/bin/env python3
-"""Validate global Skill registration and render routing compatibility.
+"""Validate global Skill registration.
 
 Business Stage contracts live in their authoritative Public, Workbench, or
 Project Skill Source.
-This global control plane owns structural Scope identity, dependencies,
-routing, and the inventory of optional execution extensions.  Source and
-Host projection paths are derived by sn-create-skill governance.
+This global control plane owns structural Scope identity, dependencies and
+the inventory of optional execution extensions.  Source and Host projection
+paths are derived by sn-create-skill governance.  Host turns are never routed
+to a Skill, so the control plane carries no routing table.
 """
 from __future__ import annotations
 
 import argparse
-import copy
 import json
-import os
 import re
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
 
 import yaml
 
-from apps.agent.routing_normalization import normalize_phrase
 from apps.agent import portable_stages, skill_scope
 from apps.workspace.paths import WB_ROOT, display_path
 from apps.workspace.skill_access import workbench_skill_view
@@ -32,19 +29,20 @@ DEFAULT_CONFIG = WB_ROOT / "configs" / "skills.yaml"
 SCHEMA_PATH = (
     WB_ROOT / "apps" / "agent" / "conf" / "schemas" / "skills-control-plane.schema.json"
 )
-GENERATED_HEADER = "# GENERATED FROM configs/skills.yaml; DO NOT EDIT.\n"
 SKILL_RE = re.compile(r"^[a-z][a-z0-9-]*$")
 
 CATEGORIES = {"public", "internal_service", "internal_adapter", "scoped_service", "legacy"}
 VISIBILITIES = {"public", "developer", "hidden", "legacy"}
 SEMANTIC_MODES = {"global", "gated", "scoped", "never"}
-ROUTE_KINDS = {"business", "operator", "migration"}
 EXPLICIT_MODES = {"allow", "gated", "operator", "legacy", "deny"}
 OWNERSHIP_MODES = {"global", "scoped", "never"}
 SCOPE_KINDS = {"global", "host", "project", "internal", "legacy"}
-GENERATED_PATHS = {
-    "routing": WB_ROOT / "apps" / "agent" / "conf" / "skill-routing.yaml",
-}
+RETIRED_ROUTING_ARTIFACTS = (
+    WB_ROOT / "apps" / "agent" / "conf" / "skill-routing.yaml",
+    WB_ROOT / "apps" / "agent" / "conf" / "skill-routing-cases.json",
+    WB_ROOT / "apps" / "agent" / "skill_router.py",
+    WB_ROOT / "skills" / "internal" / "sn-chat",
+)
 RETIRED_EXECUTION_ARTIFACTS = (
     WB_ROOT / "configs" / "skills-execution.yaml",
     WB_ROOT / "apps" / "agent" / "conf" / "schemas" / "skill-execution.schema.json",
@@ -80,7 +78,6 @@ class ControlPlaneReport:
     project_count: int
     invalid_count: int
     stage_count: int
-    generated_count: int
 
     def as_dict(self) -> dict[str, int]:
         return {
@@ -89,7 +86,6 @@ class ControlPlaneReport:
             "project_count": self.project_count,
             "invalid_count": self.invalid_count,
             "stage_count": self.stage_count,
-            "generated_count": self.generated_count,
         }
 
 
@@ -246,7 +242,7 @@ def _validate_native_skill(skill: str, raw: dict[str, Any]) -> None:
         raise SkillControlPlaneError(
             f"{skill}: internal_service cannot enter semantic ownership"
         )
-    if category == "public" and skill != "sn-chat":
+    if category == "public":
         if (visibility, semantic, explicit, canonical, scope_kind) != (
             "public",
             "global",
@@ -257,10 +253,6 @@ def _validate_native_skill(skill: str, raw: dict[str, Any]) -> None:
             raise SkillControlPlaneError(
                 f"{skill}: public business owner fields are inconsistent"
             )
-    if skill == "sn-chat" and (semantic != "never" or canonical != "never"):
-        raise SkillControlPlaneError(
-            "sn-chat must remain an entry router, not a canonical owner"
-        )
     if category == "scoped_service":
         if semantic not in {"gated", "scoped"} or canonical != "scoped":
             raise SkillControlPlaneError(
@@ -348,77 +340,6 @@ def _validate_relationships(skills: dict[str, Any]) -> None:
                 raise SkillControlPlaneError(f"{name}: only handoff_to declares grant_policy")
 
 
-def _validate_routes(routing: dict[str, Any], skills: dict[str, Any]) -> None:
-    route_kinds = _mapping(routing.get("route_kinds"), "control_plane.routing.route_kinds")
-    routes = routing.get("routes")
-    if not isinstance(routes, list):
-        raise SkillControlPlaneError("control_plane.routing.routes must be an array")
-    route_ids: set[str] = set()
-    phrases: dict[str, str] = {}
-    for index, route_value in enumerate(routes):
-        route = _mapping(route_value, f"control_plane.routing.routes[{index}]")
-        route_id = _string(route.get("id"), f"control_plane.routing.routes[{index}].id")
-        if route_id in route_ids:
-            raise SkillControlPlaneError(f"duplicate route id: {route_id}")
-        route_ids.add(route_id)
-        kind = _enum(
-            route.get("kind", route_kinds.get(route_id)),
-            ROUTE_KINDS,
-            f"control_plane.routing.routes.{route_id}.kind",
-        )
-        target = _mapping(route.get("target"), f"control_plane.routing.routes.{route_id}.target")
-        skill = _string(target.get("skill"), f"control_plane.routing.routes.{route_id}.target.skill")
-        if skill == "wb-design":
-            raise SkillControlPlaneError("wb-design live route remains")
-        if skill not in skills:
-            raise SkillControlPlaneError(f"route {route_id} references missing Skill: {skill}")
-        if skills[skill]["structure"]["scope"] == "project":
-            policy = _project_routing_policy(skill, skills[skill])
-            if policy["explicit_user"] == "deny":
-                raise SkillControlPlaneError(f"route {route_id}: hidden project owner cannot be a user target")
-        if skill.startswith(("wb-", "sn-")):
-            category = skills[skill]["taxonomy"]["category"]
-            canonical = skills[skill]["ownership"]["canonical"]
-            if kind == "operator" and canonical != "never" and skill != "sn-cli-ops":
-                raise SkillControlPlaneError(
-                    f"route {route_id}: operator target must not be canonical owner"
-                )
-            if category == "internal_adapter":
-                raise SkillControlPlaneError(f"route {route_id}: adapter cannot be a target")
-            if kind == "business" and category in {"internal_service", "legacy"}:
-                raise SkillControlPlaneError(
-                    f"route {route_id}: {category} cannot use business route"
-                )
-            if kind == "operator" and category not in {
-                "internal_service",
-                "scoped_service",
-            }:
-                raise SkillControlPlaneError(
-                    f"route {route_id}: operator target category is invalid"
-                )
-            if kind == "migration" and category != "legacy":
-                raise SkillControlPlaneError(
-                    f"route {route_id}: migration route requires legacy target"
-                )
-            if category == "legacy" and kind != "migration":
-                raise SkillControlPlaneError(f"route {route_id}: legacy target requires migration kind")
-        exact = route.get("exact_phrases")
-        if not isinstance(exact, list) or not exact:
-            raise SkillControlPlaneError(f"route {route_id}: exact_phrases must be non-empty")
-        for phrase_value in exact:
-            phrase = _string(phrase_value, f"route {route_id}.exact_phrases")
-            normalized = normalize_phrase(phrase)
-            if normalized in phrases:
-                raise SkillControlPlaneError(
-                    f"duplicate exact phrase in {phrases[normalized]} and {route_id}: {phrase}"
-                )
-            phrases[normalized] = route_id
-    if set(route_kinds) != route_ids:
-        raise SkillControlPlaneError(
-            "control_plane.routing.route_kinds must exactly match route ids"
-        )
-
-
 def _validate_adapters(control: dict[str, Any], skills: dict[str, Any]) -> None:
     adapters = _mapping(control.get("adapters"), "control_plane.adapters")
     for adapter, raw_value in adapters.items():
@@ -470,7 +391,8 @@ def load_control_plane(path: Path = DEFAULT_CONFIG) -> dict[str, Any]:
             _project_routing_policy(skill, raw)
     _validate_relationships(skills)
     _validate_adapters(control, skills)
-    _validate_routes(_mapping(control.get("routing"), "control_plane.routing"), skills)
+    if "routing" in control:
+        raise SkillControlPlaneError("control_plane.routing is retired; host turns are not routed to Skills")
     try:
         identities = skill_scope.identities_from_payload(payload)
     except skill_scope.SkillScopeError as exc:
@@ -495,126 +417,14 @@ def load_control_plane(path: Path = DEFAULT_CONFIG) -> dict[str, Any]:
     return payload
 
 
-def compatibility_view(path: Path = DEFAULT_CONFIG) -> dict[str, dict[str, Any]]:
-    payload = load_control_plane(path)
-    result: dict[str, dict[str, Any]] = {}
-    for skill, raw in payload["skills"].items():
-        if skill.startswith(("wb-", "sn-")):
-            deployment = workbench_skill_view(raw, context=f"skills.{skill}")
-            result[skill] = {
-                "status": "native_v4",
-                **copy.deepcopy(deployment),
-            }
-        else:
-            result[skill] = {
-                "status": "compat",
-                "source_schema": "project",
-                "enabled": raw.get("enabled"),
-                "structure": copy.deepcopy(raw.get("structure")),
-                "projects": copy.deepcopy(raw.get("projects", [])),
-                "owner": raw.get("owner"),
-            }
-    return result
-
-
-def _routing_compatibility_view(payload: Mapping[str, Any]) -> dict[str, Any]:
-    document = copy.deepcopy(payload["control_plane"]["routing"])
-    route_kinds = document.pop("route_kinds", {})
-    retired = skill_scope.retired_host_skills(payload)
-    document["retired_skills"] = sorted(retired)
-    document["routes"] = [route for route in document["routes"] if route["target"]["skill"] not in retired]
-    for field in ("automatic_skills", "explicit_only_skills", "semantic_only_skills"):
-        document[field] = [name for name in document.get(field, []) if name not in retired]
-    families = []
-    for family in document["intent_families"]:
-        members = [name for name in family["skills"] if name not in retired]
-        if members:
-            family["skills"] = members
-            if family["entry_skill"] in retired:
-                family["entry_skill"] = members[0]
-            families.append(family)
-    document["intent_families"] = families
-    if document.get("fallback_skill") in retired:
-        document["fallback_skill"] = None
-        document["semantic_routing"]["enabled"] = False
-    for route in document.get("routes", []):
-        if "kind" not in route:
-            route["kind"] = route_kinds[route["id"]]
-    document["skill_policies"] = {
-        skill: {
-            "category": deployment["taxonomy"]["category"],
-            "visibility": deployment["visibility"],
-            "semantic": deployment["routing"]["semantic"],
-            "object_gate": copy.deepcopy(deployment["routing"].get("object_gate")),
-            "explicit_user": deployment["invocation"]["explicit_user"],
-            "canonical": deployment["ownership"]["canonical"],
-            "scope": deployment["scope"]["kind"],
-            "projects": copy.deepcopy(deployment.get("projects", [])),
-        }
-        for skill, raw in payload["skills"].items()
-        for deployment in [workbench_skill_view(raw, context=f"skills.{skill}")]
-        if skill.startswith(("wb-", "sn-"))
-    }
-    document.setdefault("schema_version", 1)
-    document["skill_policies"].update({
-        skill: _project_routing_policy(skill, raw)
-        for skill, raw in payload["skills"].items()
-        if raw["structure"]["scope"] == "project"
-    })
-    return document
-
-
-def routing_compatibility_view(path: Path = DEFAULT_CONFIG) -> dict[str, Any]:
-    """Return the legacy router view directly from the v2 control plane."""
-
-    return _routing_compatibility_view(load_control_plane(path))
-
-
-def _render_routing(payload: Mapping[str, Any]) -> str:
-    document = _routing_compatibility_view(payload)
-    # Keep the legacy reader payload stable: route kind is v2 metadata consumed
-    # by the M2 router and harmless to the current parser.
-    return GENERATED_HEADER + yaml.safe_dump(document, allow_unicode=True, sort_keys=False)
-
-
-def rendered_artifacts(payload: Mapping[str, Any]) -> dict[Path, str]:
-    return {
-        GENERATED_PATHS["routing"]: _render_routing(payload),
-    }
-
-
-def _atomic_write(path: Path, content: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
-    temp_path = Path(temporary)
-    try:
-        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-            handle.write(content)
-            handle.flush()
-            os.fsync(handle.fileno())
-        temp_path.replace(path)
-    finally:
-        temp_path.unlink(missing_ok=True)
-
-
-def write_generated(payload: Mapping[str, Any]) -> tuple[Path, ...]:
-    artifacts = rendered_artifacts(payload)
-    for path, content in artifacts.items():
-        _atomic_write(path, content)
-    return tuple(artifacts)
-
-
 def check_generated(payload: Mapping[str, Any]) -> list[str]:
+    """Report retired artifacts that must not reappear in the live tree."""
+
+    del payload
     issues: list[str] = []
-    artifacts = rendered_artifacts(payload)
-    for path, expected in artifacts.items():
-        try:
-            actual = path.read_text(encoding="utf-8")
-        except FileNotFoundError:
-            issues.append(f"missing generated artifact: {display_path(path)}")
-            continue
-        if actual != expected:
-            issues.append(f"generated artifact diverged: {display_path(path)}")
+    for retired_path in RETIRED_ROUTING_ARTIFACTS:
+        if retired_path.exists():
+            issues.append(f"retired Skill routing artifact remains: {display_path(retired_path)}")
     for retired_path in RETIRED_EXECUTION_ARTIFACTS:
         if retired_path.exists():
             issues.append(
@@ -652,7 +462,6 @@ def report(payload: Mapping[str, Any]) -> ControlPlaneReport:
         project_count=counts["project"],
         invalid_count=0,
         stage_count=len(portable_stages.stage_ids()),
-        generated_count=len(rendered_artifacts(payload)),
     )
 
 
@@ -662,15 +471,10 @@ def main(argv: list[str] | None = None) -> int:
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("validate")
     subparsers.add_parser("doctor")
-    subparsers.add_parser("generate")
     subparsers.add_parser("check-generated")
     args = parser.parse_args(argv)
     try:
         payload = load_control_plane(Path(args.config).resolve())
-        if args.command == "generate":
-            written = write_generated(payload)
-            print(json.dumps({"written": [display_path(path) for path in written]}, ensure_ascii=False, indent=2))
-            return 0
         if args.command == "check-generated":
             issues = check_generated(payload)
             if issues:

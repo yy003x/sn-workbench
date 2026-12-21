@@ -21,7 +21,7 @@
 
 ## 当前事实源
 
-- Skill structure Scope、dependency、taxonomy、visibility、routing eligibility、exact route 与业务 scope 的全仓配置清单为 `configs/skills.yaml`，显式装配各 Skill owner 配置；只有 `apps/agent/conf/skill-routing.yaml` 是 generated compatibility view。业务 Stage contract 归对应 Public/Workbench/Project Skill Source，执行扩展部署策略归各自 skill-local config。
+- Skill structure Scope、dependency、taxonomy、visibility 与业务 scope 的全仓配置清单为 `configs/skills.yaml`，显式装配各 Skill owner 配置；不再包含路由表。业务 Stage contract 归对应 Public/Workbench/Project Skill Source，执行扩展部署策略归各自 skill-local config。
 - 安全与授权解释：`rules/core-safety.md`；interaction mode 的 Host 实现：`apps/agent/chat_router.py`。
 - Skill 注册、结构 Scope、依赖与数据契约：`configs/skills.yaml` 清单及其 owner 配置；生成索引：`skills/index.json`；Scope/Projection contract：`skills/internal/sn-create-skill/references/workbench-skill-contract.md`。
 - Stage 的业务 contract/prompt/schema/reference/validator 归其唯一 Source（`skills/public/`、`skills/internal/` 或现有 `<project>/skills/`）；Stage 只声明 business contract 与 optional execution hints，不声明 executor/provider/model/profile/tool/effort。Host/Workbench 决定执行方式，live extension config、profile 与 installed binary 仍需实时检查。
@@ -38,9 +38,9 @@
 - 创建治理归 sn-create-skill；用户级通用创建使用宿主原生 creator。执行器为 host、subagent、headless；runner/profile 属部署，不写进 Stage。
 - 详细准入、执行、失败与迁移约束归 skills/internal/sn-create-skill/references/workbench-skill-contract.md，不复制成另一套配置。
 
-## 路由与 Skill contract
+## 宿主回合与 Skill contract
 
-- 宿主只对已发布且在当前作用域内的 Skill 处理显式点名、整句短语和工作流续接。`configs/wb-projections.yaml` 的 `retired_skills` 中的身份退出宿主发现和路由。没有已发布的兜底入口时，日常请求由宿主直接处理，历史会话中的 owner 不会重新激活。
+- 每轮对话都由宿主直接处理，Workbench 不再把输入路由到 Skill；`apps/agent/chat_router.py` 只生成 `interaction_mode` 与 execution grant 信封。`configs/wb-projections.yaml` 的 `retired_skills` 中的身份退出宿主发现，历史会话中的 owner 不会重新激活。
 - `configs/skills.yaml` 是 Skill control plane 唯一装配清单；各字段由清单指向的 owner 配置唯一持有；`structure.scope/project/dependencies` 决定 Source、依赖边界和 Codex Projection，既有 routing/taxonomy/业务 `scope` 保持原语义。`.agents/skills` 只是 owned symlink Projection，绝不作为 Source；其 lifecycle 只由 `sn-create-skill` 管理。`skills/index.json` 由 `.bin/agent_python -m apps.agent.skill_index` 生成。
 - `sn-model` 只负责其它 skill 的内部 model/profile 分发，不竞争业务意图，不持有业务授权；业务 prompt、证据、写入与输出契约归调用 owner。
 - workflow/skill 必须声明 owner、scope、输入、产物、外部副作用、幂等/重试、机器门禁、阻断状态和完成信号。只写“需要确认”而未标记不可代理人类决策时，默认表示动作必须匹配当前执行授权域，不表示新增一次对话确认。

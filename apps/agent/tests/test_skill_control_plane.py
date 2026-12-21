@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Workbench Skill v4 registration, Scope, and routing tests."""
+"""Workbench Skill v4 registration and Scope tests."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ class SkillControlPlaneTests(unittest.TestCase):
             )
             return skill_control_plane.load_control_plane(path)
 
-    def test_live_counts_and_compatibility_views(self) -> None:
+    def test_live_counts(self) -> None:
         report = skill_control_plane.report(self.payload)
 
         scopes = [spec["structure"]["scope"] for spec in self.payload["skills"].values()]
@@ -51,12 +51,8 @@ class SkillControlPlaneTests(unittest.TestCase):
         self.assertEqual(report.project_count, scopes.count("project"))
         self.assertEqual(report.invalid_count, 0)
         self.assertEqual(report.stage_count, len(portable_stages.stage_ids()))
-        view = skill_control_plane.compatibility_view()
-        self.assertNotIn("book-campaign-operations", view)
-        self.assertEqual(view["wb-plan"]["status"], "native_v4")
-        self.assertNotIn("lark", view)
-        self.assertNotIn("stock", view)
-        self.assertNotIn("paper-trade", view)
+        for name in ("book-campaign-operations", "lark", "stock", "paper-trade"):
+            self.assertNotIn(name, self.payload["skills"])
 
     def test_projection_home_environments_have_one_canonical_array(self) -> None:
         environments = skill_scope.projection_home_environments_from_payload(
@@ -88,8 +84,7 @@ class SkillControlPlaneTests(unittest.TestCase):
             records["sn-model"]["taxonomy_category"], "internal_adapter"
         )
         self.assertNotIn("lark", records)
-        self.assertEqual(records["sn-chat"]["scope"], "workbench")
-        self.assertEqual(records["sn-chat"]["source"], "skills/internal/sn-chat")
+        self.assertNotIn("sn-chat", records)
         retired = set(self.payload["control_plane"]["projections"].get("retired_skills", []))
         for name, record in records.items():
             self.assertEqual(record["host_retired"], name in retired)
@@ -102,14 +97,21 @@ class SkillControlPlaneTests(unittest.TestCase):
             self.assertEqual(records[name]["source"], f"skills/public/{name}")
             self.assertTrue(records[name]["enabled"])
 
-    def test_generated_compatibility_views_match_single_source(self) -> None:
+    def test_retired_routing_artifacts_stay_absent(self) -> None:
         self.assertEqual(skill_control_plane.check_generated(self.payload), [])
-        self.assertEqual(len(skill_control_plane.rendered_artifacts(self.payload)), 1)
+        self.assertNotIn("routing", self.payload["control_plane"])
+        self.assertFalse((ROOT / "apps/agent/conf/skill-runtime.yaml").exists())
+        self.assertFalse((ROOT / "apps/agent/skill_projection.py").exists())
 
-    def test_hidden_project_policy_cannot_enter_user_routing(self) -> None:
-        policy = skill_control_plane.routing_compatibility_view()["skill_policies"]
-        self.assertEqual(policy["sn-model"]["explicit_user"], "deny")
-        self.assertNotIn("lark-interview-flow", policy)
+    def test_routing_table_cannot_return(self) -> None:
+        def mutate(payload: dict) -> None:
+            payload["control_plane"]["routing"] = {"routes": []}
+
+        with self.assertRaisesRegex(
+            skill_control_plane.SkillControlPlaneError,
+            "control_plane.routing is retired",
+        ):
+            self._load_mutation(mutate)
 
     def test_typed_handoffs_are_not_structural_dependencies(self) -> None:
         skills = copy.deepcopy(self.payload["skills"])
@@ -123,33 +125,6 @@ class SkillControlPlaneTests(unittest.TestCase):
         skills["sn-memory"]["structure"].update(scope="project", project="example")
         with self.assertRaisesRegex(skill_control_plane.SkillControlPlaneError, "cross-project"):
             skill_control_plane._validate_relationships(skills)
-
-    def test_source_mode_compatibility_views_match_generated_files(self) -> None:
-        routing = yaml.safe_load(
-            skill_control_plane.GENERATED_PATHS["routing"].read_text(encoding="utf-8")
-        )
-        self.assertEqual(skill_control_plane.routing_compatibility_view(), routing)
-        self.assertFalse((ROOT / "apps/agent/conf/skill-runtime.yaml").exists())
-        self.assertFalse((ROOT / "apps/agent/skill_projection.py").exists())
-
-    def test_unicode_equivalent_duplicate_phrase_fails_source_validation(self) -> None:
-        def mutate(payload: dict) -> None:
-            route = next(
-                item for item in payload["control_plane"]["routing"]["routes"]
-                if item["id"] == "cli-ops"
-            )
-            phrase = route["exact_phrases"][0]
-            fullwidth = "".join(
-                chr(ord(char) + 0xFEE0) if 33 <= ord(char) <= 126 else char
-                for char in phrase
-            )
-            route["exact_phrases"].append(fullwidth)
-
-        with self.assertRaisesRegex(
-            skill_control_plane.SkillControlPlaneError,
-            "duplicate exact phrase",
-        ):
-            self._load_mutation(mutate)
 
     def test_wb_design_cannot_return_as_live_registration(self) -> None:
         def mutate(payload: dict) -> None:
@@ -232,19 +207,6 @@ class SkillControlPlaneTests(unittest.TestCase):
         self.assertNotIn("sn-subagent", serialized)
         self.assertNotIn("sn-model", serialized)
 
-    def test_wb_chat_is_a_portable_entry_router_not_a_canonical_owner(self) -> None:
-        chat = self.payload["skills"]["sn-chat"]
-        self.assertEqual(
-            chat["taxonomy"],
-            {"category": "public", "role": "entry_router"},
-        )
-        self.assertEqual(chat["routing"]["semantic"], "never")
-        self.assertEqual(chat["ownership"]["canonical"], "never")
-        self.assertEqual(
-            {stage for stage in portable_stages.stage_ids() if stage.startswith("sn-chat.")},
-            {"sn-chat.route", "sn-chat.refresh"},
-        )
-
     def test_internal_adapter_cannot_enter_semantic_pool(self) -> None:
         def mutate(payload: dict) -> None:
             payload["skills"]["sn-subagent"]["routing"]["semantic"] = "global"
@@ -252,16 +214,6 @@ class SkillControlPlaneTests(unittest.TestCase):
         with self.assertRaisesRegex(
             skill_control_plane.SkillControlPlaneError,
             "internal_adapter requires",
-        ):
-            self._load_mutation(mutate)
-
-    def test_internal_service_cannot_use_business_route(self) -> None:
-        def mutate(payload: dict) -> None:
-            payload["control_plane"]["routing"]["route_kinds"]["git"] = "business"
-
-        with self.assertRaisesRegex(
-            skill_control_plane.SkillControlPlaneError,
-            "internal_service cannot use business route",
         ):
             self._load_mutation(mutate)
 

@@ -21,7 +21,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args or args[0] in {"-h", "--help"}:
         print(
             "usage: python -m apps.agent "
-            "{finalize|learning|rules|doctor|context|skills|skill-route|skill-index|skill-doctor|skill-governance|skill-routing-evaluate|tools} ..."
+            "{finalize|learning|rules|doctor|context|skills|skill-index|skill-doctor|skill-governance|tools} ..."
         )
         return 0
     command, rest = args[0], args[1:]
@@ -55,18 +55,6 @@ def main(argv: list[str] | None = None) -> int:
         from apps.agent import skill_governance
 
         return skill_governance.main(rest)
-    if command in {"skill-routing-regression", "routing-regression"}:
-        from apps.agent import skill_routing_regression
-
-        return skill_routing_regression.main(rest)
-    if command in {"skill-routing-evaluate", "routing-evaluate"}:
-        from apps.agent import skill_routing_evaluate
-
-        return skill_routing_evaluate.main(rest)
-    if command in {"skill-route", "route-skill"}:
-        from apps.agent import skill_router
-
-        return skill_router.main(rest)
     if command in {"tool", "tools"}:
         from apps.agent import tool_registry
 
@@ -90,7 +78,7 @@ def _run_context(args: list[str]) -> int:
 
 def _run_skills(args: list[str]) -> int:
     if not args or args[0] in {"-h", "--help"}:
-        print("usage: python -m apps.agent skills {index|doctor|governance|route|routing-regression|evaluate} ...")
+        print("usage: python -m apps.agent skills {index|doctor|governance} ...")
         return 0
     command, rest = args[0], args[1:]
     if command == "index":
@@ -105,18 +93,6 @@ def _run_skills(args: list[str]) -> int:
         from apps.agent import skill_governance
 
         return skill_governance.main(rest)
-    if command in {"routing-regression", "route-regression"}:
-        from apps.agent import skill_routing_regression
-
-        return skill_routing_regression.main(rest)
-    if command == "route":
-        from apps.agent import skill_router
-
-        return skill_router.main(rest)
-    if command in {"evaluate", "routing-evaluate"}:
-        from apps.agent import skill_routing_evaluate
-
-        return skill_routing_evaluate.main(rest)
     print(f"unknown skills command: {command}", file=sys.stderr)
     return 2
 

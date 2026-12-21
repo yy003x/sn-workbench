@@ -14,8 +14,6 @@ from pathlib import Path
 import yaml
 
 from apps.agent import skill_scope
-from apps.agent.skill_router import load_config as load_routing_config
-from apps.agent.routing_normalization import normalize_phrase
 from apps.workspace.config_layers import load_document
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -23,7 +21,6 @@ SKILLS_DIR = ROOT / "skills"
 PUBLIC_DIR = ROOT / "skills" / "public"
 WORKBENCH_DIR = ROOT / "skills" / "internal"
 INDEX_PATH = SKILLS_DIR / "index.json"
-ROUTING_CONFIG = ROOT / "apps" / "agent" / "conf" / "skill-routing.yaml"
 SKILLS_CONFIG = ROOT / "configs" / "skills.yaml"
 VALID_CATEGORIES = {"public", "workbench"}
 
@@ -182,164 +179,6 @@ def _load_config(path: Path) -> dict:
         raise SystemExit(f"invalid config: {path.relative_to(ROOT)}: {exc}") from exc
 
 
-def _control_plane_routing_bounds(lines: list[str]) -> tuple[int, int]:
-    """Return the source range owned by ``control_plane.routing``."""
-
-    try:
-        control = next(
-            index
-            for index, line in enumerate(lines)
-            if line.rstrip("\r\n") == "control_plane:"
-        )
-        routing = next(
-            index
-            for index in range(control + 1, len(lines))
-            if lines[index].rstrip("\r\n") == "  routing:"
-        )
-    except StopIteration as exc:
-        raise SystemExit(
-            f"missing control_plane.routing: {SKILLS_CONFIG.relative_to(ROOT)}"
-        ) from exc
-    end = len(lines)
-    for index in range(routing + 1, len(lines)):
-        line = lines[index]
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#"):
-            continue
-        indent = len(line) - len(line.lstrip(" "))
-        if indent <= 2:
-            end = index
-            break
-    return routing, end
-
-
-def _write_control_plane_list(path: Path, key: str, values: list[str]) -> None:
-    """Update a simple list under ``control_plane.routing`` without losing comments."""
-
-    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
-    routing, routing_end = _control_plane_routing_bounds(lines)
-    marker = f"    {key}:"
-    try:
-        start = next(
-            index
-            for index in range(routing + 1, routing_end)
-            if lines[index].rstrip("\r\n") in {marker, f"{marker} []"}
-        )
-    except StopIteration as exc:
-        raise SystemExit(
-            f"missing control_plane.routing.{key}: {path.relative_to(ROOT)}"
-        ) from exc
-    end = start + 1
-    seen_item = False
-    while end < routing_end:
-        line = lines[end]
-        stripped = line.strip()
-        indent = len(line) - len(line.lstrip(" "))
-        if line.startswith("    - "):
-            seen_item = True
-            end += 1
-            continue
-        if stripped.startswith("#") and seen_item:
-            break
-        if stripped and not stripped.startswith("#") and indent <= 4 and not line.startswith("    - "):
-            break
-        end += 1
-    replacement = [f"{marker}\n", *(f"    - {value}\n" for value in values)]
-    path.write_text("".join([*lines[:start], *replacement, *lines[end:]]), encoding="utf-8")
-
-
-def _append_control_plane_route(path: Path, route: dict, *, kind: str) -> None:
-    """Append one exact route and its route-kind metadata to the control plane."""
-
-    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
-    routing, routing_end = _control_plane_routing_bounds(lines)
-    try:
-        kinds = next(
-            index
-            for index in range(routing + 1, routing_end)
-            if lines[index].rstrip("\r\n") in {"    route_kinds:", "    route_kinds: {}"}
-        )
-        routes = next(
-            index
-            for index in range(routing + 1, routing_end)
-            if lines[index].rstrip("\r\n") in {"    routes:", "    routes: []"}
-        )
-    except StopIteration as exc:
-        raise SystemExit(
-            f"missing control_plane routing registry: {path.relative_to(ROOT)}"
-        ) from exc
-
-    lines[kinds] = "    route_kinds:\n"
-
-    kind_end = kinds + 1
-    while kind_end < routing_end:
-        line = lines[kind_end]
-        stripped = line.strip()
-        indent = len(line) - len(line.lstrip(" "))
-        if stripped and not stripped.startswith("#") and indent <= 4:
-            break
-        kind_end += 1
-    lines.insert(kind_end, f"      {route['id']}: {kind}\n")
-    if kind_end <= routes:
-        routes += 1
-        routing_end += 1
-
-    lines[routes] = "    routes:\n"
-    route_end = routing_end
-    for index in range(routes + 1, routing_end):
-        line = lines[index]
-        stripped = line.strip()
-        indent = len(line) - len(line.lstrip(" "))
-        if stripped and not stripped.startswith("#") and indent < 4:
-            route_end = index
-            break
-    rendered = yaml.safe_dump(
-        [route],
-        allow_unicode=True,
-        sort_keys=False,
-        width=120,
-    )
-    indented = "".join(f"    {line}" for line in rendered.splitlines(keepends=True))
-    if route_end > 0 and not lines[route_end - 1].endswith("\n"):
-        lines[route_end - 1] += "\n"
-    lines.insert(route_end, indented)
-    path.write_text("".join(lines), encoding="utf-8")
-
-
-def _validate_routing_request(
-    name: str,
-    routing: str,
-    exact_phrases: list[str],
-    payload: dict,
-) -> None:
-    if routing == "exact" and not exact_phrases:
-        raise SystemExit("--routing exact requires at least one --exact-phrase")
-    if routing != "exact" and exact_phrases:
-        raise SystemExit("--exact-phrase is only valid with --routing exact")
-    route_ids = {str(route.get("id")) for route in payload.get("routes", []) if isinstance(route, dict)}
-    if routing == "exact" and name in route_ids:
-        raise SystemExit(f"routing id already exists: {name}")
-    existing_aliases = {
-        normalize_phrase(phrase): route.get("id")
-        for route in payload.get("routes", [])
-        if isinstance(route, dict)
-        for phrase in route.get("exact_phrases", [])
-        if isinstance(phrase, str)
-    }
-    local: set[str] = set()
-    for phrase in exact_phrases:
-        normalized = normalize_phrase(phrase)
-        if not normalized:
-            raise SystemExit("--exact-phrase cannot be empty")
-        if normalized in existing_aliases:
-            raise SystemExit(
-                f"exact phrase conflicts with route {existing_aliases[normalized]}: {phrase}"
-            )
-        if normalized in local:
-            raise SystemExit(f"duplicate normalized exact phrase: {phrase}")
-        local.add(normalized)
-
-
 def _append_skill_item(path: Path, name: str, item: dict) -> None:
     """Append one skill item without discarding human comments."""
 
@@ -443,45 +282,10 @@ def _update_skills_config(
     _append_skill_item(SKILLS_CONFIG, name, item)
 
 
-def _update_routing(name: str, routing: str, exact_phrases: list[str]) -> None:
-    payload = _load_config(SKILLS_CONFIG)
-    control_plane = payload.get("control_plane")
-    if not isinstance(control_plane, dict) or not isinstance(control_plane.get("routing"), dict):
-        raise SystemExit(f"missing control_plane.routing: {SKILLS_CONFIG.relative_to(ROOT)}")
-    routing_payload = control_plane["routing"]
-    if routing == "internal":
-        return
-    if routing == "semantic":
-        values = sorted(
-            {str(item) for item in routing_payload.get("semantic_only_skills", [])} | {name}
-        )
-        _write_control_plane_list(SKILLS_CONFIG, "semantic_only_skills", values)
-    else:
-        _append_control_plane_route(
-            SKILLS_CONFIG,
-            {
-                "id": name,
-                "target": {"skill": name},
-                "exact_phrases": exact_phrases,
-            },
-            kind="business",
-        )
-
-
 def _refresh_skill_index() -> None:
     command = [sys.executable, "-m", "apps.agent.skill_index"]
     print("[skill] refresh:", " ".join(command))
     subprocess.run(command, cwd=ROOT, check=True)
-
-
-def _refresh_generated_configs() -> None:
-    command = [sys.executable, "-m", "apps.agent.skill_control_plane", "generate"]
-    print("[skill] generate:", " ".join(command))
-    subprocess.run(command, cwd=ROOT, check=True)
-
-
-def _generated_config_paths() -> tuple[Path, ...]:
-    return (ROUTING_CONFIG,)
 
 
 def _refresh_projections() -> None:
@@ -512,16 +316,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--allow-write", action="store_true")
     parser.add_argument(
-        "--routing",
-        choices=("exact", "semantic", "internal"),
-        default="semantic",
-        help="register exact aliases, Workbench host semantic eligibility, or an internal-only skill",
-    )
-    parser.add_argument(
-        "--exact-phrase",
-        action="append",
-        default=[],
-        help="globally unique full-input alias; repeatable and only valid for --routing exact",
+        "--internal",
+        action="store_true",
+        help="register a hidden Workbench capability that users cannot invoke directly",
     )
     parser.add_argument(
         "--dependency",
@@ -570,10 +367,8 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("Project Skill category must match --project")
     if args.scope == "public" and args.category != "public":
         raise SystemExit("Public Skill category must be public")
-    if project and args.routing == "internal":
-        raise SystemExit("project-owned skills cannot use --routing internal")
-    if args.routing == "internal" and args.scope != "workbench":
-        raise SystemExit("--routing internal is only valid for Workbench Scope")
+    if args.internal and args.scope != "workbench":
+        raise SystemExit("--internal is only valid for Workbench Scope")
     dependencies = tuple(args.dependency)
     if len(set(dependencies)) != len(dependencies):
         raise SystemExit("--dependency values must not contain duplicates")
@@ -623,17 +418,6 @@ def main(argv: list[str] | None = None) -> int:
     )
     if dependency_issues:
         raise SystemExit(dependency_issues[0].message)
-    control_plane = skills_payload.get("control_plane")
-    if not isinstance(control_plane, dict) or not isinstance(control_plane.get("routing"), dict):
-        raise SystemExit(f"missing control_plane.routing: {SKILLS_CONFIG.relative_to(ROOT)}")
-    routing_payload = control_plane["routing"]
-    _validate_routing_request(
-        args.name,
-        args.routing,
-        args.exact_phrase,
-        routing_payload,
-    )
-
     if skill_dir.exists():
         raise SystemExit(f"skill directory already exists: {skill_dir.relative_to(ROOT)}")
 
@@ -645,14 +429,14 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[dry-run] would create: {openai_file.relative_to(ROOT)}")
         print(openai_content)
         print(
-            f"[dry-run] would register routing={args.routing}; "
+            f"[dry-run] would register internal={args.internal}; "
             f"scope={args.scope}; dependencies={list(dependencies)}"
         )
         return 0
 
     snapshots = {
         path: path.read_bytes() if path.exists() else None
-        for path in (SKILLS_CONFIG, INDEX_PATH, *_generated_config_paths())
+        for path in (SKILLS_CONFIG, INDEX_PATH)
     }
     try:
         openai_file.parent.mkdir(parents=True, exist_ok=False)
@@ -665,11 +449,10 @@ def main(argv: list[str] | None = None) -> int:
             structural_scope=args.scope,
             project=project,
             dependencies=dependencies,
-            internal=args.routing == "internal",
+            internal=args.internal,
             contract_mode=mode,
             entry_stages=entry_stages,
         )
-        _update_routing(args.name, args.routing, args.exact_phrase)
         candidate_payload = _load_config(SKILLS_CONFIG)
         identities = skill_scope.identities_from_payload(
             candidate_payload,
@@ -685,9 +468,12 @@ def main(argv: list[str] | None = None) -> int:
             )
             if portability_issues:
                 raise SystemExit(portability_issues[0].message)
-        _refresh_generated_configs()
         _refresh_skill_index()
-        load_routing_config(ROUTING_CONFIG, INDEX_PATH)
+        from apps.agent import skill_control_plane
+        try:
+            skill_control_plane.load_control_plane(SKILLS_CONFIG)
+        except skill_control_plane.SkillControlPlaneError as error:
+            raise SystemExit(f"Skill control plane rejected {args.name}: {error}") from error
         _refresh_projections()
     except BaseException as exc:
         shutil.rmtree(skill_dir, ignore_errors=True)
@@ -707,7 +493,7 @@ def main(argv: list[str] | None = None) -> int:
         raise
     print(f"[skill] created: {skill_file.relative_to(ROOT)}")
     print(f"[skill] created: {openai_file.relative_to(ROOT)}")
-    print(f"[skill] registered: routing={args.routing}")
+    print(f"[skill] registered: internal={args.internal}")
     return 0
 
 

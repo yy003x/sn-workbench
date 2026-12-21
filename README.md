@@ -14,12 +14,11 @@
 
 当前事实源：
 
-- 路由与安全：`rules/`。
+- 交互模式、授权与安全：`rules/`。
 - 项目登记：`configs/projects/<project>.yaml`；project id 与同名目录统一。
 - Skill registration、结构 Scope、依赖与标准化数据 Skill 的 owner/读写目录：由 `configs/skills.yaml` 清单装配各 owner 配置；
-  它是 taxonomy、visibility、routing eligibility、exact route、业务 scope 与结构 Scope 的人工事实源。
-  业务 Stage contract 位于其唯一 Source（`skills/public/`、`skills/internal/` 或 `<project>/skills/`）；只有
-  `apps/agent/conf/skill-routing.yaml` 是 generated compatibility view。
+  它是 taxonomy、visibility、业务 scope 与结构 Scope 的人工事实源，不再包含路由表。
+  业务 Stage contract 位于其唯一 Source（`skills/public/`、`skills/internal/` 或 `<project>/skills/`）。
 - manager 固定入口与默认项目：`apps/workspace/conf/managers.yaml`。
 - 规则 manager：`.bin/agent_python sn-rules`；统一读取、校验并通过显式门禁修改根/项目 `rules/`。
 - Skill Source：`skills/public/`（Public）、`skills/internal/`（Workbench）和 `<project>/skills/`（Project）；

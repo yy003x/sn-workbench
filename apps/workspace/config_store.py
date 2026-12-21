@@ -29,7 +29,6 @@ MACHINE_CONFIG_ROOTS = {
     "lifecycle": WB_ROOT / "apps" / "workspace" / "conf" / "lifecycle.yaml",
     "workspace": WB_ROOT / "apps" / "workspace" / "conf" / "workspace.yaml",
     "runtime": WB_ROOT / "apps" / "agent" / "conf" / "runtime.yaml",
-    "skill-routing": WB_ROOT / "apps" / "agent" / "conf" / "skill-routing.yaml",
     "validation-selection": WB_ROOT
     / "apps"
     / "agent"

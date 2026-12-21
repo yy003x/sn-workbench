@@ -13,8 +13,6 @@
     "skill_index": "apps.agent.skill_index:main",
     "skill_doctor": "apps.agent.skill_doctor:main",
     "skill_governance": "apps.agent.skill_governance:main",
-    "skill_router": "apps.agent.skill_router:main",
-    "skill_routing_regression": "apps.agent.skill_routing_regression:main",
     "tool_registry": "apps.agent.tool_registry:main",
     "module": "python -m apps.agent"
   },

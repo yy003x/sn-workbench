@@ -30,19 +30,7 @@ from apps.api.workbench_support import (
     now as _now,
     parse_ts as _parse_ts,
 )
-from apps.agent.skill_router import configured_available_skills
-from apps.agent.skill_router import intent_family_catalog
-from apps.agent.skill_router import intent_family_for_skill
-from apps.agent.skill_router import load_config as load_skill_routing_config
-from apps.agent.skill_router import route_text
-from apps.agent.chat_router import (
-    MANAGED_TURN_TASK,
-    attach_execution_grant,
-    infer_interaction_mode,
-    resolve_execution_grant,
-    route_host_turn,
-    route_semantically,
-)
+from apps.agent.chat_router import MANAGED_TURN_TASK, route_host_turn
 from apps.workspace.execution_grant import execution_intent_owner_is_authorized
 from apps.workspace.route_envelope import (
     ROUTED_CONTENT_PREFIX,
@@ -64,22 +52,10 @@ def _route_context(routing: dict, project_id: str = "") -> dict:
         key: routing[key]
         for key in (
             "decision",
-            "skill",
-            "mode",
-            "workflow",
-            "intent_family",
-            "route_id",
             "match_type",
             "router_source",
-            "confidence",
-            "margin",
-            "complexity",
             "interaction_mode",
             "execution_grant",
-            "active_owner",
-            "pending_handoff",
-            "clarification_question",
-            "missing_context",
             "reason_codes",
             "client_request_id",
         )
@@ -87,45 +63,7 @@ def _route_context(routing: dict, project_id: str = "") -> dict:
     }
     if project_id:
         context["project_id"] = project_id
-    if (
-        routing.get("decision") == "direct"
-        and routing.get("skill") not in {"sn-chat", "sn-finalize"}
-        and "sn-finalize" in load_skill_routing_config()["_automatic_skills"]
-    ):
-        context["closeout"] = {
-            "required": True,
-            "owner": "sn-finalize",
-            "receipt_contract": "WB_OWNER_RESULT_V1",
-            "correlation_id": routing.get("client_request_id"),
-            "routing_receipt_field": "routing_entries",
-        }
-    if routing.get("decision") == "direct":
-        context["instruction"] = (
-            "Workbench 已完成路由；先读取并遵守 target skill，"
-            "由该 skill 执行边界自检，必要时再交接 canonical owner。"
-        )
-    elif routing.get("decision") == "host":
-        context["instruction"] = (
-            "请向用户澄清目标和作用域。" if routing.get("mode") == "clarify" else "由当前宿主直接处理用户请求。"
-        )
-    elif routing.get("mode") == "answer":
-        context["instruction"] = (
-            "Workbench 判定本轮由 sn-chat 直接承接；读取并遵守 sn-chat，"
-            "完成轻量回答，不执行领域 owner 的工作。"
-        )
-    else:
-        context["instruction"] = (
-            "路由门禁未允许直达；读取并遵守 sn-chat，"
-            "依据 pending_handoff 和 clarification_question 只做必要澄清或安全分流。"
-        )
-    if context.get("closeout"):
-        context["instruction"] += (
-            " 实质任务到达结果阶段后，生成 WB_OWNER_RESULT_V1，"
-            "在 routing_entries 中原样携带当前路由字段与 client_request_id；"
-            "不要从执行步骤反推或补造路由，未收到路由时保持 unavailable。"
-            "自动调用 sn-finalize record-result 完成 TaskRecord 收口；"
-            "不要为同一授权再次询问用户。"
-        )
+    context["instruction"] = "由当前宿主直接处理用户请求。"
     return context
 
 
@@ -147,10 +85,9 @@ def _routed_content(
             "input_mode": "user_turn",
             "side_effects": (
                 "user_authorized"
-                if context.get("decision") in {"direct", "host"}
+                if context.get("decision") == "host"
                 and execution_intent_owner_is_authorized(
-                    context.get("execution_grant"),
-                    MANAGED_TURN_TASK if context["decision"] == "host" else context.get("skill"),
+                    context.get("execution_grant"), MANAGED_TURN_TASK,
                 )
                 else "read_only"
             ),
@@ -1789,45 +1726,7 @@ def _classify(text: str) -> str:
 
 
 def _route_message(content: str, project_id: str, messages: list[dict]) -> dict:
-    routing_config = load_skill_routing_config()
-    available_skills = configured_available_skills(
-        routing_config,
-        project_id=project_id,
-    )
-    routing = route_text(
-        content,
-        routing_config,
-        project_id=project_id,
-        available_skills=available_skills,
-    )
-    if routing["decision"] == "host":
-        if routing.get("mode") == "clarify":
-            return routing
-        return route_host_turn(content, routing_config, project_id=project_id, messages=messages)
-    if routing.get("match_type") == "fallback":
-        routing = route_semantically(
-            content,
-            routing_config,
-            project_id=project_id,
-            available_skills=available_skills,
-            messages=messages,
-        )
-    else:
-        execution_grant = resolve_execution_grant(
-            content,
-            project_id=project_id,
-            routing_config=routing_config,
-        )
-        interaction_mode = (
-            "execution"
-            if execution_grant is not None
-            else infer_interaction_mode(content)
-        )
-        if interaction_mode is not None:
-            routing["interaction_mode"] = interaction_mode
-        if execution_grant is not None:
-            routing = attach_execution_grant(routing, execution_grant, fallback_skill=routing_config["fallback_skill"])
-    return routing
+    return route_host_turn(content, project_id=project_id, messages=messages)
 
 
 def _pending_user_message(
@@ -2536,7 +2435,6 @@ def workbench_skills_payload(project: str | None = None) -> dict:
     payload = _read_json_file(source, {})
     raw_skills = payload.get("skills", []) if isinstance(payload, dict) else []
     skill_config = configured_skills()
-    routing_config = load_skill_routing_config()
     skills = []
     for item in raw_skills:
         if not isinstance(item, dict):
@@ -2562,16 +2460,7 @@ def workbench_skills_payload(project: str | None = None) -> dict:
             "explicit_user": str((config.get("invocation") or {}).get("explicit_user") or item.get("explicit_user") or ""),
             "projects": list(config.get("projects") or item.get("projects") or []),
             "owner": config.get("owner"),
-            "intent_family": intent_family_for_skill(routing_config, name),
-            "surface": (
-                "retired"
-                if item.get("host_retired")
-                else "automatic"
-                if name in routing_config.get("_automatic_skills", set())
-                else "user"
-                if intent_family_for_skill(routing_config, name)
-                else "specialist"
-            ),
+            "surface": "retired" if item.get("host_retired") else "specialist",
             "data": dict(config.get("data") or {}),
             "options": dict(config.get("options") or {}),
             "source": source_path,
@@ -2609,8 +2498,6 @@ def workbench_skills_payload(project: str | None = None) -> dict:
         "enabled_count": sum(1 for item in skills if item["enabled"]),
         "groups": groups,
         "scope_groups": scope_groups,
-        "intent_families": intent_family_catalog(routing_config),
-        "automatic_skills": sorted(routing_config.get("_automatic_skills", set())),
         "skills": skills,
     }
 
@@ -2650,16 +2537,15 @@ def _active_owner_from_messages(messages: list[dict]) -> dict | None:
 
 
 def _agent_capabilities(project_id: str) -> list[dict]:
-    routing_config = load_skill_routing_config()
-    available = configured_available_skills(
-        routing_config,
-        project_id=project_id,
-    )
     skills = workbench_skills_payload().get("skills") or []
     capabilities = []
     for item in skills:
+        in_scope = item.get("scope") in {"public", "workbench"} or (
+            bool(project_id) and item.get("project") == project_id
+        )
         if (
-            item.get("name") not in available
+            not in_scope
+            or item.get("surface") == "retired"
             or item.get("enabled") is not True
             or item.get("source_exists") is not True
             or item.get("explicit_user") == "deny"

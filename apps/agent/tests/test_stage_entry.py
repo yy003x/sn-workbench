@@ -25,7 +25,7 @@ class StageEntryTest(unittest.TestCase):
     def test_every_internal_entry_resolves_an_owner_stage(self):
         registry = skill_scope.load_payload()
         internal = {name: raw for name, raw in registry["skills"].items() if raw["structure"]["scope"] == "workbench"}
-        self.assertEqual(12, len(internal))
+        self.assertEqual(11, len(internal))
         for name, raw in internal.items():
             self.assertEqual("stage", raw["contract_mode"])
             for entry, local in raw["entry_stages"].items():

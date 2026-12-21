@@ -30,7 +30,6 @@ commands:
   content-delivery: python -m apps.workspace.task.content_delivery
   agent-task: python -m apps.agent.agent_task
   sn-model: python -m apps.agent.model_dispatch
-  sn-chat: python -m apps.agent.chat_router
   sn-subagent: python -m skills.internal.sn-subagent.scripts.resolve
   sn-create-skill: python -m apps.agent.skill_governance
   sn-knowledge: python -m apps.knowledge
@@ -43,9 +42,6 @@ commands:
   # —— skill 实质脚本常驻启动项 ——
   scaffold-skill: python -m apps.agent.scaffold_skill
   skill-governance: python -m apps.agent.skill_governance
-  sn-chat-refresh: python -m skills.internal.sn-chat.scripts.refresh
-  sn-chat-route: python -m skills.internal.sn-chat.scripts.route
-  sn-chat-evaluate: python -m skills.internal.sn-chat.scripts.evaluate
   wb-git-render: python -m skills.public.wb-git.scripts.render_commit_task
   plan-artifact: python -m skills.public.wb-plan.scripts.validate_plan
   # —— 工具形态（进程透传 id，供受控 runner 组合使用）——

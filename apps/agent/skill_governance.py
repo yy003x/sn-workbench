@@ -1708,7 +1708,7 @@ def _refresh_generated_views(root: Path) -> None:
     if root.resolve(strict=False) != ROOT.resolve(strict=False):
         return
     commands = (
-        [sys.executable, "-m", "apps.agent.skill_control_plane", "generate"],
+        [sys.executable, "-m", "apps.agent.skill_control_plane", "validate"],
         [sys.executable, "-m", "apps.agent.skill_index"],
     )
     for command in commands:
@@ -1832,10 +1832,7 @@ def move_scope(
         target_config = destination / config_path.relative_to(current.source)
     except ValueError:
         target_config = config_path
-    derived_paths = (
-        root / "apps" / "agent" / "conf" / "skill-routing.yaml",
-        root / "skills" / "index.json",
-    )
+    derived_paths = (root / "skills" / "index.json",)
     derived_snapshots = {
         path: path.read_bytes() if path.exists() else None for path in derived_paths
     }
@@ -1925,10 +1922,7 @@ def set_dependencies(
     registry_path = root / "configs" / "skills.yaml"
     config_path = skill_registration_path(name, registry_path)
     original_config = config_path.read_text(encoding="utf-8")
-    derived_paths = (
-        root / "apps" / "agent" / "conf" / "skill-routing.yaml",
-        root / "skills" / "index.json",
-    )
+    derived_paths = (root / "skills" / "index.json",)
     derived_snapshots = {
         path: path.read_bytes() if path.exists() else None for path in derived_paths
     }

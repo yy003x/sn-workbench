@@ -220,7 +220,6 @@ lint:
   - path: apps/workspace/workspace_paths.py
     reason: workspace path creation API
   limited_direct_create_files:
-  - skills/internal/sn-chat/scripts/refresh.py
   - skills/internal/sn-create-skill/scripts/package_skill.py
   - skills/internal/sn-memory/scripts/memory.py
   - skills/internal/sn-training/scripts/evaluate.py
@@ -253,7 +252,6 @@ lint:
   - apps/workspace/task/service.py
   - apps/workspace/lifecycle.py
   direct_create_limits:
-    skills/internal/sn-chat/scripts/refresh.py: 1
     skills/internal/sn-create-skill/scripts/package_skill.py: 3
     skills/internal/sn-memory/scripts/memory.py: 1
     skills/internal/sn-training/scripts/evaluate.py: 1

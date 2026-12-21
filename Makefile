@@ -118,17 +118,13 @@ skill:
 
 _skill_apply:
 	@.bin/agent_python -m apps.agent.skill_doctor profiles
-	@.bin/agent_python -m apps.agent.skill_control_plane generate
 	@.bin/agent_python -m apps.agent.skill_index
-	@.bin/agent_python -m skills.internal.sn-chat.scripts.refresh
 	@.bin/agent_python skill-governance sync
 
 _skill_check:
 	@.bin/agent_python -m apps.agent.skill_doctor profiles
 	@.bin/agent_python -m apps.agent.skill_control_plane check-generated
 	@.bin/agent_python -m apps.agent.skill_index --check
-	@.bin/agent_python -m skills.internal.sn-chat.scripts.refresh --check
-	@.bin/agent_python -m apps.agent.skill_router --check
 	@.bin/agent_python skill-governance doctor
 
 _skill_clean:

@@ -62,27 +62,21 @@ class ValidationSelectionTests(unittest.TestCase):
         rendered = [command.argv for command in commands]
         self.assertFalse(any("scripts/validate.sh" in command for command in rendered))
 
-    def test_wb_chat_and_host_paths_select_routing_contract_checks(self) -> None:
+    def test_host_turn_paths_select_envelope_contract_checks(self) -> None:
         selection = validation_selector.select_files(
-            [
-                "apps/agent/chat_router.py",
-                "skills/internal/sn-chat/SKILL.md",
-            ],
+            ["apps/agent/chat_router.py", "apps/api/workbench.py"],
             root=ROOT,
         )
 
-        self.assertIn("wb-chat-routing", selection.matched_rules)
+        self.assertIn("host-turn-envelope", selection.matched_rules)
         self.assertEqual(selection.tier, "contract")
         self.assertIn("python-compile", selection.checks)
-        self.assertIn("skill-execution-policy", selection.checks)
-        self.assertIn("wb-chat-routing-tests", selection.checks)
+        self.assertIn("host-turn-envelope-tests", selection.checks)
         command_ids = [
             command.identifier
             for command in validation_selector.build_commands(selection)
         ]
-        self.assertIn("wb-chat-portable-tests", command_ids)
-        self.assertIn("wb-chat-routing-tests", command_ids)
-        self.assertIn("wb-chat-portable-evaluation", command_ids)
+        self.assertIn("host-turn-envelope-tests", command_ids)
 
     def test_execution_grant_and_lark_paths_select_side_effect_checks(self) -> None:
         selection = validation_selector.select_files(
@@ -151,7 +145,6 @@ class ValidationSelectionTests(unittest.TestCase):
         self.assertIn("portable-stage-contracts", command_ids)
         self.assertIn("skill-control-plane-generated", command_ids)
         self.assertIn("skill-index-check", command_ids)
-        self.assertIn("skill-router-check", command_ids)
         self.assertIn("skill-doctor-lint", command_ids)
         self.assertIn("public-skill-portability-tests", command_ids)
 
@@ -269,14 +262,13 @@ class ValidationSelectionTests(unittest.TestCase):
         self.assertIn("skill-index-check", command_ids)
         self.assertIn("skill-doctor-lint", command_ids)
 
-    def test_wb_instruction_paths_select_contract_and_routing_tests(self) -> None:
+    def test_wb_instruction_paths_select_contract_tests(self) -> None:
         selection = validation_selector.select_files(
             [
                 "skills/public/wb-instruction/SKILL.md",
                 "skills/public/wb-instruction/references/instruction-contract.md",
                 "skills/public/wb-instruction/references/evaluation-cases.json",
                 "skills/public/wb-instruction/tests/test_instruction_skill.py",
-                "apps/agent/tests/test_skill_routing_regression.py",
             ],
             root=ROOT,
         )
@@ -285,14 +277,13 @@ class ValidationSelectionTests(unittest.TestCase):
         self.assertEqual(selection.unmatched_files, ())
         self.assertIn("python-compile", selection.checks)
         self.assertIn("skill-control-plane-tests", selection.checks)
-        self.assertIn("wb-chat-routing-tests", selection.checks)
+        self.assertNotIn("host-turn-envelope-tests", selection.checks)
         self.assertIn("wb-instruction-tests", selection.checks)
         command_ids = [
             command.identifier
             for command in validation_selector.build_commands(selection)
         ]
         self.assertIn("wb-instruction-tests", command_ids)
-        self.assertIn("wb-chat-routing-tests", command_ids)
         self.assertIn("skill-index-check", command_ids)
         self.assertIn("skill-doctor-lint", command_ids)
 
