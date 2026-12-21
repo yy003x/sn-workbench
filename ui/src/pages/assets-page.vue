@@ -41,7 +41,7 @@ watch(() => host.currentUrl().search, () => {
         ?? {group: kind, ref: key, name: key.split("/").pop() || key, updated: ""}
     : null;
 }, { immediate: true });
-const loading = ref(false), error = ref(""), previewError = ref(""), copied = ref(false), opening = ref(false);
+const loading = ref(false), error = ref(""), previewError = ref(""), copied = ref(false);
 const pageCount = computed(() => Math.max(1,Math.ceil((result.value?.total || 0)/30)));
 const icon = (g: AssetGroup) => g === "skills" ? "layers" : g === "knowledge" ? "library" : g === "deliveries" ? "tasklist" : "file";
 const date = (iso: string) => new Date(iso).toLocaleDateString("zh-CN", {month:"short",day:"numeric"});
@@ -65,13 +65,6 @@ watch(selected, async (asset, _, cleanup) => {
     if (!abort.signal.aborted) preview.value=data as unknown as Preview;
   } catch(cause) { if (!abort.signal.aborted) previewError.value=String(cause); }
 },{immediate:true});
-const canReuse=computed(()=>Boolean(preview.value?.text?.trim()) && !preview.value?.truncated && (preview.value?.text?.length ?? 0)<14500);
-async function useFile(){
-  if (!selected.value || opening.value) return;
-  opening.value=true;
-  try { await studio.startBrief(selected.value); } catch(cause) { previewError.value=String(cause); }
-  finally { opening.value=false; }
-}
 async function copy() {
   try { await navigator.clipboard.writeText(preview.value?.text || ""); copied.value=true; }
   catch { previewError.value="浏览器未允许复制，可以选中正文复制。"; }
@@ -107,7 +100,7 @@ onMounted(()=>window.addEventListener("keydown",escape)); onBeforeUnmount(()=>wi
       <p v-if="previewError" role="alert" class="form-error">{{previewError}}</p><p v-else-if="!preview" role="status">正在读取…</p>
       <template v-if="preview"><pre v-if="preview.text!==null" class="file-content">{{preview.text}}</pre><p v-else class="hint">此文件格式无法在浏览器里预览文本。</p>
       <p v-if="preview.truncated" class="hint">当前预览文件的前 64 KiB。</p>
-      <div class="preview-actions"><UiButton v-if="canReuse" variant="primary" :disabled="opening" @click="useFile">用于资料整理</UiButton>
+      <div class="preview-actions">
       <UiButton v-if="preview.text" @click="copy">{{copied?'已复制':'复制预览'}}</UiButton>
       <a class="btn" :href="preview.url" download>下载文件</a>
       <CenterLink v-if="preview.workspace && preview.taskId" class="btn" :href="taskLink(preview.workspace, preview.taskId, preview.sessionId)">查看来源任务</CenterLink></div></template>

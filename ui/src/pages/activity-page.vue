@@ -52,7 +52,8 @@ function reload(){void experts();if(!scope)void runs();}
 onMounted(reload);
 </script>
 <template><AppBar/><main class="shell directory activity-page"><PageCrumb label="任务"/>
-  <header class="page-head"><div><h1>任务</h1><p class="meta">{{studio.name.value}}的专家任务与 Runtime 执行记录</p></div><CenterLink href="/tasks/session" class="btn primary">新建 ACP 任务</CenterLink><UiButton @click="reload" :disabled="expertBusy || runtimeBusy">刷新</UiButton></header>
+  <header class="page-head"><div><h1>任务</h1><p class="meta">{{studio.name.value}}的专家任务与 Runtime 执行记录</p></div>
+    <div class="actions"><CenterLink href="/tasks/session" class="btn primary">新建 ACP 任务</CenterLink><UiButton @click="reload" :disabled="expertBusy || runtimeBusy">刷新</UiButton></div></header>
   <section class="panel catalog-panel"><div class="catalog-tools"><div class="catalog-tabs" aria-label="任务来源">
     <button :aria-pressed="source===''" @click="source=''">全部</button><button :aria-pressed="source==='expert'" @click="source='expert'">专家任务</button>
     <button v-if="!scope" :aria-pressed="source==='runtime'" @click="source='runtime'">Runtime 执行</button>

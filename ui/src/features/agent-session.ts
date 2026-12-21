@@ -165,7 +165,7 @@ export function useAgent(host: CenterHost, onSendAccepted?: (id: string, message
       const request = pending ?? { requestId: crypto.randomUUID(), message, selectedTask };
       pendingSends.set(id, request);
       const accepted = await act("send", { requestId: request.requestId, message, selectedTask }, cause => {
-        if (cause instanceof CenterResponseError && cause.status === 400) pendingSends.delete(id);
+        if (cause instanceof CenterResponseError && (cause.status === 400 || cause.code === "INTAKE_CLOSED")) pendingSends.delete(id);
         else if (session.value?.id === id && pendingSends.has(id)) error.value = unknownSend;
       });
       if (accepted) pendingSends.delete(id);

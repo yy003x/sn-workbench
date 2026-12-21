@@ -35,9 +35,6 @@ watch(visible, (items, _, onCleanup) => {
   for (const release of items) if (!designs.value.has(release)) void loadDesign(release, abort.signal);
 });
 const studio = useStudio();
-async function startBrief() {
-  try { await studio.startBrief(); } catch (cause) { error.value = message(cause); }
-}
 async function refresh() {
   loading.value = true; error.value = "";
   try {
@@ -55,7 +52,6 @@ onMounted(refresh);
   <AppBar />
   <main class="shell directory"><PageCrumb label="流程" />
     <header class="page-head"><div><h1>流程库</h1><p v-if="!loading && !error" class="meta"><UiIcon name="library" />已发布 {{ releases.length }} 个版本</p></div><UiButton variant="text" :disabled="loading" @click="refresh">刷新</UiButton></header>
-    <section v-if="!loading && !releases.includes('document-brief-v1')" class="starter-card"><div class="feature-mark"><UiIcon name="layers"/></div><div><h2>资料整理</h2><p>由 Codex 将输入材料整理为可下载的文档。</p></div><UiButton variant="primary" @click="startBrief">使用流程</UiButton></section>
     <section class="panel"><div class="panel-head"><div class="panel-title"><UiIcon name="versions" /><h2>已发布流程</h2></div></div>
     <p v-if="error" role="alert">{{ error }}</p><p v-else-if="loading" role="status">正在读取已发布版本…</p>
     <div v-else-if="!releases.length" class="empty-state"><UiIcon name="versions" /><h3>还没有已发布的流程</h3>

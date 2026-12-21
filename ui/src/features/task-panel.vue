@@ -86,7 +86,7 @@ async function loadDesign(workspace: string) {
   if (props.workspace === workspace) design.value = designs.get(workspace) ?? null;
 }
 // 切换前由页面通过 hasInput 询问是否放弃未提交的输入；切换后清空，避免误提交到新 Workspace。
-defineExpose({ hasInput: () => Boolean(input.value.trim()), setInput: (value:string) => { input.value=value; } });
+defineExpose({ hasInput: () => Boolean(input.value.trim()) });
 watch(() => props.workspace, workspace => {
   list.value = null; status.value = null; result.value = null; error.value = ""; help.value = ""; design.value = null;
   input.value = "";

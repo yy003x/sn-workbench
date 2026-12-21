@@ -24,7 +24,7 @@ import "../styles/agent.css";
 // 提供不同工具；右侧面板展示会话的流程草稿和所选 Workspace 的任务。
 defineOptions({ name: "ChatPage" });
 const host = useCenterHost(), lifetime = new AbortController();
-const studio=useStudio(), historyOpen=ref(false), historySearch=ref(""), starterBusy=ref(false);
+const studio=useStudio(), historyOpen=ref(false), historySearch=ref("");
 const message = ref("");
 const agent = useAgent(host, (id, sent) => {
   if (agent.session.value?.id === id && message.value === sent) message.value = "";
@@ -57,8 +57,7 @@ const targets = computed(() => [
   ["已发布流程", releases.value],
   ["Workspace", services.value.map(service => service.name).filter(name => !releases.value.includes(name))],
 ] as const);
-// 欢迎区直接列出可用的流程与专家（资料整理已有固定入口）；选择后与“专家”下拉框行为一致，并打开任务面板。
-const quickTargets = computed(() => targets.value.flatMap(([kind, names]) => names.filter(name => name !== "document-brief-v1").map(name => ({ name, kind }))).slice(0, 3));
+const quickTargets = computed(() => targets.value.flatMap(([kind, names]) => names.map(name => ({ name, kind }))).slice(0, 3));
 const time = (iso: string) => new Date(iso).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
 const text = (cause: unknown) => cause instanceof Error ? cause.message : String(cause);
 watch(designing, value => { if (!value && side.value === "draft") side.value = "task"; }, { immediate: true });
@@ -74,12 +73,6 @@ async function loadTargets() {
   releases.value = Array.isArray(designs.releases) ? designs.releases.filter((name): name is string => typeof name === "string") : [];
   services.value = Array.isArray(listed.services) ? listed.services.filter(isObject).map(item => ({ name: String(item.name), running: item.running === true })) : [];
   expertNames.value = Object.fromEntries((Array.isArray(listed.services)?listed.services:[]).filter(isObject).map(s=>[String(s.name),String(s.description || s.name)]));
-}
-async function brief() {
-  if (starterBusy.value) return;
-  starterBusy.value=true;
-  try { await studio.startBrief(); await loadTargets(); } catch(cause){ error.value=text(cause); }
-  finally { starterBusy.value=false; }
 }
 async function promptDesign() {
   await chooseProfile("orchestrator");
@@ -110,12 +103,6 @@ async function chooseProfile(next: ProfileId) {
 async function chooseWorkspace(next: string | null) {
   if (next === workspace.value) return;
   if (taskPanel.value?.hasInput() && !host.confirm("切换后将清空尚未提交的任务输入。继续切换？")) return;
-  if (next === "document-brief-v1" && !releases.value.includes(next)) {
-    try {
-      next = await studio.ensureBrief();
-      await loadTargets();
-    } catch (cause) { error.value = text(cause); return; }
-  }
   taskId.value = null;
   if (session.value) await agent.configure({ workspace: next });
   else localWorkspace.value = next;
@@ -182,14 +169,6 @@ async function syncRoute(initial = false) {
       if (!initial && session.value) agent.close();
       localProfile.value = "solver"; localWorkspace.value = target.workspace; taskId.value = target.taskId;
       side.value = "task"; pane.value = "side";
-      if (!target.taskId && url.searchParams.has("asset")) {
-        const ref=url.searchParams.get("asset"), group=url.searchParams.get("assetGroup");
-        const doc=await readCenter(host,"/api/studio/preview",{ref,group},lifetime.signal);
-        if (host.currentUrl().searchParams.get("asset") !== ref) return;
-        if (typeof doc.text!=="string" || doc.truncated || doc.text.length>14500) throw new Error("材料过长或无法读取，请手动选择要提交的片段。");
-        await nextTick();
-        taskPanel.value?.setInput("请将以下材料整理成一份要点清晰的 Markdown 文件。\n\n材料：" + doc.name + "\n\n" + doc.text);
-      }
     }
   } catch (cause) { error.value = text(cause); }
   if ((target.release || target.draft) && session.value) keepSessionOnly();
@@ -260,7 +239,6 @@ onBeforeUnmount(() => { lifetime.abort(); stopNavigation?.(); clearTimeout(toast
           <section class="welcome-tasks" aria-labelledby="welcome-tasks-title">
             <h3 id="welcome-tasks-title">可以直接开始</h3>
             <ul class="welcome-actions">
-              <li><button type="button" :disabled="busy || starterBusy" @click="brief"><span class="quick-icon document"><UiIcon name="file"/></span><strong>整理资料</strong><small>把材料整理成可下载的文档</small><UiIcon name="chevron-right"/></button></li>
               <li><button type="button" :disabled="busy" @click="promptDesign"><span class="quick-icon workflow"><UiIcon name="list-tree"/></span><strong>设计流程</strong><small>从目标编排执行步骤</small><UiIcon name="chevron-right"/></button></li>
               <li v-for="target in quickTargets" :key="target.name"><button type="button" :disabled="busy || running" @click="useTarget(target.name)">
                 <span class="quick-icon expert"><UiIcon :name="target.kind === '已发布流程' ? 'versions' : 'server'"/></span><strong>{{ expertNames[target.name] || target.name }}</strong><small>{{ target.kind === "已发布流程" ? "已发布流程，提交任务输入后启动" : "专家，提交任务输入后启动" }}</small><UiIcon name="chevron-right"/></button></li>
@@ -280,7 +258,6 @@ onBeforeUnmount(() => { lifetime.abort(); stopNavigation?.(); clearTimeout(toast
             <label class="chat-workspace"><span>专家</span>
               <select :value="workspace ?? ''" :disabled="busy || running" @change="chooseWorkspace(($event.target as HTMLSelectElement).value || null)">
                 <option value="">通用助手</option>
-                <option v-if="!releases.includes('document-brief-v1')" value="document-brief-v1">资料整理</option>
                 <optgroup v-for="[label, names] in targets" :key="label" :label="label"><option v-for="name in names" :key="name" :value="name">{{ expertNames[name] || name }}</option></optgroup>
                 <option v-if="workspace && !releases.includes(workspace) && !services.some(item => item.name === workspace)" :value="workspace">{{ workspace }}</option>
               </select></label>

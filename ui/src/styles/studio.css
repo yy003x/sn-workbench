@@ -1,57 +1,13 @@
-/* 顶栏：品牌、当前项目、主导航、外观与设置。 */
-.studio-bar.top {
-  color: var(--ink); background: var(--panel); border-bottom: 1px solid var(--line);
-}
-.studio-bar .top-in {
-  max-width: 1600px; min-height: 60px; padding: 0 clamp(16px,2.6vw,40px); gap: 18px;
-}
-.studio-bar .brand { gap: 10px; white-space: nowrap; }
-.studio-bar .brand strong { font: 600 18px/1 var(--display); letter-spacing: .06em; }
-.studio-bar .brand-mark { display: block; }
-
-/* 指针：司南勺柄的抽象，铜色一端指向当前项目。只用于“当前位置”。 */
-.needle {
-  display: inline-block; flex: none; width: 15px; height: 8px;
-  clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%);
-  background: linear-gradient(90deg, var(--strong) 50%, var(--bronze) 50%);
-}
-
-.studio-project {
-  position: relative; display: inline-flex; align-items: center; gap: 8px; min-width: 0;
-  height: 38px; padding: 0 10px 0 12px; border: 1px solid var(--line); border-radius: 8px;
-  background: var(--raised); cursor: pointer;
-}
-.studio-project:hover { border-color: var(--strong); }
-.studio-project:focus-within { border-color: var(--teal); box-shadow: 0 0 0 3px var(--tint); }
-.studio-project-label { color: var(--muted); font-size: 12px; white-space: nowrap; }
-.studio-project select {
-  appearance: none; min-width: 2.5em; max-width: 12em; height: 100%; margin-right: -16px; padding: 0 18px 0 0;
-  border: 0; background: transparent; color: var(--ink); font: 650 15px/1 var(--ui); cursor: pointer;
-  text-overflow: ellipsis; field-sizing: content;
-}
-.studio-project select:focus-visible { outline: none; }
-.studio-project select option { background: var(--panel); color: var(--ink); }
-.studio-project-chevron { width: 14px; height: 14px; flex: none; color: var(--muted); pointer-events: none; }
-
-.studio-bar .main-navigation { align-self: stretch; margin: 0 auto; gap: 2px; }
-.studio-bar .main-navigation a { padding: 8px 16px; color: var(--muted); font-size: 14px; font-weight: 550; }
-.studio-bar .main-navigation a:hover,.studio-bar .utility:hover { background: var(--soft); color: var(--ink); }
-.studio-bar .main-navigation a[aria-current=page] { color: var(--ink); background: transparent; font-weight: 700; }
-.studio-bar .main-navigation a[aria-current=page]::after { background: var(--bronze); inset-inline: 16px; height: 2px; }
-.studio-bar .utility:is([aria-current=page],[aria-pressed=true]) { color: var(--ink); background: var(--soft); }
-.studio-bar .tools { margin-left: 0; }
-.studio-bar .utility { color: var(--sub); }
-.studio-alert { margin: 0; padding: 10px clamp(16px,2.6vw,40px); background: var(--amber-bg); color: var(--amber); font-size: 13px; }
-
-main.shell { max-width: 1600px; padding: 22px clamp(16px,2.6vw,40px) 36px; }
-main.shell .page-head { margin: 10px 0 18px; }
+/* 内容区：左侧栏常驻后，页面本身就是视口主体，不再为顶栏预留高度。 */
+main.shell { max-width: 1600px; padding: 24px clamp(18px,2.6vw,40px) 36px; }
+main.shell .page-head { margin: 8px 0 18px; }
 main.shell .page-head > :first-child { min-width: 0; }
 .page-head .meta { gap: 6px 16px; }
-main.shell .panel { border-radius: 12px; box-shadow: var(--shadow); }
+main.shell .panel { border-radius: 14px; box-shadow: var(--shadow); }
 .history-trigger.btn { display: none; }
 
 /* 对话页：会话 | 对话 | 项目·草稿·任务。整页占满视口，只在会话记录和侧栏内部滚动。 */
-main.chat-page { display: flex; flex-direction: column; height: calc(100dvh - 61px); min-height: 560px; padding-block: 12px 16px; }
+main.chat-page { display: flex; flex-direction: column; height: 100dvh; min-height: 560px; padding-block: 18px 18px; }
 main.chat-page > :not(.chat-grid) { flex: none; }
 main.chat-page .chat-head { margin: 0 0 10px; min-height: 38px; align-items: center; }
 main.chat-page .chat-head h1 { min-width: 0; font-size: 20px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -69,7 +25,7 @@ main.chat-page .agent-sessions {
   grid-column: auto; display: flex; flex-direction: column; padding: 16px 12px 12px; overflow: auto;
   color: var(--ink); background: var(--soft); border-inline-end: 1px solid var(--line);
 }
-.history-head,.context-heading,.preview-head,.catalog-foot,.catalog-tools,.preview-actions,.activity-filters,.starter-card { display:flex; align-items:center; }
+.history-head,.context-heading,.preview-head,.catalog-foot,.catalog-tools,.preview-actions,.activity-filters { display:flex; align-items:center; }
 .history-head { justify-content: space-between; color: var(--muted); padding: 0 4px 12px; }
 .history-head h2 { font: 650 13px/1.5 var(--ui); color: var(--sub); }
 .history-new.btn.primary { width: 100%; justify-content: flex-start; color: var(--ink); background: var(--raised); border-color: var(--line); }
@@ -121,7 +77,7 @@ main.chat-page .agent-log > .chat-welcome { max-width: 640px; margin: auto; }
 .welcome-actions button:hover:enabled { background: var(--soft); }
 .welcome-actions button:hover:enabled > .icon:last-child { color: var(--ink); }
 .welcome-actions button:focus-visible { outline-offset: -2px; }
-.quick-icon,.asset-symbol,.section-mark,.feature-mark { display: grid; flex: none; place-items: center; border-radius: 9px; }
+.quick-icon,.asset-symbol,.section-mark { display: grid; flex: none; place-items: center; border-radius: 9px; }
 .quick-icon { grid-row: span 2; width: 34px; height: 34px; font-size: 17px; color: var(--teal); background: var(--tint); }
 .asset-symbol[data-group=skills],.asset-symbol[data-group=deliveries] { color: var(--teal); background: var(--tint); }
 .asset-symbol[data-group=knowledge] { color: var(--amber); background: var(--amber-bg); }
@@ -190,13 +146,6 @@ main.chat-page .chat-side { overflow: auto; padding: 0; background: var(--panel)
 .context-all { color: var(--teal); font-weight: 650; margin-top: 6px; }
 .context-all:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-/* 流程：资料整理入口。 */
-.starter-card { gap: 16px; padding: 18px 20px; margin-bottom: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); }
-.starter-card h2 { font-size: 16px; }
-.starter-card p { color: var(--muted); margin-top: 2px; font-size: 13.5px; }
-.starter-card .btn { margin-left: auto; }
-.feature-mark { height: 44px; width: 44px; background: var(--tint); color: var(--teal); font-size: 22px; }
-
 /* 资产与任务目录：两页共用的列表。 */
 .asset-layout { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; align-items: start; }
 .asset-layout.with-preview { grid-template-columns: minmax(0,1.25fr) minmax(320px,1fr); }
@@ -257,19 +206,12 @@ main.chat-page .chat-side { overflow: auto; padding: 0; background: var(--panel)
 .settings-destinations { display: flex; flex-wrap: wrap; gap: 9px; margin: 12px 0 20px; }
 .settings-links { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
 
-@media (min-width:1101px) {
-  .studio-bar .top-in { position: relative; }
-  .studio-bar .main-navigation { position: absolute; inset-block: 0; left: 50%; transform: translateX(-50%); margin: 0; }
-  .studio-bar .tools { margin-left: auto; }
-}
 @media (max-width:1100px) {
   main.chat-page .chat-grid,main.chat-page .chat-grid[data-task-focus=true] { grid-template-columns: minmax(0,1.55fr) minmax(280px,1fr); }
   main.chat-page .chat-grid:has(.history-open) { grid-template-rows: auto minmax(0,1fr); }
   main.chat-page .agent-sessions { display: none; }
   .history-trigger.btn { display: inline-flex; }
   main.chat-page .agent-sessions.history-open { display: flex; grid-column: 1 / -1; min-height: 0; max-height: 260px; border-inline-end: 0; border-bottom: 1px solid var(--line); }
-  .studio-bar .top-in { gap: 11px; }
-  .studio-bar .main-navigation a { padding: 8px 11px; }
 }
 @container conversation (max-width:480px) {
   .welcome-intro { grid-template-columns: minmax(0,1fr) clamp(64px,26cqi,112px); gap: 8px; }
@@ -283,23 +225,15 @@ main.chat-page .chat-side { overflow: auto; padding: 0; background: var(--panel)
   .quick-icon { width: 30px; height: 30px; font-size: 15px; }
   .composer-keys { display: none; }
 }
+@media (max-width:959px) {
+  main.chat-page { height: calc(100dvh - 56px); min-height: 0; }
+}
 @media (max-width:760px) {
-  .studio-bar .top-in { min-height: 52px; padding: 0 12px; gap: 8px; }
-  .studio-bar .brand { min-width: 40px; min-height: 44px; }
-  .studio-bar .brand-name { display: none; }
-  .studio-bar .brand-mark { width: 28px; height: 28px; }
-  .studio-bar .tools { margin-left: auto; gap: 2px; }
-  .studio-project { height: 38px; padding: 0 8px 0 10px; }
-  .studio-project select { max-width: 42vw; font-size: 15px; }
-  .studio-bar .main-navigation { order: 4; width: 100%; justify-content: space-around; margin: 0; padding: 4px 0 max(7px,env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
-  .studio-bar .main-navigation a { padding: 5px 8px; min-height: 44px; font-size: 12px; }
-  .studio-bar .main-navigation a[aria-current=page]::after { inset-inline: 30%; }
-  .studio-bar .utility { width: 40px; height: 44px; }
   .studio-alert { padding-inline: 12px; }
-  main.shell { padding: 14px 12px 20px; }
+  main.shell { padding: 16px 12px 20px; }
   main.shell .page-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; margin: 6px 0 14px; gap: 10px; }
 
-  main.chat-page { height: auto; min-height: 0; overflow: hidden; padding: 8px 10px 10px; }
+  main.chat-page { overflow: hidden; padding: 8px 10px 10px; }
   main.chat-page .chat-head { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin: 0 0 8px; min-height: 36px; }
   main.chat-page .chat-head h1 { flex: 1; font-size: 18px; }
   main.chat-page .chat-head .actions { flex-wrap: nowrap; }
@@ -322,7 +256,5 @@ main.chat-page .chat-side { overflow: auto; padding: 0; background: var(--panel)
   .asset-preview { padding: 14px; }
   .asset-layout.with-preview .asset-preview { position: static; }
   .file-content,.asset-layout.with-preview .file-content { padding: 14px; max-height: none; min-height: 0; }
-  .starter-card { padding: 14px; flex-wrap: wrap; }
-  .starter-card .btn { margin-left: 0; }
 }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior: auto!important; } }

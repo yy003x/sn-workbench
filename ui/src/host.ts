@@ -64,12 +64,7 @@ export function browserHost(): CenterHost {
 }
 
 export function initialProject(url: URL): string {
-  const explicit = url.searchParams.get("project");
-  if (explicit !== null) return explicit;
-  // 没有项目的历史任务、发布文件和会话链接始终属于原全局工作区。
-  if (url.search || url.hash) return "global";
-  try { return localStorage.getItem("sinan.studio.project") || "global"; }
-  catch { return "global"; }
+  return url.searchParams.get("project") ?? "global";
 }
 
 export function projectLink(target: string, project: string): string {
