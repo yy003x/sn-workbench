@@ -6,6 +6,7 @@ import shutil
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from apps.api.expert_acp_trust import configure_tls
 from apps.api.expert_runners import Codex, Pi, runner_env
 from apps.api.expert_store import ExpertError, now
 from apps.workspace.atomic_fs import ensure_private_directory
@@ -139,10 +140,11 @@ async def environment(name, scratch, settings):
     env.update({k: v for k, v in host.items() if k.startswith(provider_keys[name])})
     env.update(HOME=str(scratch), TMPDIR=str(scratch), TMP=str(scratch), TEMP=str(scratch),
                XDG_CACHE_HOME=str(scratch), NODE_DISABLE_COMPILE_CACHE="1")
+    ca = await asyncio.to_thread(configure_tls, name, scratch, env)
     profile = scratch / "profile"
     ensure_private_directory(profile, exist_ok=False)
     binary = shutil.which(name)
-    sealed, credential_files = [], []
+    sealed, credential_files = [ca] if ca else [], []
     model = None
     if name == "claude":
         # 空值表示 Claude 默认 Keychain 项，显式配置目录则使用该目录派生的项。

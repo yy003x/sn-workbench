@@ -80,6 +80,8 @@ scripts/expert.sh acp cancel "$session"
 
 每次派发只用 `request.md` 交接。它以一行一条记录列出输入快照和已接纳的上游文件，同名文件按来源 Attempt 区分。实际首轮提示最多附带 8 KiB 的指令和路径，执行器可分页读取完整清单。每次接纳要求实际存在非空 UTF-8 `result.md`。普通步骤直接写 Markdown，需要附件和 Batch 的步骤可使用 YAML front matter 中的 `artifacts` 和 `batches`。使用终态脚本的步骤另在头部填写宿主返回的 `callId`。工作台将文件内容连同 Run、Attempt、子会话身份和摘要冻结后，才推进下一步。
 
+macOS ACP 宿主默认从系统信任域与公共 TLS 根清单的交集中导出 CA，并纳入本机明确对 TLS 服务端生效的私有 CA。按应用或主机限制、被拒绝的根会从通用 PEM 中排除。运维显式设置的 `SSL_CERT_FILE` 优先；Pi 使用 Node 的 OpenSSL CA 模式加载该文件。
+
 ## 登记现有 Workspace
 
 登记时提供自己的业务 Workspace。Python 读取其中的 `expert.yaml`、`workflow.yaml`、Agent、Skill、上下文与显式声明的业务脚本。业务脚本使用其声明的本机解释器。该命令可重复执行，已有 Task 继续使用其冻结的流程。

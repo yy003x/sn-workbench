@@ -61,7 +61,7 @@ def sandbox(directory, writable, readonly, *, material, inputs, upstream, privat
     if any(p.is_relative_to(Path(w)) for w in (directory, *writable) for p in protected):
         raise ExpertError("步骤写范围包含受保护的目录", 403)
     system = ["/usr/bin", "/bin", "/usr/lib", "/lib", "/lib64", "/usr/share/zoneinfo",
-              "/etc/ssl/certs", "/etc/ssl/cert.pem", "/etc/resolv.conf", "/etc/hosts", "/etc/passwd",
+              "/etc/ssl/certs", "/etc/ssl/cert.pem", "/etc/ssl/openssl.cnf", "/etc/resolv.conf", "/etc/hosts", "/etc/passwd",
               "/etc/nsswitch.conf", "/etc/ld.so.cache", "/etc/localtime"]
     if sys.platform == "darwin":
         system += ["/System/Library", "/Library/Apple/System/Library", "/private/var/db/timezone",

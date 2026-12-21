@@ -4,7 +4,9 @@ import json
 import os
 import shutil
 import socket
+import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -18,6 +20,7 @@ from starlette.websockets import WebSocketDisconnect
 from apps.api import expert_acp_handoff as handoff, expert_acp_state as control
 from apps.api.expert_acp_permissions import AdapterClient, text_permission_scope
 from apps.api.expert_acp_profile import resolve_pi_model
+from apps.api.expert_acp_trust import configure_tls, permits_tls, SSL_POLICY, system_ca_bundle
 from apps.api.expert_acp_runner import AcpRunner, executable
 from apps.api.expert_acp_sandbox import runtime_paths, sandbox
 from apps.api.expert_acp_session import cancel, create, reconcile_session
@@ -25,6 +28,7 @@ from apps.api.expert_files import put_file
 from apps.api.expert_store import ExpertError, find, get, put, records, transaction
 from apps.api.expert_worker import BusinessFailure, accept, business, finish_task
 from apps.api.main import app
+from apps.api.tests.runtime_fixture import ControlledProvider
 
 
 class AcpTaskTest(unittest.TestCase):
@@ -140,6 +144,37 @@ class AcpTaskTest(unittest.TestCase):
                 with self.subTest(address=address), socket.create_server((address, 0), family=family) as listener:
                     port = str(listener.getsockname()[1])
                     subprocess.run([*prefix, str(Path(node).resolve()), "-e", cmd, port, address], timeout=8, check=True)
+
+    @unittest.skipUnless(sys.platform == "darwin" and Path("/usr/bin/security").exists(), "仅 macOS 需要导出系统根证书")
+    def test_system_ca_bundle_is_exported_to_attempt_private_directory(self):
+        with tempfile.TemporaryDirectory() as temp:
+            bundle = system_ca_bundle(Path(temp))
+            self.assertIsNotNone(bundle)
+            data = bundle.read_bytes()
+            mode = stat.S_IMODE(bundle.stat().st_mode)
+        self.assertIn(b"BEGIN CERTIFICATE", data)
+        self.assertEqual(mode, 0o600)
+
+    def test_only_unrestricted_tls_grants_are_exportable(self):
+        grant = {"kSecTrustSettingsPolicy": SSL_POLICY, "kSecTrustSettingsResult": 1}
+        self.assertTrue(permits_tls({"trustSettings": [grant]}))
+        for restriction in ({"kSecTrustSettingsResult": 3}, {"kSecTrustSettingsPolicyString": "localhost"},
+                            {"kSecTrustSettingsApplication": b"app"}, {"kSecTrustSettingsKeyUsage": 1}):
+            self.assertFalse(permits_tls({"trustSettings": [grant, {**grant, **restriction}]}))
+        self.assertFalse(permits_tls({"trustSettings": [{"kSecTrustSettingsPolicy": b"code-signing"}]}))
+        self.assertFalse(permits_tls({"trustSettings": [{**grant, "kSecTrustSettingsPolicyName": "sslClient"}]}))
+
+    @unittest.skipUnless(shutil.which("node") and shutil.which("openssl"), "需要本机 Node 和 OpenSSL")
+    def test_pi_node_uses_configured_ca_for_tls(self):
+        with ControlledProvider(tls=True) as provider:
+            script = ("const tls = require('node:tls'); const url = new URL(process.argv[1]);"
+                      "const socket = tls.connect({host: url.hostname, port: url.port}, () => socket.end());"
+                      "socket.on('error', () => process.exit(1))")
+            cmd = [shutil.which("node"), "-e", script, provider.url]
+            env = {"SSL_CERT_FILE": str(provider.cert)}
+            self.assertNotEqual(subprocess.run(cmd, env={}, timeout=5).returncode, 0)
+            configure_tls("pi", self.root, env)
+            subprocess.run(cmd, env=env, check=True, timeout=5)
 
     def test_steering_permission_and_seal(self):
         sid, aid = str(uuid4()), str(uuid4())
