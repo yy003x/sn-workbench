@@ -16,13 +16,14 @@ from pathlib import Path
 import yaml
 from fastapi.testclient import TestClient
 
-from apps.api import expert_agent, expert_commands, expert_models, expert_tasks, expert_tools, workbench_service
+from apps.api import expert_agent, expert_commands, expert_models, expert_projects, expert_tasks, expert_tools, workbench_service
 from apps.api.expert_files import prepare_business_file, shared_business_file
 from apps.api.expert_runners import pi_sandbox, runner_env
 from apps.api.expert_store import ExpertError, add_item, digest, get, now, put, run_directory, transaction
 from apps.api.expert_worker import accept
 from apps.api.expert_workspaces import register, resource, skill_scripts
 from apps.api.main import app
+from apps.workspace import project_scope
 
 
 class ExpertWorkbenchTest(unittest.TestCase):
@@ -48,14 +49,60 @@ class ExpertWorkbenchTest(unittest.TestCase):
         self.assertEqual(response.status_code, status, response.text[:300])
         return response.json()
 
-    def make_release(self):
-        session = self.call("agent/create", {"profile": "orchestrator", "workspace": None})["id"]
+    def make_release(self, prefix=""):
+        session = self.call(prefix + "agent/create", {"profile": "orchestrator", "workspace": None})["id"]
         step = {"id": "write", "skill": "general", "instruction": "写入摘要", "output": "摘要文件"}
         design = {"title": "本地摘要", "stages": [{"id": "review", "runner": "pi", "steps": [step]}]}
-        self.call("agent/draft-edit", {"id": session, "revision": None, "design": design})
-        self.call("designer/publish", {"id": session, "revision": 2}, 409)
-        release = self.call("designer/publish", {"id": session, "revision": 1})["release"]
+        self.call(prefix + "agent/draft-edit", {"id": session, "revision": None, "design": design})
+        self.call(prefix + "designer/publish", {"id": session, "revision": 2}, 409)
+        release = self.call(prefix + "designer/publish", {"id": session, "revision": 1})["release"]
         return session, release, design
+
+    def test_drain_and_read_only_preserve_existing_records(self):
+        mode = "SN_WORKBENCH_RUNTIME_MODE"
+        self.addCleanup(self.restore, mode, os.environ.get(mode))
+        os.environ[mode] = "active"
+        session, release, design = self.make_release()
+        original = {"id": session, "requestId": "first", "message": "本地回执"}
+        with transaction(write=True) as db:
+            put(db, "config", "model", {"baseUrl": "https://example.invalid", "model": "offline"})
+            receipt, _ = expert_agent.command(db, "send", original)
+        os.environ[mode] = "drain"
+        self.assertEqual(self.call("agent/send", original), receipt)
+        self.assertIn("请求 ID", self.call("agent/send", {**original, "message": "另一条"}, 409)["error"]["message"])
+        new = {**original, "requestId": "second"}
+        self.assertEqual(self.call("agent/send", new, 409)["error"]["code"], "INTAKE_CLOSED")
+        response = self.call(f"workspaces/{release}/invoke", {"operation": "report"}, 409)
+        self.assertEqual(response["error"]["code"], "INTAKE_CLOSED")
+        with self.assertRaises(ExpertError) as denied_call:
+            asyncio.run(expert_agent.outside_tool(("workspace_invoke", release, {"operation": "report"}, {}, None, None)))
+        self.assertEqual(denied_call.exception.code, "INTAKE_CLOSED")
+        refused = self.call("workspaces/" + release + "/start", {"input": "排空期间的新任务"}, 409)
+        self.assertEqual(refused["error"]["code"], "INTAKE_CLOSED")
+        with transaction(write=True) as db:
+            put(db, "migration-test", "in-flight", {"status": "stopped"})
+        os.environ[mode] = "read-only"
+        self.assertEqual(self.call("agent/send", original), receipt)
+        self.assertEqual(self.call("agent/send", new, 409)["error"]["code"], "INTAKE_CLOSED")
+        history = self.call("agent/session", {"id": session})
+        self.assertEqual(history["artifacts"]["draft"]["value"]["design"], design)
+        with transaction() as db:
+            self.assertEqual(get(db, "migration-test", "in-flight")["status"], "stopped")
+        with self.assertRaises(ExpertError) as denied:
+            with transaction(write=True):
+                self.fail("只读服务不应打开写事务")
+        self.assertEqual(denied.exception.code, "READ_ONLY")
+
+    def test_migration_checks_retired_project_before_service_replacement(self):
+        directory = self.root / "state/projects/retired"
+        with transaction(root=directory, write=True) as db:
+            put(db, "task", "workflow/session", {"runId": "old-run", "status": "running", "transport": "acp"})
+        with self.assertRaisesRegex(ExpertError, "retired.*workflow/session"):
+            expert_projects.check_migration({**os.environ, "SN_WORKBENCH_RUNTIME_MODE": "drain"})
+        with transaction(root=directory, write=True) as db:
+            put(db, "task", "workflow/session", {"runId": "old-run", "status": "stopped", "transport": "acp"})
+        expert_projects.check_migration()
+        self.assertFalse((directory.parent.parent / "workbench.sqlite3").exists())
 
     def test_release_is_frozen_and_exportable(self):
         session, release, design = self.make_release()
@@ -97,6 +144,13 @@ class ExpertWorkbenchTest(unittest.TestCase):
         (source / "skills/index.json").write_text(json.dumps(index))
         (docs / "link.txt").symlink_to(source / "notes/documents/说明.txt")
         (docs / ".private").write_text("hidden")
+        self.assertNotIn("books", {p["id"] for p in self.call("studio/projects")["items"]})
+        self.call("p/books/studio/starter", {}, 404)
+        # 显式登记的测试项目继续覆盖隔离和历史读取，外仓发现不能赋予同等权限。
+        self.addCleanup(setattr, project_scope, "ROOT", project_scope.ROOT)
+        self.addCleanup(setattr, project_scope, "PROJECTS_CONFIG", project_scope.PROJECTS_CONFIG)
+        project_scope.ROOT, project_scope.PROJECTS_CONFIG = source, configs
+        (configs / "global.yaml").write_text("title: 司南\ndomain: workbench\n")
         self.assertIn("books", {p["id"] for p in self.call("studio/projects")["items"]})
         self.assertEqual(self.call("p/books/studio/assets", {"group": "skills", "search": "文稿"})["items"][0]["name"], "review")
         self.assertIn("review", self.call("p/books/designer/info")["skills"])
@@ -114,8 +168,8 @@ class ExpertWorkbenchTest(unittest.TestCase):
         self.assertEqual(self.http.get("/api/p/books/studio-files/documents/.private").status_code, 403)
         self.call("p/no-project/studio/tasks", {}, 404)
 
-        release = self.call("p/books/studio/starter")["release"]
-        self.assertEqual(release, self.call("p/books/studio/starter")["release"])
+        self.call("p/books/studio/starter", {}, 404)
+        _, release, _ = self.make_release("p/books/")
         session = self.call("p/books/agent/create", {"workspace": release})["id"]
         self.call("p/books/task-panel/" + release + "/start", {"input": "未确认"}, 403)
         for prefix in ("", "p/notes/"):
@@ -124,6 +178,20 @@ class ExpertWorkbenchTest(unittest.TestCase):
             self.call(prefix + "designer/load", {"release": release}, 404)
         self.call("p/books/designer/settings", {"addModel": "studio-local"})
         self.assertIn("studio-local", self.call("p/notes/designer/info")["modelCandidates"])
+        # 独立归档只有 books 的数据库。共享模型缺失时，两种历史页面仍能加载。
+        archive = self.root / "archive"
+        books = archive / "projects/books"
+        books.mkdir(parents=True)
+        shutil.copyfile(self.root / "state/projects/books/workbench.sqlite3", books / "workbench.sqlite3")
+        (books.parent / "notes").symlink_to(books, target_is_directory=True)
+        os.environ["SN_EXPERT_DATA_DIR"] = str(archive)
+        self.addCleanup(self.restore, "SN_WORKBENCH_RUNTIME_MODE", os.environ.get("SN_WORKBENCH_RUNTIME_MODE"))
+        os.environ["SN_WORKBENCH_RUNTIME_MODE"] = "read-only"
+        self.assertIn(release, self.call("p/books/designer/info")["releases"])
+        self.assertIn("model", self.call("p/books/agent/info"))
+        self.assertEqual(self.call("p/books/agent/session", {"id": session})["session"]["id"], session)
+        self.assertFalse((archive / "workbench.sqlite3").exists())
+        self.call("p/notes/agent/sessions", {}, 403)
 
     def test_confirm_replay_and_host_stop(self):
         _, release, _ = self.make_release()

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import codecs
 import os
+import sqlite3
 import stat
 from datetime import datetime, timezone
 from pathlib import Path
@@ -9,8 +10,33 @@ from urllib.parse import quote
 
 from apps.api import projects
 from apps.api.expert_files import get_file, open_private_file, private_file, private_path
-from apps.api.expert_store import ExpertError, active_project, api_path, design, fields, find, now, put, records, text, transaction
-from apps.api.expert_tasks import summary
+from apps.api.expert_store import ExpertError, active_project, api_path, base_state_root, existing_directory, fields, records, runtime_mode, text, transaction
+from apps.api.expert_tasks import ACTIVE, summary
+
+
+def check_migration(env=None):
+    root = base_state_root(env)
+    readonly = runtime_mode(env) == "read-only"
+    registered = projects.web_projects()
+    owners = [("global", root)] if readonly else []
+    directory = root / "projects"
+    if existing_directory(directory):
+        owners.extend((p.name, p) for p in directory.iterdir()
+                      if (readonly or p.name not in registered) and (p.is_symlink() or p.is_dir()))
+    for owner, path in owners:
+        try:
+            with transaction(root=path, existing_only=True) as db:
+                for kind, states, key in (("task", ACTIVE, "status"), ("session", {"running", "waiting"}, "state")):
+                    rows = db.execute("SELECT id, json_extract(value, ?) FROM records WHERE kind=?", ("$." + key, kind))
+                    for record_id, state in rows:
+                        if state in states:
+                            raise ExpertError(f"项目 {owner} 仍有在途 {kind} {record_id}（{state}）。"
+                                              "请先在原入口排空，或显式登记该项目并以 drain 模式保留控制。", 409)
+        except ExpertError as exc:
+            if exc.code != "HISTORY_NOT_FOUND":
+                raise
+        except sqlite3.Error as exc:
+            raise ExpertError(f"无法核对项目 {owner} 的在途记录，请先检查其历史数据库", 503) from exc
 
 
 def project():
@@ -139,20 +165,6 @@ def domain_skills(scope):
         if len(content) <= 32000 and content.strip():
             result[ref.parent.name] = content
     return result
-
-
-def starter(db):
-    key = "document-brief-v1"
-    existing = find(db, "release", key)
-    if existing and existing.get("template") != "document-brief":
-        raise ExpertError("该专家标识已被已有工作区占用", 409)
-    if not existing:
-        skill = "根据用户提供的文本整理要点，保留原意。区分已知信息和待核实事项。"
-        body = design({"title": "资料整理", "stages": [{"id": "review", "name": "整理与交付", "runner": "codex",
-             "steps": [{"id": "brief", "skill": "general", "instruction": "依据本次输入整理资料，按用户要求生成可独立阅读的文件。",
-                        "output": "一份用户可下载的文本或 Markdown 文件"}]}]}, {"general": skill})
-        put(db, "release", key, {"id": key, "template": "document-brief", "design": body, "skills": {"general": skill}, "at": now()})
-    return {"release": key}
 
 
 def task_index(db, args):

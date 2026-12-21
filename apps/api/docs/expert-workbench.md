@@ -27,11 +27,11 @@ scripts/expert.sh workspace basic-example list '{"page":1,"pageSize":20}'
 
 在「设置」里配置编排助手的请求地址和模型。密钥放在工作台进程环境或仓库本机的 `.env`，设置页填写环境变量引用，例如 `${MY_API_KEY}`。支持 OpenAI Chat Completions、OpenAI Responses 和 Anthropic Messages。运行环境可用 `PI_EXPERT_LLM_BASE_URL`、`PI_EXPERT_LLM_PROTOCOL`、`PI_EXPERT_LLM_MODEL` 和 `PI_EXPERT_LLM_API_KEY` 覆盖本机设置。升级时，工作台将数据库里的旧密钥迁入当前用户配置目录下的私有 `.env` 并保留引用，设置接口的 `envFile` 返回实际路径。查询任务和直接运行已发布流程可独立使用。
 
-顶部选择项目，对话页选择专家及编排或问题解决角色。编排会话可编辑、保存和发布流程草稿。在「流程」可以直接使用「资料整理」或导出已发布版本。在「任务」查看本项目的专家任务和 Runtime 执行记录，进入详情查看阶段、交付和可用操作。浏览器确认卡绑定操作目标和 Run，同一张卡再次提交会返回原回执。
+对话页可以选择专家及编排或问题解决角色。编排会话可编辑、保存和发布流程草稿。在「流程」可以查看和导出已发布版本，在「任务」可以查看专家任务、Runtime 执行记录、阶段进度和交付。浏览器确认卡绑定操作目标和 Run，同一张卡再次提交会返回原回执。
 
-「资产」展示所选项目的知识、文档、Skill、已有输出及专家 Task 交付物。可预览文本、下载文件，或将完整的短文本带入「资料整理」的输入框，核对后提交。项目优先读取本仓的 `configs/projects/*.yaml`，也可直接读取同级 `ai-workbench` 登记的业务项目。可通过 `SN_WORKBENCH_PROJECT_SOURCE` 指定该资料仓；项目知识、文档和 Skill 在原目录维护。其定时计划仅展示资料仓声明的启用状态。
+「资产」展示所选项目的知识、文档、Skill、已有输出及专家 Task 交付物。可预览文本和下载文件。工作台只读取本仓显式登记的项目，新页面默认使用 global。
 
-有项目的 Web 请求使用 `/api/p/<project>/…`，原 `/api/…` 专家接口仍指向全局工作区。会话、流程、确认卡和任务按项目存储。对话模型连接由同一台工作台共享。Shell 可用 `SN_EXPERT_PROJECT=shuheng scripts/expert.sh services` 查看书衡项目的专家。导入 Workspace 时传 `--project shuheng` 可指定归属。
+显式登记的项目可以使用 `/api/p/<project>/…` 查询原记录。`/api/…` 专家接口指向全局工作区。会话、流程、确认卡和任务按项目存储，对话模型连接由同一台工作台共享。
 
 编排助手可检索已登记 Workspace 和设置中允许的读取目录。目录搜索支持文本和正则表达式，逐个文件检查权限。读取大文件时可用返回的 `nextOffset` 接续 UTF-8 内容。
 
@@ -116,5 +116,11 @@ scripts/expert.sh workspace my-expert continue '{"taskId":"my-task","expectedRun
 宿主退出后，`repair` 会核对已落盘的候选回执。可恢复的已停止任务会继续执行。失败任务可使用工作台模型单独做只读诊断，明确的暂时性失败可在同一 Run 内重试，源码和业务归因不明的问题交给操作者。查询结果请使用 `status` 或 `result`。从头 `restart` 创建新 Run，指定 `stage` 时保留已成功提交且产物可验证的前缀。业务副作用未获终态确认时，工作台记录不确定的 Attempt，供操作者核查。
 
 ## 数据位置
+
+新入口位于偃师中心的「模型」和「任务」页。`SN_WORKBENCH_RUNTIME_MODE` 管理旧专家工作台，默认值为 `active`。用 `drain` 重启后，专家入口停止受理新消息、新 Task 和新业务调用；已有 Run 可以继续、答复审批或取消，已受理消息仍可按原请求 ID 核对回执。排空后用 `read-only` 重启，可从原项目入口查询历史。请保留原数据目录、交付文件与 SQLite WAL。
+
+常规服务启动和重启会在停止旧 API 前核对将失去控制入口的项目。若有在途 Task 或等待处理的会话，先在原服务排空，或在 `configs/projects/` 显式登记对应项目后使用 `drain`。切到 `read-only` 时会核对所有项目。
+
+同一服务的通用 Runtime 由独立入口管理。在上述两种迁移模式下，`POST /api/runtime/runs` 仍可提交 Run，`POST /api/config/runtime` 仍可写入配置。整台服务下线前需单独停止这些入口的调用并排空 Runtime Run。
 
 默认私有数据目录为 `runs/global/api/state/current/experts/`，可用 `SN_EXPERT_DATA_DIR` 独立配置。全局历史沿用该目录，业务项目数据位于其 `projects/<project>/` 子目录。各项目的 SQLite 保存专家定义、会话、修订、Task、Attempt 和交付字节，`tasks/` 保存各宿主的运行目录。项目的 `catalog/<名称>.md` 可以补充设计器 Skill。显式发布本机文件可通过 `SN_EXPERT_PUBLISH_ROOTS` 设置允许的根目录，多个目录按系统路径分隔符分隔。发布时复制正文和引用的本地附件。

@@ -8,7 +8,7 @@ import threading
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from apps.api.expert_store import ExpertError, base_state_root, digest, encode, fields, find, get, identifier, now, put, records, state_root, text, transaction
+from apps.api.expert_store import ExpertError, admit_new_task, base_state_root, digest, encode, fields, find, get, identifier, now, put, records, state_root, text, transaction
 from apps.api import expert_commands as commands
 from apps.api import expert_models as models
 from apps.api.expert_recovery import reconcile, verify_committed
@@ -139,6 +139,8 @@ def launch(db, task):
 
 
 def workspace_op(db, name, op, args, *, auto_enable=False):
+    if op in ("start", "restart", "action", "invoke"):
+        admit_new_task()
     release = get(db, "release", name)
     if op not in OPERATIONS:
         raise ExpertError("此 Workspace 未声明该操作", 404)

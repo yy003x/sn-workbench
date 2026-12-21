@@ -6,7 +6,7 @@ import os
 from apps.api import expert_models as models
 from apps.api import expert_commands as commands
 from apps.api import expert_tools as tools
-from apps.api.expert_store import ExpertError, add_item, digest, encode, fields, get, identifier, now, put, records, text, transaction
+from apps.api.expert_store import ExpertError, add_item, admit_new_task, digest, encode, fields, get, identifier, now, put, records, text, transaction
 from apps.api.expert_tasks import repair_workspace, service, services, task_for, workspace_op
 
 
@@ -81,6 +81,7 @@ def command(db, op, args):
             if previous.get("fingerprint") != fingerprint:
                 raise ExpertError("请求 ID 已用于另一条消息", 409)
             return {"accepted": True}, None
+        admit_new_task()
         if s["state"] == "running":
             raise ExpertError("会话正在执行", 409)
         if s["state"] == "waiting":

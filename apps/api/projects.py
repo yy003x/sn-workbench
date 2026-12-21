@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 from pathlib import Path
 from typing import Any
@@ -16,14 +15,7 @@ RUNTIME_CONVERSATION_CONFIG = "runtime-conversation"
 
 
 def web_projects():
-    items = dict(project_scope.projects())
-    source = Path(os.environ.get("SN_WORKBENCH_PROJECT_SOURCE", project_scope.ROOT.parent / "ai-workbench")).expanduser().resolve()
-    for config in sorted((source / "configs" / "projects").glob("*.yaml")):
-        if (config.stem in items or config.stem == "sinan" or not re.fullmatch(r"[a-z][a-z0-9_-]{0,63}", config.stem)
-                or config.is_symlink() or not (source / config.stem).is_dir()):
-            continue
-        items[config.stem] = project_scope.project_from_config(config, source)
-    return items
+    return project_scope.projects()
 
 
 def _display(path: Path) -> str:

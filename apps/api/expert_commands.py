@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 from apps.api.expert_runners import runner_env
-from apps.api.expert_store import ExpertError, digest, encode, fields, find, get, now, put, transaction
+from apps.api.expert_store import ExpertError, admit_new_task, digest, encode, fields, find, get, now, put, transaction
 from apps.api.expert_workspaces import mapped, resource
 from apps.api.file_browser import _is_denied
 from apps.workspace.atomic_fs import ensure_private_directory
@@ -99,6 +99,7 @@ def call_script(release, runtime, script, body, *, argument=None, seconds=60, li
 
 
 def invoke(release, args):
+    admit_new_task()
     fields(args, {"operation", "input"})
     op, data = args.get("operation"), args.get("input", "")
     entry = release.get("expert", {}).get("invocations", {}).get(op) if isinstance(op, str) else None

@@ -12,7 +12,7 @@ from apps.api.expert_acp_runner import ADAPTERS, executable, check_stages
 from apps.api.expert_acp_sandbox import check_material, protected_paths
 from apps.api.expert_acp_state import current_run, enqueue, open_events, permission_answer, record, session_view, timeline
 from apps.api.expert_recovery import reconcile
-from apps.api.expert_store import ExpertError, active_project, base_state_root, encode, fields, find, get, now, put, records, text, transaction
+from apps.api.expert_store import ExpertError, active_project, admit_new_task, base_state_root, encode, fields, find, get, now, put, records, text, transaction
 
 
 def options(db):
@@ -23,6 +23,7 @@ def options(db):
 
 
 def create(db, params):
+    admit_new_task()
     opts = fields((params.get("_meta") or {}).get("workbench", {}), {"workspace", "runner", "model"})
     directory = Path(text(params.get("cwd"), "cwd", 4096))
     if not directory.is_absolute() or not directory.is_dir():
@@ -77,6 +78,7 @@ def prompt_text(params):
 
 
 def start(db, session, prompt):
+    admit_new_task()
     root = get(db, "acp-session", session)
     name, key = root["workspace"], root["key"]
     if find(db, "task", key):

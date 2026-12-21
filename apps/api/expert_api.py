@@ -19,7 +19,7 @@ from apps.api import expert_commands, expert_projects, projects
 from apps.api import expert_tasks as tasks
 from apps.api.expert_drafts import designer_op, session_op
 from apps.api.expert_files import get_file, image_type, publish_file
-from apps.api.expert_store import ExpertError, active_project, api_path, base_state_root, fields, get, records, skills, state_root, transaction
+from apps.api.expert_store import ExpertError, active_project, api_path, base_state_root, fields, get, records, runtime_mode, skills, state_root, transaction
 from apps.api.expert_workspaces import workspace_archive
 
 
@@ -39,12 +39,16 @@ async def project_context(project_id: str):
 
 @asynccontextmanager
 async def lifespan(app):
+    expert_projects.check_migration()
+    if runtime_mode() == "read-only":
+        yield
+        return
     if (state_root() / "workbench.sqlite3").exists():
         with transaction(write=True) as db:
             models.migrate_key(db)
         agent.recover()
     for folder in (base_state_root() / "projects").glob("*/workbench.sqlite3"):
-        if folder.is_symlink() or folder.parent.is_symlink():
+        if folder.is_symlink() or folder.parent.is_symlink() or folder.parent.name not in projects.web_projects():
             continue
         token = active_project.set(folder.parent.name)
         try:
@@ -156,7 +160,8 @@ def public_results(value, base):
 async def expert_session(operation: str, request: Request):
     args = await payload(request)
     action = None
-    with transaction(write=operation not in ("info", "sessions", "session")) as db:
+    reading = operation in ("info", "sessions", "session") or (operation == "send" and runtime_mode() == "read-only")
+    with transaction(write=not reading) as db:
         if operation in ("info", "settings"):
             if operation == "info":
                 fields(args, set())
@@ -223,10 +228,7 @@ async def studio(operation: str, request: Request):
                           for p in projects.web_projects().values()]}
     if operation == "assets":
         return await asyncio.to_thread(expert_projects.read_assets, args)
-    with transaction(write=operation == "starter") as db:
-        if operation == "starter":
-            fields(args, set())
-            return expert_projects.starter(db)
+    with transaction() as db:
         if operation == "preview":
             return expert_projects.preview(db, args)
         if operation == "tasks":
@@ -245,6 +247,8 @@ async def expert_service(workspace: str, operation: str, request: Request):
 @router.post("/workspaces/{workspace}/{operation}", openapi_extra=BODY)
 async def expert_workspace(workspace: str, operation: str, request: Request):
     args = await payload(request)
+    if runtime_mode() == "read-only" and operation not in tasks.READ:
+        raise ExpertError("旧工作台处于只读模式", 409, "READ_ONLY")
     if request.url.path.split("/")[-3] == "task-panel" and operation not in tasks.READ:
         raise ExpertError("任务面板控制操作需要确认卡", 403)
     if operation == "repair":

@@ -345,10 +345,19 @@ def _parse_dotenv_value(value: str) -> str:
 
 
 def start_service(args: argparse.Namespace) -> int:
+    from apps.api.expert_projects import check_migration
+    from apps.api.expert_store import ExpertError
+
     port = infer_port(args.name, args.port)
     name = normalize_name(args.name, port)
     host = args.host
     log_path = Path(args.log) if args.log else default_log_path(port)
+    env = build_env(load_dotenv=True)
+    try:
+        check_migration(env)
+    except (ExpertError, OSError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
     ensure_dirs()
 
     if not _restart_singleton_role(API_SERVICE_PREFIX, getattr(args, "timeout", 8.0)):
@@ -376,7 +385,7 @@ def start_service(args: argparse.Namespace) -> int:
         process = subprocess.Popen(
             command,
             cwd=ROOT,
-            env=build_env(load_dotenv=True),
+            env=env,
             stdin=subprocess.DEVNULL,
             stdout=log_file,
             stderr=subprocess.STDOUT,

@@ -5,6 +5,8 @@ import json
 import os
 import re
 import sqlite3
+import stat
+import sys
 import uuid
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -59,9 +61,15 @@ def slug(value) -> str:
 active_project = ContextVar("expert_project", default="global")
 
 
-def base_state_root() -> Path:
-    configured = os.environ.get("SN_EXPERT_DATA_DIR")
-    return Path(configured).expanduser().resolve() if configured else API_STATE_DIR / "experts"
+def base_state_root(env=None) -> Path:
+    configured = (os.environ if env is None else env).get("SN_EXPERT_DATA_DIR")
+    if not configured:
+        return API_STATE_DIR / "experts"
+    path = Path(configured).expanduser().absolute()
+    # macOS 在受系统保护的根目录提供这两个固定别名。保留下层路径，逐级检查项目边界。
+    if sys.platform == "darwin" and path.parts[1:2] in (("var",), ("tmp",)):
+        return Path("/private", *path.parts[1:])
+    return path
 
 
 def state_root() -> Path:
@@ -74,22 +82,72 @@ def api_path(path):
     return "/api/" + ("" if project == "global" else "p/" + project + "/") + path
 
 
+def runtime_mode(env=None):
+    mode = (os.environ if env is None else env).get("SN_WORKBENCH_RUNTIME_MODE", "active")
+    if mode not in {"active", "drain", "read-only"}:
+        raise ExpertError("旧工作台运行模式无效", 503)
+    return mode
+
+
+def admit_new_task():
+    if runtime_mode() != "active":
+        raise ExpertError("旧工作台已停止受理新任务，请从偃师中心发起", 409, "INTAKE_CLOSED")
+
+
 def run_directory(task):
     base = state_root() / "tasks" / (task.get("key") or task["taskId"])
     # 历史 Run 沿用其原工作目录，新 Run 在创建时明确选择独立位置。
     return base / "runs" / digest(task["runId"]) if task.get("workLayout") == "run" else base
 
 
-@contextmanager
-def transaction(*, write: bool = False, root=None):
-    root = state_root() if root is None else root
-    ensure_private_directory(root)
+def existing_directory(path):
+    if not path.is_absolute() or ".." in path.parts:
+        raise ExpertError("历史目录路径无效", 403)
+    for directory in (*reversed(path.parents), path):
+        try:
+            mode = directory.lstat().st_mode
+        except FileNotFoundError:
+            return False
+        if not stat.S_ISDIR(mode):
+            raise ExpertError("历史目录必须逐级为真实目录", 403)
+    return True
+
+
+def existing_database(root):
     path = root / "workbench.sqlite3"
-    fd = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-    os.close(fd)
-    db = sqlite3.connect(path, timeout=10, isolation_level=None)
+    if not existing_directory(root):
+        return None
+    for suffix in ("", "-wal", "-shm", "-journal"):
+        try:
+            info = (root / (path.name + suffix)).lstat()
+        except FileNotFoundError:
+            if not suffix:
+                return None
+            continue
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise ExpertError("历史数据库及日志必须为普通单链接文件", 403)
+    return path
+
+
+@contextmanager
+def transaction(*, write: bool = False, root=None, existing_only=False):
+    root = state_root() if root is None else root
+    path = root / "workbench.sqlite3"
+    readonly = existing_only or runtime_mode() == "read-only"
+    if readonly:
+        if write:
+            raise ExpertError("旧工作台处于只读模式", 409, "READ_ONLY")
+        if existing_database(root) is None:
+            raise ExpertError("没有可读的历史记录", 404, "HISTORY_NOT_FOUND")
+        db = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=10, isolation_level=None)
+    else:
+        ensure_private_directory(root)
+        fd = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        os.close(fd)
+        db = sqlite3.connect(path, timeout=10, isolation_level=None)
     try:
-        db.execute("CREATE TABLE IF NOT EXISTS records (kind TEXT, id TEXT, value TEXT NOT NULL, PRIMARY KEY(kind,id))")
+        if not readonly:
+            db.execute("CREATE TABLE IF NOT EXISTS records (kind TEXT, id TEXT, value TEXT NOT NULL, PRIMARY KEY(kind,id))")
         db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
         yield db
         db.commit()
@@ -117,8 +175,13 @@ def get(db, kind: str, key: str):
 def saved_model(db):
     if active_project.get() == "global":
         return find(db, "config", "model") or {}
-    with transaction(root=base_state_root()) as shared:
-        return find(shared, "config", "model") or {}
+    try:
+        with transaction(root=base_state_root()) as shared:
+            return find(shared, "config", "model") or {}
+    except ExpertError as exc:
+        if exc.code == "HISTORY_NOT_FOUND":
+            return {}
+        raise
 
 
 def put(db, kind: str, key: str, value):
