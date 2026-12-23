@@ -7,7 +7,7 @@
     "snw-mock-agent": "dist/main.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && chmod 755 dist/main.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
