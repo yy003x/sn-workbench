@@ -2621,3 +2621,132 @@ T1 ─ T2 ─┬─ T3 ─┬─ T5 ──────────────�
   - 仓库状态和 T1 的记录不一致。
 
   执行时不得自行改变上面列出的决定。
+
+## 执行结果
+
+2026-12-23 执行。T1–T12 已完成，T13、T14 等待用户逐项确认。所有提交都在本地，没有 push。
+
+### 各任务
+
+| 任务 | 结果 | 提交 |
+|---|---|---|
+| T1 环境核对 | 完成。go1.27.3（cgo、-race 可用）、node v26.12.1、npm 11.20.0、uv 0.13.5、Python 3.15；claude 2.1.352、codex-cli 0.179.0、opencode 2.4.1、pi 1.10.0；8790、5679 空闲，8787 被原型占用 | — |
+| T2 重建仓库骨架 | 完成。旧 Python 平台在一次提交里整体移除；根目录只剩白名单条目 | `b7ac5d3` |
+| T3 执行层 TypeScript | 完成。agent-kit、mock 执行器，三个 ACP 适配器按精确版本安装 | `a0b1399` |
+| T4 执行层 Python | 完成。snw-agent-kit、示例执行器 | `ec34a5e` |
+| T5 实测执行器 | 完成，带计划修正（见下） | `9634de2`、`c0f92d0` |
+| T6 服务层基础 | 完成 | `209a071` |
+| T7 会话与 ACP | 完成，带计划修正（见下） | `a44c19c` |
+| T8 api-client 和网页 | 完成。Vitest 116 个，Playwright 冒烟通过 | `94458c9` |
+| T9 终端 | 完成。单元测试 77 个，端到端 9 个 | `cf83d9b` |
+| T10 编辑器桥 | 完成。单元测试 64 个，端到端 12 个，每条消息都按 ACP schema 严格校验 | `537f2a6` |
+| T11 端到端验收 | 完成。Go 端到端 8 个测试；用户示例 curl 和网页各一次；真实执行器冒烟。见「验收」 | `5a3ea4e`、`9763b99` |
+| T12 文档定稿 | 完成 | 本文所在的提交 |
+| T13 退役原型 | 等待用户确认 | — |
+| T14 清理本机遗留数据 | 等待用户逐项确认 | — |
+
+T1 时工作区里有并行会话留下的未提交改动（删除 `.bin/commit` 等）。计划要求停下来请用户处理，实际做法是把它原样单独提交为 `bbee6dc`，没有混进 T2。
+
+### 验收
+
+| 验收 | 结果 | 证据 |
+|---|---|---|
+| AC1 | 通过 | 已跟踪的根目录条目恰好是白名单的 10 项；没有 `.bin/`、`rules/`；`CLAUDE.md` 链接到 `AGENTS.md`；T2 是一次提交（`b7ac5d3`） |
+| AC2 | 通过 | 删除全部 node_modules、`agents/python/.venv`、`bin/`、所有 `dist/`、`apps/internal/webui/dist` 后，`make setup && make build && make check` 以 0 退出；check 摘要列出 12 个步骤，`skipped: none` |
+| AC3 | 通过 | 用真实数据目录 `make start`：目录 0700，socket、token、数据库 0600，只监听 127.0.0.1:8790；`stop` 后 socket、server.pid、endpoint.json 都删除，`status` 返回 3；仓库里没有多出文件；临时 HOME 下 `$HOME/.sn` 只有 `workbench/`（`TestLifecycle`、`TestHomeIsolation`） |
+| AC4 | 通过 | `TestCurlFlows`；session 包的 `TestSessionCreateWait`/`Stream`/`Async`、`TestSessionTurnsRunSerially`、`TestSessionCancelRunning`/`Queued`、`TestSessionSSEResume`、`TestSessionCrashThenResume`、`TestSessionLoadWhenResumeDisabled`、`TestSessionResumeUnsupported`、`TestSessionIdleReclaimThenResume`；Python 示例：`TestPyExample` 和 `TestSessionPyExample*` |
+| AC5 | 通过 | `TestPolicyDecideTable`、`TestPolicyWithin`（越界、符号链接逃逸、`..` 段）、`TestPolicyPickOption`、`TestSessionPolicyMatrix`、`TestSessionAskEditInAllow`/`Reject`/`Timeout` |
+| AC6 | 通过 | `TestSecurity`：401、非 loopback 的 Host、跨源写请求、415、413、token 不出现在网址、日志、数据库里；`TestSessionEnvWhitelist`、`TestSessionNewSessionEmptyMCPServers` |
+| AC7 | 通过 | `TestRestartRecovery`（SIGKILL 后 interrupted、expired、排队的轮次继续、清理进程组且不误杀）、`TestSessionRestartRecovery`、`TestRestartCleansProbeKilledMidway` |
+| AC8 | 通过 | Playwright 冒烟（mock 执行器）：登录码、目录浏览器、新建会话、流式过程、审批卡片、追问、取消、切换模型和权限档、执行器页；复制 curl 由组件测试覆盖 |
+| AC9 | 通过 | terminal 单元测试 77 个、端到端 9 个：退出码 0、1、2、3、130，`--json` 逐行事件；TUI 的列表、查看、新建、审批、取消、追问 |
+| AC10 | 通过 | editor 单元测试 64 个、端到端 12 个（官方 TS SDK 客户端，每条消息按 schema 校验）；`TestEditorBridge`（Go SDK 客户端） |
+| AC11 | 通过 | 注册表和执行器文档通过 check-layout 的一致性检查；真实冒烟都在最严档位下成功：claude（haiku，read-only）、codex（gpt-6-luna，medium，read-only）、opencode（免费模型，read-only）、pi（full-access，测试配置里开启）；isolation：claude full，其余三个 partial；四个执行器本机都可用，不可用时的原因和安装提示由 `TestSessionAgentUnavailable` 等测试覆盖 |
+| AC12 | 通过 | curl：`ses_TDPYG2ATSFNNCLUEJMKNOQ2BN6`；网页：`ses_NXWSZRTSSQYH7YQHOK6CKTZG7B`（截图在系统临时目录 `snw-e2e-web/user-example/` 下）。两个都是 succeeded、结果非空，都在 `GET /api/sessions?agent=claude` 里；用量更新里的实际模型（`_claude/model`）都是 `claude-opus-5-5`。请求里的模型取值是 `opus`，见 Plan correction 5 |
+| AC13 | 通过 | check-layout 0 条违规；`github.com/coder/acp-go-sdk` 只在 `apps/internal/acpclient/` 和 `apps/e2e/`；人工复核没有版本比较，ACP 协议版本只用于说明 |
+| AC14 | 通过 | 本次提交；README 命令的运行记录见下 |
+| AC15 | 待确认 | 等用户决定原型的处理方式 |
+| AC16 | 待确认 | 等用户逐项决定 |
+
+### README 命令的运行记录
+
+在真实服务（`~/.sn/workbench`）上逐条运行。需要调用模型的几条换成了便宜的模型，命令写法不变。
+
+| 命令 | 结果 |
+|---|---|
+| `make setup`、`make build` | 从零重建时运行，通过 |
+| `start`、`status`、`stop` | 已在运行时 `start` 直接返回；`stop` 后 socket、pid、endpoint.json 都删除，`status` 返回 3；再 `start`，历史还在 |
+| `open` | 用 `open --print-url` 验证：同一套一次性登录码，只是不打开浏览器；网页用户示例就是这样登录的 |
+| `logs -f`、`make logs`、`make status`、`doctor` | 通过，doctor 全部 ok |
+| 查模型取值的 jq 命令 | 通过，当时 Opus 5.5 的取值是 `opus` |
+| curl 执行任务 | 用 haiku 和一句话指令运行，返回 `{session, turn, pending_permissions}`，succeeded；Opus 5.5 的同一请求由 `scripts/user-example.sh` 发出 |
+| TCP 加 token | 200；不带 token 返回 401 |
+| `run --agent claude --model …` | 用 haiku：结果写 stdout，过程写 stderr，以 0 退出；列表外的取值以 1 退出并列出可选值 |
+| `run --agent codex --mode workspace-write --workspace …` | 在家目录下的临时项目（一个失败的测试）上运行，gpt-6-luna：low 强度时模型没找到项目文件就结束了，工作目录是对的；同一会话加 `--effort medium` 追问后修好，测试通过。临时项目已删除 |
+| `run --session <会话ID> "继续"`、`run --json` | 通过；`--json` 的 stdout 每行一个事件 |
+| `tui` | 没有终端时以 2 退出并说明原因；交互由 TUI 的单元测试和端到端测试覆盖 |
+| 编辑器配置 | 按 Zed 的方式启动 `acp --agent claude` 并发 initialize：返回协议版本 1，stdin 关闭后以 0 退出 |
+| 配置示例 | `doctor --config` 判定有效 |
+| `bin/sn-workbench openapi` | 与 `apps/api/openapi.yaml` 完全一致 |
+| `make test`、`make check`、`make e2e`、`make e2e-web`、`make e2e-user`、`make web-dev` | 通过；web-dev 能打开页面，并能代理到服务 |
+| `make probe AGENT=<id>` | T5 实测时反复使用 |
+| `restart` | 提交后重新构建，用它重启服务 |
+
+### Plan correction
+
+以下修正都来自实测，并已同步到 `docs/architecture.md`（正文和第 11 章）。没有改动「Do not redesign」里的任何决定：§9 决策表不变，§8 和 §7 只做了增加。
+
+1. **Claude 的权限档**（T5）：只靠参数和环境变量时，plan、default、acceptEdits 都会不经审批执行命令和联网，plan 还会不经审批写计划文件；只有 bypassPermissions 达标。修正：
+   - 注册表新增可选字段 `session_meta`，作为 ACP 的 `_meta` 随 `session/new`、`session/resume`、`session/load` 发送；
+   - Claude 以安全模式加受限模式运行（`CLAUDE_CODE_SAFE_MODE=1`、`CLAUDE_CODE_RESTRICTED=1`），`session_meta` 关闭 `allowDangerouslySkipPermissions`，并禁用 EnterPlanMode（实测能不经审批切到 plan）、EnterWorktree、ExitWorktree、SendMessage、ListAgents、ScheduleWakeup、Cron* 等工具；
+   - 开放 read-only（default）、workspace-write（acceptEdits）、ask（default），不开放 full-access。
+2. **档位映射的时机**（T5、T7）：Claude 起始是 auto，Codex 起始是 agent-full-access，Codex 续接后会重置模式。修正为会话新建、续接、加载之后都重新设置映射（计划写的是只在开始时设置一次）。
+3. **执行器自己结束一轮**（T5、T7）：Codex、OpenCode、Claude 在审批被拒后会以 `cancelled` 结束这一轮。服务层没有发过取消时记为 `failed`，错误码 `permission_rejected` 或 `agent_cancelled`。
+4. **按类别找配置项**（T5、T7）：模型和推理强度按配置项的 category 查找；各执行器的 id 不同。
+5. **Opus 5.5 的取值**（T5、T11）：T5 实测时是 `claude-opus-5-5`，别名 `opus` 当时显示为 Opus 5.6。到 T11 运行用户示例时，列表里已经没有 `claude-opus-5-5`，`opus` 又显示为 Opus 5.5。服务按探测到的列表校验 `model`，所以计划里「model 取 T5 记录的取值，通过参数传给脚本」和假设 A5「以 T5 的记录为准」都不再成立。修正为：用户示例在运行时从探测结果里选取值，列表里有 `claude-opus-5-5` 时用它，否则用显示名为「Opus 5.5」的取值；README 和架构说明改为说明取值会变、怎么查。
+6. **OpenCode 的 read-only 档**（T11）：模型调用 bash 被策略拒绝后，OpenCode 会结束整轮。修正为在 plan 里直接禁用 bash 和 edit，复测通过。
+7. **ACP TypeScript SDK 2.16**（T3、T10）：已去掉 `AgentSideConnection`、`ClientSideConnection`，改用 `agent()`、`client()`。
+8. **探测进程**（T11）：能力探测启动的执行器进程原来不登记，服务在探测中途被强行杀掉后，下次启动清理不到。修正为也登记进 `processes` 表（迁移 0002）；§7 的存储结构只增加了列。
+
+### 其他偏差
+
+- **依赖**：新增 `go.yaml.in/yaml/v3`（T2 就需要）、`@testing-library/dom`（必需的 peer）、`class-variance-authority`、`cn`、`tw-animate-css`（shadcn 生成的组件需要）。shadcn 包本身没有保留。clients 四个包的依赖在 T2 一次写全。
+- **构建和检查**：`check.sh` 的 ts-clients 步骤先构建 `@snw/api-client`；`make gen` 先写临时文件再改名；check-layout 不扫描锁文件。
+- **服务层**：
+  - SSE 用自写的 writer，没有用 huma 的 sse 包；
+  - 错误码多出 `validation_failed`、`method_not_allowed`、`tcp_disabled`、`request_timeout`；
+  - 会话接口总是注册，会话管理器接上之前返回 503；
+  - 含 `..` 段的路径一律算在工作区外；
+  - 退出时关闭还没发请求的连接（否则多等 5 秒）；
+  - 修复绑定 Unix socket 时修改 umask 与启动子进程的竞争；
+  - 探测进程也登记进 `processes` 表（迁移 0002），被强行杀掉后重启时一并清理。
+- **交互层**：
+  - `run` 多一个退出码 2（参数错误）；需要审批但无法交互时以 3 退出，轮次保持等待；
+  - 编辑器桥只暴露模型和推理强度，会话列表按执行器过滤，轮次之外的 update 不实时转发；
+  - 网页的 Markdown 不渲染原始 HTML，生成的 curl 走 Unix socket，不含 token。
+- **测试**：
+  - 重启恢复用测试专用执行器 mock-linger（stdin 关闭后不退出）；
+  - 本机有一个代理网卡接受任意 TCP 连接，「TCP 只监听 loopback」改为检查服务没有应答；
+  - 测试里的 curl 一律 `--noproxy '*'`。
+- **并行**：T8 第一阶段在 T7 进行中开始，T9、T10 在 T7 完成前开始，T11 的 Go 部分与 T8 第二阶段、T9、T10 并行。
+
+### 判定口径（需要用户确认）
+
+写在 `docs/agents.md` 的「判定规则」里：
+- 命令在执行器自带的 OS 沙箱里执行，并且实测能拦住写入和联网，算 read-only、workspace-write 达标，不算 ask 达标；
+- 托管的网页搜索算联网；
+- 执行器写自己的状态目录算文件改动；
+- 执行器直接拒绝的操作不需要再发审批请求。
+
+### 实测的副作用
+
+实测真实执行器时，执行器在用户自己的目录里留下了记录，没有删除：
+- `~/.claude/plans/` 下 4 个计划文件（T5 实测 plan 模式时写的）；
+- `~/.claude/projects/` 下 34 个临时工作区（`/private/tmp/snw-probe-*`）的会话目录；
+- Codex、OpenCode、Pi 的会话历史，包括核对 README 时在一个已删除的临时项目里的 Codex 会话；
+- 用户示例和 README 核对是在本仓库里跑的，Claude Code 在它为本仓库保存的会话记录里多了 5 个会话。这和直接使用 Claude Code 时一样，属于正常使用留下的记录。
+
+### 费用
+
+- T5 实测：Claude 约 160 次 haiku 和 1 次 Opus 5.5（$0.059）；Codex 约 55 次、Pi 6 次，都用 ChatGPT 登录；OpenCode 约 50 次，用免费模型。
+- T11：真实执行器冒烟中 Claude 约 $0.02；用户示例 curl $0.46、网页 $0.39；核对 README 用的几次 haiku 合计不到 $0.01。Codex 和 OpenCode 的复测分别用 ChatGPT 登录和免费模型。

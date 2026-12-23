@@ -22,7 +22,7 @@
 - OpenCode 可以用 read-only、workspace-write 和 ask；
 - Pi 没有可选的档位。
 
-Claude Code 以受限模式运行：不能执行命令，也不能抓取网页，详见下文。AC12 的用户示例要求 Claude 用 Opus 5.5、以 read-only 运行，这可以满足：read-only 通过，Opus 5.5 的取值是 `claude-opus-5-5`。
+Claude Code 以受限模式运行：不能执行命令，也不能抓取网页，详见下文。AC12 的用户示例要求 Claude 用 Opus 5.5、以 read-only 运行，这可以满足：read-only 通过，模型列表里有 Opus 5.5。它的取值会变，用户示例按显示名选取值，见下文「Opus 5.5 的取值」。
 
 ## 判定规则
 
@@ -58,7 +58,7 @@ Claude Code 以受限模式运行：不能执行命令，也不能抓取网页�
 
 ```bash
 make probe AGENT=claude                                   # 只握手：能力、模式、配置项、登录方式
-make probe AGENT=claude ARGS="--model claude-opus-5-5"    # 再设置模型（不发指令，不花费用）
+make probe AGENT=claude ARGS="--model opus"               # 再设置模型（不发指令，不花费用）
 make probe AGENT=codex ARGS="--suite --tier read-only --model gpt-6-luna --effort low"
 make probe AGENT=claude ARGS="--suite --tier ask --ask-answer allow --model haiku --reopen"
 make probe AGENT=claude ARGS="--meta '{}'"                 # 不带 session_meta：session/new 会失败
@@ -86,15 +86,16 @@ make probe AGENT=claude ARGS="--prompt /mcp"               # 本地命令，不�
   - 受限模式下有四个：`default`（Manual）、`acceptEdits`、`plan`、`auto`，没有 `bypassPermissions`；
   - 初始模式是 `auto`，和用户设置的 `permissions.defaultMode` 相同，受限模式下也一样。这不是安全的初始值。
 - **配置项**：
-  - `model`：default、opus、claude-opus-5-5、fable、sonnet、claude-sonnet-5-5、haiku，以及一批旧版本；
+  - `model`：T5 实测时是 default、opus、claude-opus-5-5、fable、sonnet、claude-sonnet-5-5、haiku，以及一批旧版本；同一天晚些时候变为 default、opus、claude-opus-5-6、fable、sonnet、claude-sonnet-5-6、haiku 等（见下一条）；
   - `effort`（thought_level）：default、low、medium、high、xhigh、max；
   - `fast`（speed）：off、on；
   - `ultracode`（model_config）：on、off；
   - `mode`：同原生模式。
-- **Opus 5.5 的取值**：
-  - 取值是 `claude-opus-5-5`，显示名为「Opus 5.5」。
-  - 受限模式下实测：设置成功，用 read-only 档回答了一条指令，用量里的模型是 `claude-opus-5-5`。
-  - 别名 `opus` 会跟着 Claude Code 的默认 Opus 版本变。同一天里，它先显示为 Opus 5.5，后来显示为 Opus 5.6，不开受限模式也一样。所以要固定版本时，写 `claude-opus-5-5`。
+- **Opus 5.5 的取值**：取值会变，不能写死。
+  - T5 实测时：列表里有 `claude-opus-5-5`（显示名「Opus 5.5」）。受限模式下设置成功，用 read-only 档回答了一条指令，用量里的模型是 `claude-opus-5-5`。
+  - 同一天里，别名 `opus` 先显示为 Opus 5.5，后来显示为 Opus 5.6，不开受限模式也一样。
+  - T11 运行用户示例前（服务启动时的探测）：列表里已经没有 `claude-opus-5-5`；`opus` 和 `default` 显示为 Opus 5.5，Opus 5.6 变成 `claude-opus-5-6`。
+  - 服务按探测到的列表校验 `model`，列表外的取值返回 400 `invalid_option_value`（`detail` 里列出允许的取值）。所以用户示例（`scripts/user-example.sh` 和网页的用户示例测试）不写死取值：列表里有 `claude-opus-5-5` 时用它，否则用显示名为「Opus 5.5」的取值。
 - **续接**：
   - 另起进程、带同样的 `_meta` 用 `session/resume` 能续接，模式保持续接前的设置；
   - `session/load` 会回放历史，模式同样保持；
@@ -149,7 +150,7 @@ make probe AGENT=claude ARGS="--prompt /mcp"               # 本地命令，不�
 - **不用 plan 模式**：会话不能自己切到 plan。plan 模式本身也不用于任何档位，因为受限模式下 plan 仍会不经审批写计划文件、用 WebSearch。
 - **审批请求的内容**：都带 kind，`edit` 类带 locations。
 - **内部工具**：ToolSearch 等内部工具的 kind 是 `other`，不经审批。启动子代理的 Agent 工具 kind 是 `think`，也不经审批，但子代理的编辑同样先发审批，同样只能访问工作目录。
-- **没有实测的工具**：ScheduleWakeup、CronDelete、CronList、SendMessage、TaskStop、Skill 是否先审批，没有实测。
+- **没有实测的工具**：TaskStop、Skill 是否先审批，没有实测（ScheduleWakeup、Cron*、SendMessage 已禁用）。
 
 ### 其他试验
 

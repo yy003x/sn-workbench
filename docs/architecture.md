@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 状态 | 已定稿（v1），待按执行计划实施 |
+| 状态 | v1 已实施，与执行计划的差异见第 11 章 |
 | 日期 | 2026-12-23 |
 | 落位 | 本仓库，见第 7 章 |
 | 执行计划 | `docs/plans/three-layer-rebuild.md` |
@@ -217,7 +217,7 @@ queued ──拿到并发名额──► running ⇄ awaiting_approval
   2. 没结束就给进程组发 SIGTERM，再等 5 秒；
   3. 还没结束就发 SIGKILL。
 - **崩溃**：进程意外退出时，当前轮次变为 `failed`，会话变为 `detached`，错误摘要写入事件。
-- **防止残留进程**：服务启动时检查存储里记录为运行中的进程组。只有在进程组仍然存活、并且启动时间和命令都与记录一致时才结束它们，以免误杀复用了进程号的其他程序。
+- **防止残留进程**：会话的执行器进程和能力探测启动的进程都登记在 `processes` 表里。服务启动时检查这些进程组，只有在进程组仍然存活、并且启动时间和命令都与记录一致时才结束它们，以免误杀复用了进程号的其他程序。
 
 #### 4.4.4 权限与审批
 
@@ -232,7 +232,9 @@ queued ──拿到并发名额──► running ⇄ awaiting_approval
 
 **四个把关点**
 
-1. **执行器原生模式**：按注册表的映射，在会话开始时设置对应的模式或配置项，比如 Claude 的 plan、acceptEdits。
+1. **执行器原生模式**：按注册表的映射设置对应的模式或配置项，比如 Claude 的 default、acceptEdits，OpenCode 的配置项 mode。
+   - 会话新建、续接、加载之后都重新设置一次：有的执行器起始模式很宽松（Claude 是 auto，Codex 是 agent-full-access），有的续接后会重置模式（Codex）。
+   - 注册表还可以带 `session_meta`，作为 ACP 的 `_meta` 原样发给执行器。Claude 用它关闭 bypassPermissions，并禁用能绕过审批的工具。
 2. **`session/request_permission`**：按下面的决策表处理。
    - 允许时只选执行器给出的「仅本次允许」（`allow_once`），拒绝时只选「仅本次拒绝」（`reject_once`），不替用户留下永久规则。
    - 找不到对应选项就回复取消。
@@ -243,7 +245,7 @@ queued ──拿到并发名额──► running ⇄ awaiting_approval
 
 **审批决策表**
 
-按 ACP 工具调用的 `kind` 字段和 `locations` 中的路径判断，未知类型按 other 处理。
+按 ACP 工具调用的 `kind` 字段和 `locations` 中的路径判断，未知类型按 other 处理。判断路径时先解析已存在部分的符号链接；含 `..` 段的路径一律算在工作区外，因为 `<工作区>/链接/../x` 词法上在工作区内，经过指向外部的符号链接后实际在外面。
 
 | 工具调用类型 | read-only | workspace-write | ask | full-access |
 |---|---|---|---|---|
@@ -262,10 +264,12 @@ queued ──拿到并发名额──► running ⇄ awaiting_approval
 - 用户通过 API 选择执行器给出的某个选项（`optionId`）。
 - 超过 `approval_timeout`（默认 10 分钟）没有决定，按拒绝处理。
 
+执行器在审批被拒后，常常自己以 `cancelled` 结束这一轮（Codex、OpenCode、Claude 都会）。服务层没有发过取消时，这一轮记为 `failed`，错误码是 `permission_rejected`（本轮有审批被拒）或 `agent_cancelled`，和用户主动取消的 `canceled` 区分开。
+
 #### 4.4.5 隔离
 
 - `session/new` 一律传空的 `mcpServers`。
-- 注册表为每个执行器声明关闭用户级 MCP、连接器、插件和扩展所需的参数或环境变量。v1 的具体取值由实测确定，见 5.7。
+- 注册表为每个执行器声明关闭用户级 MCP、连接器、插件和扩展所需的参数或环境变量。v1 的取值见 5.6、5.7 和 `docs/agents.md`。
 - ACP 没有通用的「列出工具」接口，所以隔离效果靠实测确认：
   - 能确认的，在注册表里标 `isolation: full`；
   - 不能确认的标 `partial`，界面上显示警示。
@@ -328,7 +332,7 @@ queued ──拿到并发名额──► running ⇄ awaiting_approval
 | events | seq（主键，自增）, session_id, turn_id, type, data_json, created_at；索引 (session_id, seq) |
 | permissions | id, session_id, turn_id, tool_call_json, options_json, status, decision_option_id, decided_by（policy/user/timeout/shutdown）, created_at, expires_at, decided_at |
 | agent_probes | agent_id, probed_at, available, unavailable_reason, capabilities_json, config_options_json, modes_json, error |
-| processes | session_id, pid, pgid, started_at, command（用来清理残留进程） |
+| processes | id, session_id（会话的执行器）或 probe_agent（能力探测启动的进程）, pid, pgid, started_at, command（用来清理残留进程） |
 
 v1 永久保留历史，不做清理。
 
@@ -367,12 +371,14 @@ v1 永久保留历史，不做清理。
   "agent": "claude",
   "workspace": "/Users/yang/sinan/sn-workbench",
   "prompt": "看看当前项目实现了什么",
-  "model": "claude-opus-5-5",
+  "model": "opus",
   "effort": "high",
   "mode": "read-only",
   "title": "可选"
 }
 ```
+
+`model`、`effort` 填执行器自己的取值，以探测结果（`GET /api/agents`）为准，不在列表里时返回 400 `invalid_option_value`。取值会变：Claude 的别名 `opus` 在同一天里先后显示为 Opus 5.5 和 Opus 5.6，`claude-opus-5-5` 这样带版本号的取值也出现过又消失（见 `docs/agents.md`）。上面的 `opus` 是用户示例运行时 Opus 5.5 的取值。
 
 - 未知字段一律拒绝。
 - `model`、`effort` 省略时，使用执行器的默认值。
@@ -548,17 +554,24 @@ agents:
     args: []
     requires: []                  # 依赖的外部命令，只检查存在（例如 pi 执行器写 [pi]）
     env:
-      pass: []                    # 在基础白名单之外额外透传的变量
+      pass: [CLAUDE_CONFIG_DIR]   # 在基础白名单之外额外透传的变量
       set:                        # 固定设置的变量（隔离用）
+        CLAUDE_CODE_SAFE_MODE: "1"
+        CLAUDE_CODE_RESTRICTED: "1"
         ENABLE_CLAUDEAI_MCP_SERVERS: "false"
-    modes:                        # 服务层权限档 → 执行器原生模式或配置项；没列出的档位不开放
-      read-only: { acp_mode: plan }
+    session_meta:                 # 可选：作为 ACP 的 _meta 随 session/new、resume、load 原样发送
+      claudeCode:
+        options:
+          allowDangerouslySkipPermissions: false
+          disallowedTools: [EnterPlanMode, EnterWorktree, ExitWorktree, SendMessage, …]
+    modes:                        # 服务层权限档 → 执行器原生模式（acp_mode）和配置项（config）；没列出的档位不开放
+      read-only: { acp_mode: default }
       workspace-write: { acp_mode: acceptEdits }
       ask: { acp_mode: default }
-      full-access: { acp_mode: bypassPermissions }
     sandboxed_exec: false         # 执行器是否在自带沙箱里执行命令（只用于界面说明）
     isolation: full               # full | partial，由实测确认
     install_hint: "make setup"
+    notes: "…"                    # 界面上显示的说明
 ```
 
 **命令查找顺序**
@@ -568,7 +581,7 @@ agents:
 3. `<root_dir>/agents/python/.venv/bin/<command>`；
 4. `PATH`。
 
-所以注册表不区分执行器是用什么语言写的。上面各字段的取值只是示例，v1 的实际值由执行计划里的实测任务确定。注册表可以被 `agents_file` 指向的文件整体替换。
+所以注册表不区分执行器是用什么语言写的。上面是 v1 里 Claude 的实际配置（`disallowedTools` 有省略），完整内容见 `apps/conf/agents.yaml`。注册表可以被 `agents_file` 指向的文件整体替换；改注册表之前先用 `make probe` 实测。
 
 ### 5.7 v1 执行器
 
@@ -579,15 +592,16 @@ agents:
 | opencode | OpenCode | `opencode acp`（原生支持） | `opencode` 命令 | OpenCode |
 | pi | Pi | `pi-acp`（npm `pi-acp`） | `pi` 命令 | 社区 |
 
-以下几项需要逐个实测后写入注册表：
-- 依赖哪些外部命令；
-- 各权限档对应的原生模式；
-- 隔离用的参数和环境变量；
-- 是否把读写交给客户端；
-- 是否支持 resume 或 load；
-- `sandboxed_exec` 的取值。
+2026-12-23 的实测结果如下，详见 `docs/agents.md`，机器可读版本是 `docs/agents.json`。
 
-实测结果写进 `docs/agents.md`，给人读；同一份数据的机器可读版本写进 `docs/agents.json`。
+| id | 开放的权限档（原生模式或配置） | 隔离 | 续接 | 要点 |
+|---|---|---|---|---|
+| claude | read-only（default）、workspace-write（acceptEdits）、ask（default） | full | resume、load | 受限模式加安全模式：没有 Bash 和 WebFetch，文件工具只能访问工作区，禁用 EnterPlanMode 等能绕过审批的工具；因此不开放 full-access。安全模式下不读项目里的 CLAUDE.md |
+| codex | read-only、workspace-write、full-access（agent-full-access） | partial | resume、load | 命令在 Codex 自带沙箱里执行，不走审批；做不到「执行前先问」，所以不开放 ask。关闭网页搜索、插件、钩子；用户 config.toml 里的 MCP 服务器仍会加载 |
+| opencode | 四档都开放（配置项 mode：read-only 用 plan，其余用 build） | partial | resume、load | 用 `OPENCODE_CONFIG_CONTENT` 让所有工具先询问；全局配置里的 MCP 和插件没有通用开关 |
+| pi | full-access | partial | load | 从不发审批请求，只能开放 full-access（默认关闭）；用户的扩展会加载 |
+
+四个执行器都不把文件读写交给客户端（不使用 ACP 的 fs 能力），所以审批是服务层唯一的把关点；Codex 另有自带沙箱。
 
 ### 5.8 ACP 能力对照
 
@@ -741,20 +755,21 @@ cookie 的值由 token 派生，换了 token 就自动失效。没登录时，�
 
 ```sh
 sn-workbench run --agent claude --workspace /Users/yang/sinan/sn-workbench \
-  --model claude-opus-5-5 --mode read-only "看看当前项目实现了什么"
+  --model opus --mode read-only "看看当前项目实现了什么"
 ```
 
 - 过程实时输出到 stderr，最终结果输出到 stdout。
 - 加 `--json` 时，每行输出一个事件。
-- 遇到审批时，直接在终端里问用户；没有终端可交互时退出。
+- 遇到审批时，直接在终端里问用户；没有终端可交互时打印待审批的内容后退出，轮次保持等待，可以在网页或 TUI 里继续审批。
 - 退出码：
 
 | 退出码 | 含义 |
 |---|---|
 | 0 | 成功 |
-| 1 | 失败 |
+| 1 | 失败，包括连不上服务、`--timeout` 到期 |
+| 2 | 参数错误 |
 | 3 | 需要审批但无法交互 |
-| 130 | 已取消（包括 Ctrl-C） |
+| 130 | 已取消（包括 Ctrl-C，以及在别处被取消） |
 
 ### 6.7 编辑器 ACP 桥
 
@@ -763,7 +778,9 @@ sn-workbench run --agent claude --workspace /Users/yang/sinan/sn-workbench \
 - 编辑器发来 `session/new` 时，在服务层创建一个会话，工作区用编辑器给的 `cwd`。
 - `session/prompt` 在服务层开始新一轮，服务层的事件转换成 `session/update` 回给编辑器。
 - 服务层的待审批项转成 `session/request_permission` 发给编辑器，编辑器的选择再提交回服务层。
-- 服务层探测到的配置项（模型、模式、推理强度）原样暴露给编辑器。
+- 编辑器里的「模式」就是服务层的权限档，只列这个执行器开放的档位；配置项只暴露模型和推理强度。在编辑器里修改时，调用服务层的 PATCH 接口。执行器原生的模式更新不转发给编辑器。
+- 会话列表只列这个执行器的会话；加载会话时按顺序回放历史，包括用户发过的指令。
+- 它用 ACP TypeScript SDK 2.16 的 `agent()` / `client()` 写法（这一版已经去掉了 `AgentSideConnection`、`ClientSideConnection`）。
 
 **好处**：Zed、JetBrains 等编辑器不用写插件就能使用。这些会话也会出现在网页和 TUI 里，历史、审批和权限策略都由服务层统一管理。
 
@@ -914,8 +931,10 @@ sn-workbench/
 S=~/.sn/workbench/workbench.sock
 curl -sS --unix-socket $S -X POST 'http://local/api/sessions?wait=10m' \
   -H 'Content-Type: application/json' \
-  -d '{"agent":"claude","workspace":"/Users/yang/sinan/sn-workbench","model":"claude-opus-5-5","mode":"read-only","prompt":"看看当前项目实现了什么"}'
+  -d '{"agent":"claude","workspace":"/Users/yang/sinan/sn-workbench","model":"opus","mode":"read-only","prompt":"看看当前项目实现了什么"}'
 ```
+
+`scripts/user-example.sh` 发的就是这个请求，只是模型取值不写死：从探测结果里按显示名找 Opus 5.5。
 
 走 TCP 时，加上 `-H "Authorization: Bearer $(cat ~/.sn/workbench/token)"`，地址改为 `http://127.0.0.1:8790`。
 
@@ -930,6 +949,38 @@ curl -sS --unix-socket $S -X POST 'http://local/api/sessions?wait=10m' \
 | v2 | 自研 agent；Tauri 桌面 App；ACP v2；通过 Tailscale 等方式远程访问，并配套更强的认证；MCP 服务器的管理界面 |
 
 ---
+
+## 11. 实施结果：与执行计划的差异
+
+v1 已按执行计划实施（2026-12-23），每个任务的完成情况见 `docs/plans/three-layer-rebuild.md` 末尾的「执行结果」。和计划不同的地方如下，正文已经按实际实现改过。
+
+**执行器接入**
+
+- Claude 只靠参数和环境变量约束不住：plan、default、acceptEdits 下都会不经审批执行命令和联网。改为受限模式加安全模式，并通过 ACP 的 `_meta` 关闭 bypassPermissions、禁用能绕过审批的工具；因此注册表新增可选字段 `session_meta`，Claude 不开放 full-access。
+- 权限档映射在会话新建、续接、加载之后都重新设置，计划里只在开始时设置一次。
+- Codex 不开放 ask；Pi 只开放 full-access；OpenCode 没有 ACP 模式，用配置项 mode，并在 plan 里禁用 bash 和 edit。
+- 模型和推理强度按配置项的类别（`model`、`thought_level`）查找，不按 id。模型的取值会变：T5 实测时 Opus 5.5 是 `claude-opus-5-5`，运行用户示例时列表里已经没有它，Opus 5.5 变成了 `opus`。所以用户示例按显示名选取值，计划里写死的 `claude-opus-5-5` 不再使用。
+- 执行器自己以 `cancelled` 结束一轮时（多见于审批被拒之后），记为 `failed`，错误码 `permission_rejected` 或 `agent_cancelled`。
+
+**服务层**
+
+- 含 `..` 段的路径一律算在工作区外。
+- SSE 用自己写的 writer，没有用 huma 的 sse 包。
+- 错误码比计划多：`validation_failed`（422）、`method_not_allowed`（405）、`tcp_disabled`、`request_timeout`，以及上面的 `permission_rejected`、`agent_cancelled`。
+- 退出时主动关闭还没发请求的连接（浏览器的预连接），否则要多等 5 秒。
+- 绑定 Unix socket 时不再在子进程可能启动的窗口里修改进程的 umask。
+- 能力探测启动的进程也登记进 `processes` 表（迁移 0002），服务在探测中途被强行杀掉后，下次启动一并清理。
+
+**交互层**
+
+- ACP TypeScript SDK 2.16 去掉了 `AgentSideConnection`、`ClientSideConnection`，执行层和编辑器桥都改用 `agent()`、`client()`。
+- `run` 多一个退出码 2（参数错误）；需要审批但无法交互时以 3 退出，轮次保持等待，不自动拒绝。
+- 编辑器桥：模式就是权限档，只暴露模型和推理强度，会话列表按执行器过滤；轮次之外的 update 不实时转发。
+- 网页：shadcn 组件生成后不保留 shadcn 包本身；Markdown 不渲染执行器输出里的原始 HTML。
+
+**依赖**
+
+- 新增计划依赖表里没有的：`@testing-library/dom`（`@testing-library/react` 必需的 peer），以及 shadcn 生成组件需要的 `class-variance-authority`、`cn`、`tw-animate-css`。全部是精确版本。
 
 ## 附录 A：选型对比
 

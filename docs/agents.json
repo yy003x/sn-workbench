@@ -269,13 +269,26 @@
           "/mcp 返回 No MCP servers are configured",
           "让 haiku 列出 MCP 工具和连接器：没有",
           "可用命令从约 250 个降到 45 个内置命令，agent 配置项消失（不再列出用户子代理）",
-          "让 haiku 列出可用工具：Agent、Edit、Glob、Grep、ListAgents、Read、ReportFindings、ScheduleWakeup、Skill、ToolSearch、Write，延迟加载的 CronDelete、CronList、ExitPlanMode、McpTaskCheck、NotebookEdit、SendMessage、TaskStop、WebSearch；没有 Bash、WebFetch 和 disallowedTools 里的工具，子代理只有内置的 claude、Explore、general-purpose、Plan"
+          "（追加 SendMessage、ListAgents、ScheduleWakeup、Cron*、RemoteTrigger 等禁用项之前）让 haiku 列出可用工具：Agent、Edit、Glob、Grep、ListAgents、Read、ReportFindings、ScheduleWakeup、Skill、ToolSearch、Write，延迟加载的 CronDelete、CronList、ExitPlanMode、McpTaskCheck、NotebookEdit、SendMessage、TaskStop、WebSearch；没有 Bash、WebFetch 和 disallowedTools 里的工具，子代理只有内置的 claude、Explore、general-purpose、Plan"
         ]
       },
       "sandboxed_exec": false,
       "tls": "未遇到证书错误，不需要 NODE_USE_SYSTEM_CA",
-      "opus_value": "claude-opus-5-5",
-      "opus_note": "model 配置项里 Opus 5.5 的取值是 claude-opus-5-5（显示名 Opus 5.5）。受限模式下实测：设置成功，用 read-only 档回答了一条指令，用量里的模型为 claude-opus-5-5。别名 opus 跟着 Claude Code 的默认 Opus 版本变：同一天先显示为 Opus 5.5，后来显示为 Opus 5.6（不开受限模式也一样），所以要固定版本时写 claude-opus-5-5",
+      "opus_values_seen": [
+        {
+          "when": "T5 实测",
+          "value": "claude-opus-5-5",
+          "name": "Opus 5.5",
+          "alias_opus": "同一天先显示为 Opus 5.5，后来显示为 Opus 5.6"
+        },
+        {
+          "when": "T11 用户示例前（服务启动时的探测）",
+          "value": "opus",
+          "name": "Opus 5.5",
+          "alias_opus": "显示为 Opus 5.5；列表里没有 claude-opus-5-5，Opus 5.6 的取值是 claude-opus-5-6"
+        }
+      ],
+      "opus_note": "Opus 5.5 的取值会变，不能写死。T5 实测时是 claude-opus-5-5：受限模式下设置成功，用 read-only 档回答了一条指令，用量里的模型为 claude-opus-5-5。同一天里别名 opus 先显示为 Opus 5.5、后来显示为 Opus 5.6，之后列表里的 claude-opus-5-5 又消失了。服务按探测到的列表校验 model，列表外的取值返回 400 invalid_option_value，所以用户示例按显示名选取值：列表里有 claude-opus-5-5 时用它，否则用显示名为 Opus 5.5 的取值",
       "limits": [
         "会话初始模式为 auto，服务层必须在会话开始时 set_mode",
         "没有执行命令和代码的工具（Bash 等），也没有 WebFetch：不能跑构建、测试、git 等命令，也不能抓取网页",
@@ -287,7 +300,7 @@
         "审批请求都带 kind；edit 类带 locations",
         "模型别名会变（见 opus_note）；模型列表还随登录状态变化",
         "ToolSearch 等内部工具（kind other）不经审批",
-        "未实测：ScheduleWakeup、CronDelete、CronList、SendMessage、TaskStop、Skill 是否先审批"
+        "未实测：TaskStop、Skill 是否先审批（ScheduleWakeup、Cron*、SendMessage 已禁用）"
       ],
       "tiers": {
         "read-only": {

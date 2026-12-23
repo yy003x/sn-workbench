@@ -25,7 +25,7 @@ sn-workbench 是本机 AI 执行底座：服务层（`apps/`，Go）通过 ACP �
 - apps 只在运行时通过 ACP 启动执行器，不引用 agents 和 clients 的源码。
 - agents 不依赖 apps 和 clients。
 - 产品代码不依赖 scripts。
-- 生产代码里只有 `apps/internal/acpclient` 使用 ACP Go SDK。
+- 生产代码里只有 `apps/internal/acpclient` 使用 ACP Go SDK；端到端测试 `apps/e2e` 用它做独立的客户端。
 
 `make check` 的 layout 步骤会检查这些规则。
 
@@ -41,6 +41,8 @@ sn-workbench 是本机 AI 执行底座：服务层（`apps/`，Go）通过 ACP �
 | `make e2e` | 用构建好的可执行文件跑端到端测试（mock 执行器） |
 | `make e2e-web` | 网页冒烟（Playwright） |
 | `make e2e-real` | 真实执行器冒烟，会产生费用 |
+| `make e2e-user` | 用户示例：curl 和网页各执行一次，需要服务已在运行，会产生费用 |
+| `make web-dev` | 网页开发服务器，127.0.0.1:5679，代理到运行中的服务 |
 | `make start`、`stop`、`status`、`logs` | 后台服务管理 |
 | `make probe AGENT=<id>` | 实测一个执行器 |
 
@@ -52,7 +54,7 @@ sn-workbench 是本机 AI 执行底座：服务层（`apps/`，Go）通过 ACP �
 
 - 不写版本相等判断，只做能力探测。
 - 依赖写精确版本，并提交锁文件。
-- 测试只用临时数据目录。
+- 测试只用临时数据目录，不占用 8790 端口。
 - 密钥不进仓库。
 - 新增根目录条目时，同时修改 `scripts/check-layout.py` 的白名单和本文件。
 
