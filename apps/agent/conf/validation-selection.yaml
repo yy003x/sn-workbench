@@ -170,7 +170,6 @@ rules:
   - weekly-governance-data-tests
 - id: wb-git-shell-entry
   paths:
-  - .bin/commit
   - skills/public/wb-git/scripts/*.sh
   tier: changed
   checks:

@@ -82,8 +82,6 @@ class AgentTaskPromptTest(unittest.TestCase):
 
         self.assertTrue(payload["ok"], payload["errors"])
         self.assertEqual(48, payload["stage_count"])
-        stages = {item["task"]: item for item in payload["stages"]}
-        self.assertIn(".bin/commit", stages["wb-git.commit"]["implementation_sources"])
         self.assertEqual(
             ["artifact_paths", "closed_payload", "repo_discovery", "user_turn"],
             payload["input_modes"],

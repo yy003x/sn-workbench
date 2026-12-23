@@ -180,56 +180,7 @@ make skill check
 
 ## 常用命令
 
-在仓库根目录可直接运行 `.bin/commit`。将这个独立的 Bash 脚本复制到 `PATH` 中的目录后，即可在其他 Git 仓库使用下文的 `commit` 命令。它只依赖 Bash 3.2+、支持
-`git add --pathspec-from-file=- --pathspec-file-nul` 的 Git
-和已认证、能够执行只读工具的完整 Codex CLI，不依赖本仓库、Python、`sn-cli`、Task/Stage 或配套 prompt 文件。它直接使用
-`codex exec`，固定只读沙箱及 `gpt-6-sol + medium`。每次调用使用 `--ignore-user-config`，关闭 plugins、memories、
-chronicle 并清空 MCP 配置，只保留必要读取能力。Codex 子进程固定使用 `CODEX_HOME="$HOME/.codex-aip"`，
-覆盖外部继承的 `CODEX_HOME`，认证和用户级资产从该目录读取；保留 `--ephemeral`，不修改日常 Codex 配置或父 Shell 环境。
-使用标准 OpenAI 服务，不继承用户配置里的自定义 provider。全部提交实现和 prompt 都在这个文件内；复制单文件即可使用，
-不要求安装目录有其它文件。运行目录必须位于目标 Git 仓库内；仓库存在 `AGENTS.md` 时会读取适用规则，缺少时也可运行。
-进度计时、符号链接检查和临时清单使用系统自带的 `sleep`、`readlink`、`mktemp` 等工具，不需要安装额外工具。
-Shell 在本地检查所选 diff 的敏感信息。发送给 Codex 的初始 prompt 只包含任务、范围、文件名与状态等元数据，
-不嵌入文件正文、diff 或规则正文；统一启用只读工具，由 Codex 按候选功能组读取必要规则和 diff。
-每次工具输出建议不超过约 6000 tokens，大文件按 diff 片段读取，遇到截断缩小范围补读，不能仅凭文件名猜测变化。
-每次调用前检查实际 stdin 字节数，遗漏文件或提交说明格式错误后的修正请求也受相同上限约束，不回传旧模型回复正文。
-如果完整清单使 prompt 超过 128 KiB，脚本将冻结的完整文件清单、适用规则路径及修正反馈写入本次运行的私有临时目录，
-prompt 只传清单路径、文件总数和任务，由 Codex 分段读取。清单保留稳定 ID 和初始暂存标记，不截断或重新编号，
-退出时清理；不生成持久配套文件。如果移出清单后任务及附加说明仍超限，则报告实际字节数并在调用模型和 Git 写入前停止。
-128 KiB 是脚本的保守输入预算，不是模型 token 上限；Codex 自动加载的规则、运行时指令和后续工具结果另占上下文，
-本脚本不能保证整个会话永不超限。没有分词器、Python 或配套 prompt 文件依赖，也不通过截断输入或扩大窗口配置绕过限制。
-默认以便于追溯、搜索和回滚为目标，优先按独立功能、问题修复、重构或维护目标分批，结合变更类型、兼容影响、
-迁移关系和依赖顺序安排提交。独立事项分别提交，同一功能的源码、测试、配置和文档保持同批；不按目录、扩展名或
-固定数量机械拆分，也不把无关事项塞进一个提交。只有一个完整目标或无法安全拆开时允许单批。
-每批标题保留具体功能或问题的业务关键词，正文只说明本批必要信息。Shell 在写入前
-检查全部分组覆盖、消息格式、既有暂存边界、HEAD/index 与文件基线，再用显式路径暂存、创建 commit 并回读。
-`--single` 将选中范围作为一个提交，省去模型拆分决策；可与 `--path` 组合，`--staged` 自动采用单批提示。
-单批仍完整读取证据并校验全部文件，不改变模型或推理强度。同批按 tracked/untracked 分组，使用 NUL 路径流
-执行至多两次 `git add`；初始已暂存且无工作区变化的路径跳过重复暂存。index 校验使用路径、模式和 blob 哈希，
-避免反复生成整个暂存区的二进制 diff；普通文件的内容指纹按有界分块共用 Git 进程，仍逐项比较内容和可执行标记，
-符号链接及子模块继续单独检查。实际耗时仍取决于变化规模和模型响应。
-模型回复只作为数据解析，不作为 Shell 执行。prompt 直接提供完整清单，或提供分段读取清单的路径及必需 ID 范围；若回复遗漏文件或提交说明格式不合格，
-显示遗漏 ID 与路径、出错批次和校验原因（条数错误包含实际条数），并在 Git 写入前要求模型重新生成完整分批。
-两类问题共用一次纠正机会，修正请求只附遗漏清单和校验错误；仍未通过则停止，不自动补交、省略文件或放宽格式。
-模型调用失败、协议结构错误、越界或重复分组、暂存边界违规、状态漂移及 Git 写入失败不自动重试，部分 commit 和 index 保留。
-提交规则内嵌在脚本中，可通过 `commit --print-prompt` 审核。默认处理当前 worktree 的全部非忽略变化，
-按功能分批生成中文 Conventional Commits；所有初始 staged 文件进入第一批，不编辑源码、不运行 hooks、
-不 push 或改写历史。`--dry-run` 和 `--print-prompt` 只在本地输出实际将发送的有界 prompt，不含文件或规则正文，
-不调用模型；超大清单的临时路径在预览命令退出后同样清理。`--print-command` 输出启用只读 Shell 工具的命令。按需读取的内容仍会进入模型上下文；
-分批与说明以实际 Git 证据为准，缺少依据时不猜测。
-正常执行隐藏 Codex 与 Git 的详细输出，每 5 秒提示当前阶段；完成后只显示提交 hash、主题和结果。
-失败显示错误及是否已进入 Git 写入；Codex 的详细 stderr 不输出。审核选项仍保留完整输出。
-
-```bash
-commit --print-prompt             # 只输出完整 prompt，不调用模型
-commit --dry-run                  # 只输出命令和 prompt
-commit                           # 按功能分批提交全部当前变化
-commit --single                  # 全部选中变化只生成一个提交
-commit --single --path src --path tests # 限定范围并一次提交
-commit --staged                   # 仅提交初始 staged 内容，作为单批
-commit --path src --path tests    # 只处理仓库根下的 literal 路径
-commit "重点说明兼容性修复"        # 补充提交说明；不能扩大权限
-```
+`commit` 命令由 sn-cli 仓库的 `bin/commit` 维护，随 sn-cli 的 `make install` 安装到 `PATH`；用法与边界见 sn-cli 的 `docs/commit.md`。
 
 首次初始化使用：
 
@@ -257,7 +208,7 @@ make stop
 
 # 局部改动：显式给出本轮文件，按 machine contract 选择验证。
 .bin/agent_python -m apps.agent.validation_selector \
-  --repo . run --file .bin/commit --file skills/public/wb-git/prompts/commit.md --json
+  --repo . run --file skills/public/wb-git/prompts/commit.md --json
 
 # 仓库健康验收：只在需要时显式运行。
 bash scripts/validate.sh --quick

@@ -308,7 +308,7 @@ class ValidationSelectionTests(unittest.TestCase):
     def test_git_and_repo_owner_sources_select_owner_regressions(self) -> None:
         selection = validation_selector.select_files(
             [
-                ".bin/commit",
+                "skills/public/wb-git/scripts/commit-staged-message.sh",
                 "skills/public/wb-git/SKILL.md",
                 "skills/public/wb-repo/SKILL.md",
             ],

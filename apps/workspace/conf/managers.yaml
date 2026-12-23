@@ -53,8 +53,8 @@ managers:
     readback_command: .bin/agent_python -m apps.agent.skill_index --check
   wb-git:
     python_owner: skills/public/wb-git/scripts
-    entrypoint: .bin/commit
-    readback_command: .bin/commit --print-command
+    entrypoint: commit
+    readback_command: commit --print-command
   sn-rules:
     python_owner: apps/agent
     entrypoint: .bin/agent_python sn-rules
