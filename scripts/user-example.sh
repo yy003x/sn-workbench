@@ -4,18 +4,19 @@
 # 要求轮次 succeeded 且 result_text 非空：成功时输出会话 id 和结果，否则以非 0 退出。
 #
 # 用法：scripts/user-example.sh [模型] [工作区] [数据目录]
-#   模型      默认 claude-opus-5-5（T5 实测的 Opus 5.5 取值；opus 现在指向 Opus 5.6）
+#   模型      默认从 Claude 当前的模型列表里按显示名选 Opus 5.5（列表里有 claude-opus-5-5 时用它）。
+#             取值会变，例如别名 opus 在同一天里先后显示为 Opus 5.5 和 Opus 5.6，所以不写死
 #   工作区    默认本仓库的根目录
 #   数据目录  默认 $SN_WORKBENCH_HOME，没有设置时为 ~/.sn/workbench
 # 服务要先用 make start 启动。会产生费用（Opus，约 0.4 美元一次）。
 set -euo pipefail
 
 if [[ ${1:-} == -h || ${1:-} == --help ]]; then
-  sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
   exit 0
 fi
 
-model=${1:-claude-opus-5-5}
+model=${1:-}
 workspace=${2:-$(cd "$(dirname "$0")/.." && pwd)}
 data_dir=${3:-${SN_WORKBENCH_HOME:-$HOME/.sn/workbench}}
 prompt='看看当前项目实现了什么'
@@ -39,6 +40,23 @@ except FileNotFoundError:
 if [[ ! -S $sock ]]; then
   echo "服务没有运行：$sock 不存在，先运行 make start" >&2
   exit 1
+fi
+
+if [[ -z $model ]]; then
+  model=$(curl -sS --noproxy '*' --unix-socket "$sock" --max-time 30 http://local/api/agents | python3 -I -c '
+import json, sys
+agents = json.load(sys.stdin)["agents"]
+claude = next((a for a in agents if a["id"] == "claude"), None)
+if claude is None or not claude["available"]:
+    sys.exit("claude 不可用：%s" % ((claude or {}).get("unavailable_reason") or "没有注册"))
+values = [o for c in claude.get("config_options") or [] if c.get("category") == "model" for o in c.get("options") or []]
+pinned = [o["value"] for o in values if o["value"] == "claude-opus-5-5"]
+named = [o["value"] for o in values if (o.get("name") or "").strip() == "Opus 5.5"]
+if not (pinned or named):
+    listing = "、".join("%s（%s）" % (o["value"], o.get("name")) for o in values)
+    sys.exit("Claude 的模型列表里没有 Opus 5.5，可选：%s" % listing)
+print((pinned or named)[0])
+')
 fi
 
 tmp=$(mktemp -d)
