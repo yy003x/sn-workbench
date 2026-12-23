@@ -539,6 +539,7 @@ func (l *live) runTurn(rt *runningTurn) {
 	pcancel()
 
 	var errInfo *apitypes.ErrorInfo
+	var crash string
 	if exited {
 		// 连接断了：给进程一点时间自己退出（保留真实的退出码），再结束进程组里剩下的进程。
 		select {
@@ -548,6 +549,9 @@ func (l *live) runTurn(rt *runningTurn) {
 		if ap.proc.ExitState() == nil || supervisor.GroupAlive(ap.proc.PGID()) {
 			ap.proc.Kill()
 		}
+		// 在拿锁之前等 stderr 读完：onStderr 也要拿 l.mu，拿着锁等会让最后几行 stderr 晚 1 秒才发出，
+		// 并且因为这一轮已经结束而记不到它上面。
+		crash = exitSummary(ap.proc)
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -559,7 +563,7 @@ func (l *live) runTurn(rt *runningTurn) {
 		t.Status = apitypes.TurnCanceled
 	case exited:
 		t.Status = apitypes.TurnFailed
-		errInfo = &apitypes.ErrorInfo{Code: apitypes.ErrAgentCrashed, Message: "执行器进程在轮次中途退出" + exitSummary(ap.proc)}
+		errInfo = &apitypes.ErrorInfo{Code: apitypes.ErrAgentCrashed, Message: "执行器进程在轮次中途退出" + crash}
 	case perr != nil:
 		t.Status = apitypes.TurnFailed
 		errInfo = &apitypes.ErrorInfo{Code: apitypes.ErrAgentError, Message: perr.Error()}

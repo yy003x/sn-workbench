@@ -90,6 +90,7 @@ type App struct {
 	unixLn     net.Listener
 	tcpLn      net.Listener
 	servers    []*http.Server
+	newConns   newConns
 	baseCtx    context.Context
 	cancelBase context.CancelFunc
 
@@ -228,15 +229,20 @@ func (a *App) cleanupResidual(ctx context.Context) {
 		records[i] = supervisor.Record{PID: p.PID, PGID: p.PGID, StartedAt: p.StartedAt, Command: p.Command}
 	}
 	for i, res := range supervisor.CleanupResidual(ctx, records, ResidualGrace) {
+		// 会话的执行器进程记 session，能力探测的进程记 probe_agent。
+		owner := slog.String("session", procs[i].SessionID)
+		if procs[i].SessionID == "" {
+			owner = slog.String("probe_agent", procs[i].ProbeAgent)
+		}
 		if res.Signaled {
-			a.Logger.Warn("已结束残留的执行器进程", "session", procs[i].SessionID, "pid", res.Record.PID, "sigkill", res.Killed)
+			a.Logger.Warn("已结束残留的执行器进程", owner, "pid", res.Record.PID, "sigkill", res.Killed)
 		} else {
-			a.Logger.Info("跳过残留进程记录", "session", procs[i].SessionID, "pid", res.Record.PID, "reason", res.Reason)
+			a.Logger.Info("跳过残留进程记录", owner, "pid", res.Record.PID, "reason", res.Reason)
 		}
 	}
 	err = a.Store.Write(ctx, func(tx *store.Tx) error {
 		for _, p := range procs {
-			if err := tx.DeleteProcess(ctx, p.SessionID, p.PID); err != nil {
+			if err := tx.DeleteProcessRow(ctx, p.ID, p.PID); err != nil {
 				return err
 			}
 		}
@@ -244,6 +250,35 @@ func (a *App) cleanupResidual(ctx context.Context) {
 	})
 	if err != nil {
 		a.Logger.Error("删除进程记录失败", "err", err)
+	}
+}
+
+// newConns 记录已接受、但还没读到第一个请求的连接（http.StateNew）。
+type newConns struct {
+	mu    sync.Mutex
+	conns map[net.Conn]struct{}
+}
+
+// track 用作 http.Server.ConnState。
+func (n *newConns) track(c net.Conn, state http.ConnState) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	if state == http.StateNew {
+		if n.conns == nil {
+			n.conns = map[net.Conn]struct{}{}
+		}
+		n.conns[c] = struct{}{}
+		return
+	}
+	delete(n.conns, c)
+}
+
+// closeAll 关闭这些连接。
+func (n *newConns) closeAll() {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	for c := range n.conns {
+		c.Close()
 	}
 }
 
@@ -333,6 +368,7 @@ func (a *App) Serve(ctx context.Context) error {
 	errc := make(chan error, 2)
 	serve := func(t httpapi.Transport, ln net.Listener) {
 		srv := a.HTTP.HTTPServer(t, a.baseCtx)
+		srv.ConnState = a.newConns.track
 		a.mu.Lock()
 		a.servers = append(a.servers, srv)
 		a.mu.Unlock()
@@ -399,10 +435,12 @@ func (a *App) shutdown(ctx context.Context) error {
 		hooks[i](ctx)
 	}
 	a.Logger.Debug("退出回调已完成")
-	// 3. 结束 SSE 和其他长连接，等 HTTP 服务退出。
+	// 3. 结束 SSE 和其他长连接，等 HTTP 服务退出。还没发来请求的连接（浏览器的预连接等）直接关闭：
+	// http.Server.Shutdown 对这种连接要等 5 秒才当作空闲。
 	if a.cancelBase != nil {
 		a.cancelBase()
 	}
+	a.newConns.closeAll()
 	wg.Wait()
 	a.Logger.Debug("HTTP 服务已退出")
 	// 4-6. 写完事件，删除文件，关闭数据库，释放数据目录。

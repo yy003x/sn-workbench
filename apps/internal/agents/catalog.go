@@ -310,6 +310,8 @@ func (c *Catalog) probeProcess(spec Spec, info *ProbeInfo) {
 		info.Error = err.Error()
 		return
 	}
+	rec := proc.Record()
+	row := c.recordProbeProcess(spec.ID, rec)
 	conn := acpclient.New(proc.Stdin, proc.Stdout, acpclient.Options{
 		Handler:       acpclient.RejectingHandler{},
 		ClientVersion: c.version,
@@ -319,6 +321,7 @@ func (c *Catalog) probeProcess(spec Spec, info *ProbeInfo) {
 	res, err := conn.Probe(ctx, dir, spec.SessionMeta)
 	cancel()
 	proc.StopContext(c.ctx, CloseStdinGrace, TermGrace)
+	c.forgetProbeProcess(spec.ID, row, rec.PID)
 	if err != nil {
 		msg := err.Error()
 		if acpclient.IsAuthRequired(err) {
@@ -335,6 +338,36 @@ func (c *Catalog) probeProcess(spec Spec, info *ProbeInfo) {
 	info.ConfigOptions = res.ConfigOptions
 	if res.Modes != nil {
 		info.Modes = res.Modes.Available
+	}
+}
+
+// recordProbeProcess 把探测进程记进 processes 表，返回行号（失败时为 0）：服务在探测中途被强行杀掉时，
+// 下次启动按这条记录清理它（执行器不一定在 stdin 关闭后自己退出）。
+func (c *Catalog) recordProbeProcess(agentID string, rec supervisor.Record) int64 {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	var row int64
+	err := c.db.Write(ctx, func(tx *store.Tx) error {
+		var err error
+		row, err = tx.InsertProbeProcess(ctx, store.Process{ProbeAgent: agentID, PID: rec.PID, PGID: rec.PGID, StartedAt: rec.StartedAt, Command: rec.Command})
+		return err
+	})
+	if err != nil {
+		c.log.Error("记录探测进程失败", "agent", agentID, "pid", rec.PID, "err", err)
+		return 0
+	}
+	return row
+}
+
+// forgetProbeProcess 在探测进程退出（进程组已结束）后删除它的记录。服务退出时也会走到这里。
+func (c *Catalog) forgetProbeProcess(agentID string, row int64, pid int) {
+	if row == 0 {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := c.db.Write(ctx, func(tx *store.Tx) error { return tx.DeleteProcessRow(ctx, row, pid) }); err != nil {
+		c.log.Error("删除探测进程的记录失败", "agent", agentID, "pid", pid, "err", err)
 	}
 }
 

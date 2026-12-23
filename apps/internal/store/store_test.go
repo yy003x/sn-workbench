@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -43,9 +44,13 @@ func TestMigrationCreatesSchema(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	ms, err := loadMigrations()
+	if err != nil {
+		t.Fatal(err)
+	}
 	v, err := db.UserVersion(ctx)
-	if err != nil || v != 1 || SchemaVersion() != 1 {
-		t.Fatalf("user_version = %d (%v)，SchemaVersion = %d，都应为 1", v, err, SchemaVersion())
+	if err != nil || v != len(ms) || SchemaVersion() != len(ms) {
+		t.Fatalf("user_version = %d (%v)，SchemaVersion = %d，都应为迁移脚本的个数 %d", v, err, SchemaVersion(), len(ms))
 	}
 	for _, table := range []string{"sessions", "turns", "events", "permissions", "agent_probes", "processes"} {
 		var name string
@@ -81,7 +86,7 @@ func TestMigrationCreatesSchema(t *testing.T) {
 		t.Fatalf("重新打开失败：%v", err)
 	}
 	defer db2.Close()
-	if v, _ := db2.UserVersion(ctx); v != 1 {
+	if v, _ := db2.UserVersion(ctx); v != SchemaVersion() {
 		t.Errorf("重新打开后 user_version = %d", v)
 	}
 }
@@ -359,16 +364,110 @@ func TestProbesAndProcesses(t *testing.T) {
 	proc := Process{SessionID: "ses_p", PID: 100, PGID: 100, StartedAt: now, Command: "node /x/main.js"}
 	mustWrite(t, db, func(tx *Tx) error { return tx.UpsertProcess(ctx, proc) })
 	procs, _ := db.ListProcesses(ctx)
-	if len(procs) != 1 || procs[0] != proc {
+	if len(procs) != 1 || procs[0].ID == 0 {
+		t.Fatalf("ListProcesses = %+v", procs)
+	}
+	sessionRow := procs[0].ID
+	if procs[0].ID = 0; procs[0] != proc {
 		t.Errorf("ListProcesses = %+v", procs)
+	}
+	// 同一会话再记录一次：原地更新（行号不变）。
+	proc.PID, proc.PGID = 101, 101
+	mustWrite(t, db, func(tx *Tx) error { return tx.UpsertProcess(ctx, proc) })
+	if procs, _ := db.ListProcesses(ctx); len(procs) != 1 || procs[0].ID != sessionRow || procs[0].PID != 101 {
+		t.Errorf("UpsertProcess 应原地更新：%+v", procs)
 	}
 	mustWrite(t, db, func(tx *Tx) error { return tx.DeleteProcess(ctx, "ses_p", 999) })
 	if procs, _ := db.ListProcesses(ctx); len(procs) != 1 {
 		t.Error("pid 不符时不应删除进程记录")
 	}
-	mustWrite(t, db, func(tx *Tx) error { return tx.DeleteProcess(ctx, "ses_p", 100) })
+	mustWrite(t, db, func(tx *Tx) error { return tx.DeleteProcess(ctx, "ses_p", 101) })
 	if procs, _ := db.ListProcesses(ctx); len(procs) != 0 {
 		t.Error("进程记录应被删除")
+	}
+
+	// 探测进程：没有会话，记执行器 id；同一个执行器可以有多行；按行号和 pid 删除。
+	var rows []int64
+	for _, pid := range []int{200, 201} {
+		p := Process{ProbeAgent: "mock", PID: pid, PGID: pid, StartedAt: now, Command: "node /x/main.js"}
+		mustWrite(t, db, func(tx *Tx) error {
+			id, err := tx.InsertProbeProcess(ctx, p)
+			rows = append(rows, id)
+			return err
+		})
+	}
+	procs, _ = db.ListProcesses(ctx)
+	if len(procs) != 2 || procs[0].ID != rows[0] || procs[0].SessionID != "" || procs[0].ProbeAgent != "mock" || procs[1].PID != 201 {
+		t.Errorf("探测进程的记录 = %+v", procs)
+	}
+	mustWrite(t, db, func(tx *Tx) error { return tx.DeleteProcessRow(ctx, rows[0], 999) })
+	if procs, _ := db.ListProcesses(ctx); len(procs) != 2 {
+		t.Error("pid 不符时不应删除探测进程的记录")
+	}
+	mustWrite(t, db, func(tx *Tx) error { return tx.DeleteProcessRow(ctx, rows[0], 200) })
+	if procs, _ := db.ListProcesses(ctx); len(procs) != 1 || procs[0].ID != rows[1] {
+		t.Errorf("应只剩第二个探测进程的记录：%+v", procs)
+	}
+	err = db.Write(ctx, func(tx *Tx) error {
+		_, err := tx.InsertProbeProcess(ctx, Process{SessionID: "ses_p", ProbeAgent: "mock", PID: 1, PGID: 1, StartedAt: now, Command: "x"})
+		return err
+	})
+	if err == nil {
+		t.Error("探测进程的记录不能同时有 SessionID")
+	}
+	if err := db.Write(ctx, func(tx *Tx) error {
+		return tx.UpsertProcess(ctx, Process{PID: 1, PGID: 1, StartedAt: now, Command: "x"})
+	}); err == nil {
+		t.Error("会话的进程记录需要 SessionID")
+	}
+}
+
+// 旧版本（只执行过 0001）的数据库升级后，processes 里会话的记录保留，并且可以记录探测进程。
+func TestMigrationKeepsProcessRows(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "workbench.db")
+	ms, err := loadMigrations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := sql.Open("sqlite", dsn(path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := FormatTime(Now())
+	for _, stmt := range []string{
+		ms[0].sql,
+		`PRAGMA user_version = 1`,
+		`INSERT INTO sessions (id, agent_id, workspace, mode, status, created_at, updated_at) VALUES ('ses_old', 'mock', '/w', 'read-only', 'busy', '` + now + `', '` + now + `')`,
+		`INSERT INTO processes (session_id, pid, pgid, started_at, command) VALUES ('ses_old', 42, 42, '` + now + `', 'node old.js')`,
+	} {
+		if _, err := raw.ExecContext(ctx, stmt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	raw.Close()
+
+	db, err := Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if v, _ := db.UserVersion(ctx); v != SchemaVersion() {
+		t.Errorf("升级后 user_version = %d", v)
+	}
+	procs, err := db.ListProcesses(ctx)
+	if err != nil || len(procs) != 1 || procs[0].SessionID != "ses_old" || procs[0].ProbeAgent != "" || procs[0].PID != 42 || procs[0].Command != "node old.js" {
+		t.Fatalf("升级后的进程记录 = %+v %v", procs, err)
+	}
+	mustWrite(t, db, func(tx *Tx) error {
+		_, err := tx.InsertProbeProcess(ctx, Process{ProbeAgent: "mock", PID: 43, PGID: 43, StartedAt: Now(), Command: "node probe.js"})
+		return err
+	})
+	mustWrite(t, db, func(tx *Tx) error {
+		return tx.UpsertProcess(ctx, Process{SessionID: "ses_old", PID: 44, PGID: 44, StartedAt: Now(), Command: "node new.js"})
+	})
+	if procs, _ := db.ListProcesses(ctx); len(procs) != 2 || procs[0].PID != 44 || procs[1].ProbeAgent != "mock" {
+		t.Errorf("升级后写入 = %+v", procs)
 	}
 }
 

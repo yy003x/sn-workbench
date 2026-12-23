@@ -190,7 +190,8 @@ func TestLiveSocketMeansAlreadyRunning(t *testing.T) {
 	}
 }
 
-// TestResidualProcessCleanup：processes 表里记录的进程在启动时被清理；进程号被复用（记录不符）的不动。
+// TestResidualProcessCleanup：processes 表里记录的进程（会话的执行器和能力探测的进程）在启动时被清理；
+// 进程号被复用（记录不符）的不动。
 func TestResidualProcessCleanup(t *testing.T) {
 	ctx := context.Background()
 	base := testutil.ShortTempDir(t)
@@ -210,7 +211,7 @@ func TestResidualProcessCleanup(t *testing.T) {
 		})
 		return p
 	}
-	residual, unrelated := start(), start()
+	residual, probe, unrelated := start(), start(), start()
 	db, err := store.Open(ctx, filepath.Join(dataDir, "workbench.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -224,6 +225,10 @@ func TestResidualProcessCleanup(t *testing.T) {
 		}
 		r := residual.Record()
 		if err := tx.UpsertProcess(ctx, store.Process{SessionID: "ses_r", PID: r.PID, PGID: r.PGID, StartedAt: r.StartedAt, Command: r.Command}); err != nil {
+			return err
+		}
+		p := probe.Record()
+		if _, err := tx.InsertProbeProcess(ctx, store.Process{ProbeAgent: "mock", PID: p.PID, PGID: p.PGID, StartedAt: p.StartedAt, Command: p.Command}); err != nil {
 			return err
 		}
 		u := unrelated.Record()
@@ -240,10 +245,12 @@ func TestResidualProcessCleanup(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer a.Shutdown(ctx)
-	select {
-	case <-residual.Exited():
-	case <-time.After(10 * time.Second):
-		t.Fatal("残留进程没有被清理")
+	for _, p := range []*supervisor.Process{residual, probe} {
+		select {
+		case <-p.Exited():
+		case <-time.After(10 * time.Second):
+			t.Fatal("残留进程没有被清理")
+		}
 	}
 	time.Sleep(50 * time.Millisecond)
 	if unrelated.ExitState() != nil || !supervisor.GroupAlive(unrelated.PGID()) {
@@ -291,5 +298,32 @@ func TestRunStopsOnContextCancel(t *testing.T) {
 	}
 	if _, err := os.Lstat(sock); !errors.Is(err, os.ErrNotExist) {
 		t.Error("退出后 socket 应被删除")
+	}
+}
+
+// 退出时不等还没发来请求的连接（浏览器的预连接等）：http.Server.Shutdown 对这种连接要等 5 秒才当作空闲。
+func TestShutdownClosesUnusedConnections(t *testing.T) {
+	s := testutil.StartServer(t, testutil.ServerOptions{TCP: true})
+	unix, err := net.Dial("unix", s.Socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unix.Close()
+	tcp, err := net.Dial("tcp", strings.TrimPrefix(s.TCPURL, "http://"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tcp.Close()
+	time.Sleep(200 * time.Millisecond) // 等服务接受连接
+	start := time.Now()
+	s.Stop(t)
+	if d := time.Since(start); d > 3*time.Second {
+		t.Errorf("退出用了 %v：没有关闭还没发来请求的连接", d)
+	}
+	for _, c := range []net.Conn{unix, tcp} {
+		c.SetReadDeadline(time.Now().Add(time.Second))
+		if _, err := c.Read(make([]byte, 1)); err == nil {
+			t.Errorf("%s 连接应已被服务关闭", c.LocalAddr().Network())
+		}
 	}
 }
