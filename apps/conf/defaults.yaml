@@ -1,0 +1,25 @@
+# sn-workbench 的内置默认配置。用户配置文件里写了的字段覆盖这里的值。
+# 配置的确定顺序：--config、SN_WORKBENCH_CONFIG、<数据目录>/config.yaml、本文件。
+listen:
+  tcp: 127.0.0.1:8790        # 空字符串表示不开 TCP；必须是 loopback 地址，否则启动失败
+  unix: ""                   # 空字符串表示 <数据目录>/workbench.sock；路径超过 100 字节时启动失败，提示改短
+root_dir: ""                 # 空字符串表示可执行文件（解析符号链接后）所在目录的上一级
+workspace_roots: ["~"]       # 展开 ~ 并解析符号链接后，必须是存在的绝对路径
+agents_file: ""              # 空字符串表示内置的 apps/conf/agents.yaml；填了就整体替换
+agent_env:
+  allow: [HOME, USER, LOGNAME, SHELL, PATH, LANG, LC_ALL, LC_CTYPE, LC_MESSAGES, TERM, TMPDIR, TZ,
+          XDG_CONFIG_HOME, XDG_DATA_HOME, XDG_STATE_HOME, XDG_CACHE_HOME,
+          HTTP_PROXY, HTTPS_PROXY, NO_PROXY, ALL_PROXY, http_proxy, https_proxy, no_proxy, all_proxy,
+          SSL_CERT_FILE, SSL_CERT_DIR, NODE_EXTRA_CA_CERTS, NODE_USE_SYSTEM_CA]
+policy:
+  allow_full_access: false
+  allow_fetch: false
+limits:
+  max_running_turns: 3
+  max_live_sessions: 8
+  max_queued_turns: 10       # 每个会话
+  idle_timeout: 15m
+  approval_timeout: 10m
+  max_wait: 30m
+  prompt_max_bytes: 204800
+  request_max_bytes: 1048576

@@ -1,0 +1,56 @@
+# 执行器注册表。字段含义见 docs/plans/three-layer-rebuild.md §5。
+# modes 只列出经过实测、能可靠约束的权限档；没列出的档位不开放。
+# 修改前先用 make probe 实测，结论写进 docs/agents.md 和 docs/agents.json。
+agents:
+  - id: claude
+    name: Claude Code
+    command: claude-agent-acp
+    args: []
+    requires: []
+    env:
+      pass: []
+      set: {}
+    modes: {}
+    sandboxed_exec: false
+    isolation: partial
+    install_hint: "make setup"
+    notes: ""
+  - id: codex
+    name: Codex
+    command: codex-acp
+    args: []
+    requires: []
+    env:
+      pass: []
+      set: {}
+    modes: {}
+    sandboxed_exec: false
+    isolation: partial
+    install_hint: "make setup"
+    notes: ""
+  - id: opencode
+    name: OpenCode
+    command: opencode
+    args: [acp]
+    requires: [opencode]
+    env:
+      pass: []
+      set: {}
+    modes: {}
+    sandboxed_exec: false
+    isolation: partial
+    install_hint: "安装 opencode 命令行工具，并配置模型凭据"
+    notes: ""
+  - id: pi
+    name: Pi
+    command: pi-acp
+    args: []
+    requires: [pi]
+    env:
+      pass: []
+      set: {}
+    modes: {}
+    sandboxed_exec: false
+    isolation: partial
+    install_hint: "make setup，并安装 pi 命令行工具、配置模型凭据"
+    notes: ""

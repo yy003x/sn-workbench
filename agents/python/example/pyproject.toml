@@ -1,0 +1,16 @@
+[project]
+name = "snw-example-agent"
+version = "0.1.0"
+description = "sn-workbench 的 Python 示例执行器，用于测试和示范"
+requires-python = ">=3.13"
+dependencies = ["snw-agent-kit"]
+
+[project.scripts]
+snw-example-agent = "snw_example_agent.main:main"
+
+[tool.uv.sources]
+snw-agent-kit = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.13.5,<0.14.0"]
+build-backend = "uv_build"

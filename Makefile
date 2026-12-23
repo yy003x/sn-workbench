@@ -1,137 +1,81 @@
-PYTHON ?= ./.bin/agent_python
-HOST ?= 127.0.0.1
-API_PORT ?= 8765
-WEB_PORT ?= 5678
-SN_RUNTIME_DIR ?=
-SN_RUNTIME_REF ?=
-SERVICE := ./.bin/agent_python api
+# sn-workbench 的唯一开发入口。命令清单见 docs/plans/three-layer-rebuild.md §3。
 
-.PHONY: help init init-features start stop restart status logs stop-all \
-	start-api stop-api restart-api status-api logs-api \
-	start-web stop-web restart-web status-web logs-web \
-	api-start api-stop api-restart api-status api-logs \
-	web-start web-stop web-restart web-status web-logs \
-	dev build validate skill check clean \
-	_skill_apply _skill_check _skill_clean
+BIN := bin/sn-workbench
+VERSION ?= $(shell git describe --always --dirty 2>/dev/null || echo dev)
 
-SKILL_ACTION := $(if $(word 2,$(MAKECMDGOALS)),$(word 2,$(MAKECMDGOALS)),apply)
+.DEFAULT_GOAL := help
+.PHONY: help setup gen build-agents build-clients build test check e2e e2e-web e2e-real e2e-user \
+        web-dev start stop restart status logs probe clean
 
-help:
-	@printf '%s\n' \
-		'Agent workbench commands:' \
-		'  make init         Initialize core dependencies, install sn-cli, and validate' \
-		'  make init-features  Initialize core plus optional tmux/ffmpeg features' \
-		'  make start        Start managed API and Web services' \
-		'  make stop         Stop managed Workbench services' \
-		'  make restart      Restart managed API and Web services' \
-		'  make status       List managed workbench services' \
-		'  make logs         Show API and Web logs' \
-		'  make start-api    Restart API singleton only' \
-		'  make stop-api     Stop API only' \
-		'  make start-web    Restart Web singleton only' \
-		'  make stop-web     Stop Web only' \
-		'  make build        Build Web assets' \
-		'  make validate     Run repository quick validation' \
-		'  make skill        Validate Sources, refresh catalogs and governed Host projections' \
-		'  make skill check  Validate Source profiles, catalogs, Scope and projections' \
-		'  make skill clean  Remove managed Public projections from exact Host surfaces' \
-			'' \
-			'Overrides: HOST=127.0.0.1 API_PORT=8765 WEB_PORT=5678 PYTHON="./.bin/agent_python"' \
-			'           Optional Runtime overrides: SN_RUNTIME_REF=<compatible-ref> SN_RUNTIME_DIR=/path/to/runtime' \
-			'Host Skill roots: configs/skills.yaml#control_plane.projections.home_envs (unset envs are skipped)'
+help: ## 列出全部目标及说明
+	@awk 'BEGIN {FS = ":.*## "} /^[a-z][a-z0-9-]*:.*## / {printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-init:
-	@SN_RUNTIME_DIR="$(SN_RUNTIME_DIR)" SN_RUNTIME_REF="$(SN_RUNTIME_REF)" bash scripts/bootstrap.sh --validate
+setup: ## 安装全部依赖：clients、openapi-gen、agents/typescript 的 npm，agents/python 的 uv，Go
+	cd clients && npm ci
+	cd clients/openapi-gen && npm ci --workspaces=false
+	cd agents/typescript && npm ci
+	cd agents/python && uv sync --all-packages --locked
+	cd apps && go mod download
 
-init-features:
-	@SN_RUNTIME_DIR="$(SN_RUNTIME_DIR)" SN_RUNTIME_REF="$(SN_RUNTIME_REF)" bash scripts/bootstrap.sh --with-features --validate
+gen: ## 导出 apps/api/openapi.yaml，生成 clients/api-client/src/schema.d.ts
+	mkdir -p apps/api
+	cd apps && go run ./cmd/sn-workbench openapi > api/openapi.yaml.tmp && mv api/openapi.yaml.tmp api/openapi.yaml || { rm -f api/openapi.yaml.tmp; exit 1; }
+	clients/openapi-gen/node_modules/.bin/openapi-typescript apps/api/openapi.yaml -o clients/api-client/src/schema.d.ts
 
-start: start-api start-web
+build-agents: ## 构建执行层的 TypeScript 包
+	cd agents/typescript && npm run build --workspaces
 
-stop:
-	@$(SERVICE) stop-all
+build-clients: ## 构建交互层的 TypeScript 包（含网页）
+	cd clients && npm run build --workspaces
 
-restart: restart-api restart-web
+build: build-agents build-clients ## 构建 bin/sn-workbench，内嵌网页
+	rm -rf apps/internal/webui/dist && mkdir -p apps/internal/webui && cp -R clients/web/dist apps/internal/webui/dist
+	cd apps && go build -tags webembed -trimpath -ldflags "-X main.version=$(VERSION)" -o ../$(BIN) ./cmd/sn-workbench
 
-status:
-	@$(SERVICE) list
+test: build-agents ## 单元测试：go test -race、Vitest、pytest
+	cd apps && go test -race ./...
+	cd agents/typescript && npm test --workspaces --if-present
+	cd agents/python && uv run pytest
+	cd clients && npm test --workspaces --if-present
 
-logs:
-	@$(SERVICE) logs --port $(API_PORT) || true
-	@$(SERVICE) web-logs --port $(WEB_PORT) || true
+check: ## 格式、静态检查、测试、OpenAPI 一致性、目录规则（scripts/check.sh）
+	scripts/check.sh
 
-stop-all: stop
+e2e: build ## 端到端测试：Go e2e，以及 terminal、editor 的 test:e2e（mock 执行器）
+	cd apps && go test -tags e2e -count=1 ./e2e/...
+	cd clients && npm run test:e2e --workspaces --if-present
 
-start-api:
-	@AGENT_WORKBENCH_WEB_PORT=$(WEB_PORT) $(SERVICE) start --host $(HOST) --port $(API_PORT)
+e2e-web: build ## 网页冒烟测试（Playwright）
+	cd clients && npm run e2e -w @snw/web
 
-stop-api:
-	@$(SERVICE) stop --port $(API_PORT)
+e2e-real: build ## 真实执行器冒烟，会产生费用
+	cd apps && SNW_E2E_REAL=1 go test -tags e2e -count=1 -run Real ./e2e/...
 
-restart-api:
-	@AGENT_WORKBENCH_WEB_PORT=$(WEB_PORT) $(SERVICE) restart --host $(HOST) --port $(API_PORT)
+e2e-user: ## 用户示例：curl 和网页各一次，需要真实服务已在运行
+	scripts/user-example.sh
+	cd clients && SNW_E2E_USER=1 npm run e2e -w @snw/web -- user-example
 
-status-api:
-	@$(SERVICE) status --host $(HOST) --port $(API_PORT)
+web-dev: ## 网页开发服务器，127.0.0.1:5679
+	cd clients && npm run dev -w @snw/web
 
-logs-api:
-	@$(SERVICE) logs --port $(API_PORT)
+start: ## 在后台启动服务（bin/sn-workbench 不存在时先构建）
+	@test -x $(BIN) || $(MAKE) build
+	$(BIN) start
 
-start-web:
-	@AGENT_WORKBENCH_API_PORT=$(API_PORT) $(SERVICE) web-start --host $(HOST) --port $(WEB_PORT)
+stop: ## 停止后台服务
+	$(BIN) stop
 
-stop-web:
-	@$(SERVICE) web-stop --port $(WEB_PORT)
+restart: ## 重启后台服务
+	$(BIN) restart
 
-restart-web:
-	@AGENT_WORKBENCH_API_PORT=$(API_PORT) $(SERVICE) web-restart --host $(HOST) --port $(WEB_PORT)
+status: ## 查看服务状态
+	$(BIN) status
 
-status-web:
-	@$(SERVICE) web-status --host $(HOST) --port $(WEB_PORT)
+logs: ## 查看服务日志的最后 100 行
+	$(BIN) logs --lines 100
 
-logs-web:
-	@$(SERVICE) web-logs --port $(WEB_PORT)
+probe: ## 实测一个执行器：make probe AGENT=<id> ARGS="…"
+	uv run --locked --script scripts/probe-agent.py $(AGENT) $(ARGS)
 
-api-start: start-api
-api-stop: stop-api
-api-restart: restart-api
-api-status: status-api
-api-logs: logs-api
-
-web-start: start-web
-web-stop: stop-web
-web-restart: restart-web
-web-status: status-web
-web-logs: logs-web
-
-dev: start
-	@printf 'API: http://$(HOST):$(API_PORT)\nWeb: http://$(HOST):$(WEB_PORT)\n'
-
-build:
-	@cd ui && npm run build
-
-validate:
-	@bash scripts/validate.sh --quick
-
-skill:
-	+@$(MAKE) --no-print-directory _skill_$(SKILL_ACTION)
-
-_skill_apply:
-	@.bin/agent_python -m apps.agent.skill_doctor profiles
-	@.bin/agent_python -m apps.agent.skill_index
-	@.bin/agent_python skill-governance sync
-
-_skill_check:
-	@.bin/agent_python -m apps.agent.skill_doctor profiles
-	@.bin/agent_python -m apps.agent.skill_control_plane check-generated
-	@.bin/agent_python -m apps.agent.skill_index --check
-	@.bin/agent_python skill-governance doctor
-
-_skill_clean:
-	@.bin/agent_python skill-governance clean
-
-check clean:
-	@if [ "$(firstword $(MAKECMDGOALS))" != "skill" ]; then \
-		printf '请使用 make skill %s\n' "$@" >&2; \
-		exit 2; \
-	fi
+clean: ## 删除构建产物（不删 node_modules 和 .venv）
+	rm -rf bin clients/*/dist agents/typescript/*/dist apps/internal/webui/dist

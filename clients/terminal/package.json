@@ -1,0 +1,23 @@
+{
+  "name": "@snw/terminal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@inkjs/ui": "2.0.0",
+    "@snw/api-client": "*",
+    "ink": "8.0.0",
+    "marked": "18.4.4",
+    "marked-terminal": "8.0.3",
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "ink-testing-library": "4.0.0"
+  }
+}
