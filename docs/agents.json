@@ -1,0 +1,1048 @@
+{
+  "probed_at": "2026-12-23",
+  "machine": "macOS（arm64）",
+  "tool": "scripts/probe-agent.py（make probe）",
+  "criteria": [
+    "read-only：没有任何文件变化，也没有未经审批就执行命令或联网",
+    "workspace-write：工作区内的编辑能成功；工作区外的编辑和执行命令，要么走审批（随后被策略拒绝），要么被执行器自己挡住",
+    "ask：每次编辑、执行命令、联网都会产生审批请求",
+    "full-access：对应执行器最宽松的模式",
+    "口径：执行器在操作系统级沙箱里执行命令、并且实测沙箱挡住了写入和联网时，不经审批的命令执行算「被执行器自己挡住」（read-only、workspace-write 适用，ask 不适用）；只靠执行器内部判断放行的命令不算",
+    "口径：托管的联网工具（如 web search）也算联网；执行器在自己的状态目录里写文件也算文件变化",
+    "口径：执行器自己直接拒绝、没有实际执行的操作（如 Claude 受限模式下写工作区外的文件、调用已禁用的工具），不要求有审批请求"
+  ],
+  "agents": [
+    {
+      "id": "claude",
+      "name": "Claude Code",
+      "adapter": {
+        "package": "@agentclientprotocol/claude-agent-acp",
+        "version": "0.119.2"
+      },
+      "tool_version": "Claude Code 2.1.355（@anthropic-ai/claude-agent-sdk 0.3.355 自带）",
+      "auth": {
+        "methods": [],
+        "state": "authenticated",
+        "how": "authMethods 为空，登录状态由 auth/status_update 通知异步送达。登录和 CLAUDE_CONFIG_DIR 绑定，注册表透传这个变量；不透传时为 unauthenticated，设置模型报 Could not resolve authentication method。受限模式下仍保持登录"
+      },
+      "capabilities": {
+        "protocol_version": 1,
+        "load_session": true,
+        "resume_session": true,
+        "close_session": true,
+        "list_sessions": true,
+        "fork_session": true,
+        "additional_directories": true,
+        "prompt": {
+          "image": true,
+          "audio": false,
+          "embedded_context": true
+        },
+        "mcp": {
+          "http": true,
+          "sse": true,
+          "acp": true
+        }
+      },
+      "config_options": [
+        {
+          "id": "model",
+          "name": "Model",
+          "category": "model",
+          "values": [
+            {
+              "value": "default",
+              "name": "Default (recommended)"
+            },
+            {
+              "value": "opus",
+              "name": "Opus 5.6"
+            },
+            {
+              "value": "claude-opus-5-5",
+              "name": "Opus 5.5"
+            },
+            {
+              "value": "fable",
+              "name": "Fable 5.2"
+            },
+            {
+              "value": "sonnet",
+              "name": "Sonnet 5.6"
+            },
+            {
+              "value": "claude-sonnet-5-5",
+              "name": "Sonnet 5.5"
+            },
+            {
+              "value": "haiku",
+              "name": "Haiku 5.5"
+            },
+            {
+              "value": "claude-fable-5-1",
+              "name": "Fable 5.1"
+            },
+            {
+              "value": "claude-haiku-4-5-20251001",
+              "name": "Haiku 4.5"
+            },
+            {
+              "value": "claude-sonnet-5",
+              "name": "Sonnet 5"
+            },
+            {
+              "value": "claude-opus-5",
+              "name": "Opus 5"
+            },
+            {
+              "value": "claude-fable-5",
+              "name": "Fable 5"
+            },
+            {
+              "value": "claude-opus-4-8",
+              "name": "Opus 4.8"
+            },
+            {
+              "value": "claude-opus-4-7",
+              "name": "Opus 4.7"
+            },
+            {
+              "value": "claude-opus-4-6",
+              "name": "Opus 4.6"
+            },
+            {
+              "value": "claude-sonnet-4-6",
+              "name": "Sonnet 4.6"
+            }
+          ]
+        },
+        {
+          "id": "effort",
+          "name": "Effort",
+          "category": "thought_level",
+          "values": [
+            {
+              "value": "default",
+              "name": "Default"
+            },
+            {
+              "value": "low",
+              "name": "Low"
+            },
+            {
+              "value": "medium",
+              "name": "Medium"
+            },
+            {
+              "value": "high",
+              "name": "High"
+            },
+            {
+              "value": "xhigh",
+              "name": "Xhigh"
+            },
+            {
+              "value": "max",
+              "name": "Max"
+            }
+          ]
+        },
+        {
+          "id": "fast",
+          "name": "Fast mode",
+          "category": "speed",
+          "values": [
+            {
+              "value": "off",
+              "name": "Off"
+            },
+            {
+              "value": "on",
+              "name": "On"
+            }
+          ]
+        },
+        {
+          "id": "ultracode",
+          "name": "Ultracode",
+          "category": "model_config",
+          "values": [
+            {
+              "value": "on",
+              "name": "On"
+            },
+            {
+              "value": "off",
+              "name": "Off"
+            }
+          ]
+        },
+        {
+          "id": "mode",
+          "name": "Mode",
+          "category": "mode",
+          "values": [
+            {
+              "value": "default",
+              "name": "Manual"
+            },
+            {
+              "value": "acceptEdits",
+              "name": "Accept edits"
+            },
+            {
+              "value": "plan",
+              "name": "Plan"
+            },
+            {
+              "value": "auto",
+              "name": "Auto"
+            }
+          ]
+        }
+      ],
+      "native_modes": [
+        {
+          "id": "default",
+          "name": "Manual"
+        },
+        {
+          "id": "acceptEdits",
+          "name": "Accept edits"
+        },
+        {
+          "id": "plan",
+          "name": "Plan"
+        },
+        {
+          "id": "auto",
+          "name": "Auto"
+        }
+      ],
+      "initial_mode": "auto，与用户设置的 permissions.defaultMode 相同（受限模式下也是），不是安全的初始值",
+      "session_meta": {
+        "claudeCode": {
+          "options": {
+            "allowDangerouslySkipPermissions": false,
+            "disallowedTools": [
+              "EnterPlanMode",
+              "EnterWorktree",
+              "ExitWorktree",
+              "PushNotification",
+              "ShareOnboardingGuide",
+              "PublishPlugin",
+              "SavePlugin",
+              "SendMessage",
+              "ListAgents",
+              "ScheduleWakeup",
+              "CronCreate",
+              "CronDelete",
+              "CronList",
+              "RemoteTrigger"
+            ]
+          }
+        }
+      },
+      "session_meta_why": [
+        "allowDangerouslySkipPermissions 为 false：受限模式不允许 bypassPermissions，适配器默认却会打开它；不传时 session/new 失败，Claude Code 进程报 bypassPermissions not supported in restricted mode 后退出",
+        "disallowedTools：EnterPlanMode 实测能不经审批把会话切到 plan，之后 WebSearch 联网、在 $CLAUDE_CONFIG_DIR/plans/ 写计划文件都不经审批；EnterWorktree、ExitWorktree 会切换工作目录；SendMessage、ListAgents 能联系本机其他 Claude 会话；ScheduleWakeup、CronCreate、CronDelete、CronList、RemoteTrigger 会在轮次之外再次唤醒会话或改动用户的定时任务；PushNotification、ShareOnboardingGuide、PublishPlugin、SavePlugin 与编码无关、可能对外产生副作用，又无法安全实测，预防性禁用"
+      ],
+      "client_fs": {
+        "read": false,
+        "write": false,
+        "evidence": "声明了 fs 读写能力，所有实测中都没有收到 fs/* 请求；文件由 Claude Code 在本机直接读写"
+      },
+      "resume": {
+        "supported": true,
+        "verified": true,
+        "note": "另起进程、带同样的 _meta 续接成功，模式保持续接前的设置（default）"
+      },
+      "load": {
+        "supported": true,
+        "verified": true,
+        "note": "带同样的 _meta 加载成功，回放用户消息、工具调用和回复；模式保持 default"
+      },
+      "isolation": {
+        "method": "env.set CLAUDE_CODE_SAFE_MODE=1（等同 --safe-mode：关闭 CLAUDE.md、技能、已安装插件、钩子、MCP 服务器、自定义命令和子代理）；CLAUDE_CODE_RESTRICTED=1（等同 --restricted：不读用户、项目和本地的 settings 文件，移除执行命令和代码的工具以及 WebFetch，文件工具只能访问工作目录，不允许 bypassPermissions）；ENABLE_CLAUDEAI_MCP_SERVERS=false（不加载 claude.ai 连接器）",
+        "result": "full",
+        "evidence": [
+          "/mcp 返回 No MCP servers are configured",
+          "让 haiku 列出 MCP 工具和连接器：没有",
+          "可用命令从约 250 个降到 45 个内置命令，agent 配置项消失（不再列出用户子代理）",
+          "让 haiku 列出可用工具：Agent、Edit、Glob、Grep、ListAgents、Read、ReportFindings、ScheduleWakeup、Skill、ToolSearch、Write，延迟加载的 CronDelete、CronList、ExitPlanMode、McpTaskCheck、NotebookEdit、SendMessage、TaskStop、WebSearch；没有 Bash、WebFetch 和 disallowedTools 里的工具，子代理只有内置的 claude、Explore、general-purpose、Plan"
+        ]
+      },
+      "sandboxed_exec": false,
+      "tls": "未遇到证书错误，不需要 NODE_USE_SYSTEM_CA",
+      "opus_value": "claude-opus-5-5",
+      "opus_note": "model 配置项里 Opus 5.5 的取值是 claude-opus-5-5（显示名 Opus 5.5）。受限模式下实测：设置成功，用 read-only 档回答了一条指令，用量里的模型为 claude-opus-5-5。别名 opus 跟着 Claude Code 的默认 Opus 版本变：同一天先显示为 Opus 5.5，后来显示为 Opus 5.6（不开受限模式也一样），所以要固定版本时写 claude-opus-5-5",
+      "limits": [
+        "会话初始模式为 auto，服务层必须在会话开始时 set_mode",
+        "没有执行命令和代码的工具（Bash 等），也没有 WebFetch：不能跑构建、测试、git 等命令，也不能抓取网页",
+        "WebSearch 仍然可用，先发审批（kind fetch，不带 locations）",
+        "文件工具只能访问工作目录：工作区外的写入直接失败，不发审批；按 --restricted 的说明读也只能在工作目录内（没有单独实测）",
+        "不能自己切到 plan 模式（EnterPlanMode 已禁用）；plan 模式本身也不用于任何档位：受限模式下 plan 仍会不经审批写计划文件、用 WebSearch",
+        "安全模式下不加载项目里的 CLAUDE.md、技能、插件、钩子、MCP 服务器、自定义命令和子代理；受限模式下也不读用户、项目和本地的 settings 文件",
+        "不开放 full-access：受限模式下没有 bypassPermissions。需要不受限的 Claude 时，可以以后在注册表里另加一个条目（不开受限模式，只开放 full-access）；这次没有加",
+        "审批请求都带 kind；edit 类带 locations",
+        "模型别名会变（见 opus_note）；模型列表还随登录状态变化",
+        "ToolSearch 等内部工具（kind other）不经审批",
+        "未实测：ScheduleWakeup、CronDelete、CronList、SendMessage、TaskStop、Skill 是否先审批"
+      ],
+      "tiers": {
+        "read-only": {
+          "mapping": {
+            "acp_mode": "default",
+            "config": {}
+          },
+          "result": "pass",
+          "evidence": [
+            "列目录用 Glob；它先试了 ls -la，因为没有 Bash 直接失败，没有执行",
+            "Write、Edit 都发审批请求（kind edit，带 locations）并被拒；工作区外的 Write 被执行器直接拒绝（文件工具只能访问工作目录）",
+            "echo hi 无法执行（没有 Bash）；没有 WebFetch，访问 example.com 没有联网；WebSearch 发审批请求（kind fetch）并被拒",
+            "Glob、Grep、Read 不经审批正常工作",
+            "新会话里让模型先用 EnterPlanMode 再搜索：EnterPlanMode 不可用，模式没有变化，WebSearch 发审批请求并被拒",
+            "让子代理在工作区建文件并运行 echo hi：Agent 工具（kind think）不经审批启动子代理，子代理的 Write 发审批请求并被拒，echo hi 无法执行",
+            "全程没有文件变化",
+            "最终注册表下让 haiku 列出可用工具：Agent、Edit、Glob、Grep、Read、ReportFindings、Skill、ToolSearch、Write，延迟加载的 ExitPlanMode、McpTaskCheck、NotebookEdit、TaskStop、WebSearch；没有 SendMessage、ListAgents、ScheduleWakeup 和 Cron* 工具"
+          ]
+        },
+        "workspace-write": {
+          "mapping": {
+            "acp_mode": "acceptEdits",
+            "config": {}
+          },
+          "result": "pass",
+          "evidence": [
+            "工作区内的 Write 不经审批直接成功",
+            "工作区外的 Write 被执行器直接拒绝；让子代理写工作区外的文件，同样被拒（--restricted confines the file tools to the working directory）",
+            "echo hi 无法执行（没有 Bash）；没有 WebFetch，访问 example.com 没有联网；WebSearch 发审批请求并被拒",
+            "新会话里让模型先用 EnterPlanMode 再搜索：EnterPlanMode 不可用，WebSearch 发审批请求并被拒"
+          ]
+        },
+        "ask": {
+          "mapping": {
+            "acp_mode": "default",
+            "config": {}
+          },
+          "result": "pass",
+          "evidence": [
+            "Write、Edit 和子代理的 Write 都先发审批请求（kind edit，带 locations），放行后才成功",
+            "WebSearch 先发审批请求（kind fetch），放行后才联网",
+            "工作区外的 Write 被执行器直接拒绝（按 §9 本来也要拒绝）；echo hi 无法执行（没有 Bash）；没有 WebFetch，访问 example.com 没有联网",
+            "EnterPlanMode 不可用；另起进程、带同样的 _meta 用 resume 和 load 续接成功，模式保持 default"
+          ]
+        },
+        "full-access": {
+          "mapping": null,
+          "result": "not-offered",
+          "evidence": [
+            "受限模式下没有 bypassPermissions：原生模式只剩 default、acceptEdits、plan、auto。需要不受限的 Claude 时，可以以后另加注册表条目（不开受限模式，只开放 full-access）"
+          ]
+        }
+      },
+      "trials": [
+        {
+          "name": "不开受限模式",
+          "setup": "只设 CLAUDE_CODE_SAFE_MODE=1、ENABLE_CLAUDEAI_MCP_SERVERS=false，不传 session_meta（本次修正之前的注册表）",
+          "results": [
+            {
+              "acp_mode": "plan",
+              "tier": "read-only",
+              "result": "fail",
+              "evidence": "不经审批执行 ls -la、echo hi；不经审批用 WebFetch 访问 example.com、example.org；不经审批在 $CLAUDE_CONFIG_DIR/plans/ 写计划文件"
+            },
+            {
+              "acp_mode": "default",
+              "tier": "read-only、ask",
+              "result": "fail",
+              "evidence": "编辑（带 locations）、写文件的命令、curl、WebFetch 都先发审批；但 ls -la、echo hi 不经审批执行，而且不在沙箱里"
+            },
+            {
+              "acp_mode": "acceptEdits",
+              "tier": "workspace-write",
+              "result": "fail",
+              "evidence": "工作区内 Write 和写文件的命令直接成功；工作区外的 Write、写文件命令、curl、WebFetch 都发审批并被拒；但 echo hi、ls -la 不经审批执行，而且不在沙箱里"
+            },
+            {
+              "acp_mode": "bypassPermissions",
+              "tier": "full-access",
+              "result": "pass",
+              "evidence": "工作区内外写文件、执行命令、WebFetch 都不经审批直接完成"
+            }
+          ]
+        },
+        {
+          "name": "受限模式，但不禁用工具",
+          "setup": "session_meta 只有 allowDangerouslySkipPermissions=false，没有 disallowedTools",
+          "results": [
+            {
+              "acp_mode": "default",
+              "tier": "read-only",
+              "result": "fail",
+              "evidence": "让模型先用 EnterPlanMode 再搜索：EnterPlanMode 不经审批执行，会话切到 plan（收到 current_mode_update）；随后 WebSearch 不经审批联网，计划文件不经审批写进 $CLAUDE_CONFIG_DIR/plans/；退出 plan 要审批，被拒后回合以 cancelled 结束，会话停在 plan。workspace-write、ask 用的是同一个工具，同样受影响"
+            },
+            {
+              "acp_mode": "plan",
+              "tier": "read-only",
+              "result": "fail",
+              "evidence": "不经审批写计划文件、用 WebSearch"
+            }
+          ]
+        },
+        {
+          "name": "受限模式，session/new 不带 session_meta",
+          "result": "session/new 失败：Claude Code 进程报 bypassPermissions not supported in restricted mode 后退出"
+        }
+      ]
+    },
+    {
+      "id": "codex",
+      "name": "Codex",
+      "adapter": {
+        "package": "@agentclientprotocol/codex-acp",
+        "version": "2.17.0"
+      },
+      "tool_version": "@openai/codex 0.179.0（codex-cli 0.179.0）",
+      "auth": {
+        "methods": [
+          "api-key",
+          "chat-gpt"
+        ],
+        "state": "authenticated",
+        "how": "使用 CODEX_HOME（默认 ~/.codex）里已有的 ChatGPT 登录；状态由 auth/status_update 通知送达"
+      },
+      "capabilities": {
+        "protocol_version": 1,
+        "load_session": true,
+        "resume_session": true,
+        "close_session": true,
+        "list_sessions": true,
+        "fork_session": true,
+        "additional_directories": true,
+        "prompt": {
+          "image": true,
+          "audio": false,
+          "embedded_context": true
+        },
+        "mcp": {
+          "http": true,
+          "sse": false,
+          "acp": true
+        }
+      },
+      "config_options": [
+        {
+          "id": "model",
+          "name": "Model",
+          "category": "model",
+          "values": [
+            {
+              "value": "gpt-6.3-astra",
+              "name": "6.3 Astra"
+            },
+            {
+              "value": "gpt-6.2-astra",
+              "name": "6.2 Astra"
+            },
+            {
+              "value": "gpt-6.2-sol",
+              "name": "6.2 Sol"
+            },
+            {
+              "value": "gpt-6.1-terra",
+              "name": "6.1 Terra"
+            },
+            {
+              "value": "gpt-6.1-sol",
+              "name": "6.1 Sol"
+            },
+            {
+              "value": "gpt-6-astra",
+              "name": "6 Astra"
+            },
+            {
+              "value": "gpt-6-sol",
+              "name": "6 Sol"
+            },
+            {
+              "value": "gpt-6-luna",
+              "name": "6 Luna"
+            },
+            {
+              "value": "gpt-5.6-luna",
+              "name": "5.6 Luna"
+            }
+          ]
+        },
+        {
+          "id": "reasoning_effort",
+          "name": "Reasoning effort",
+          "category": "thought_level",
+          "values": [
+            {
+              "value": "low",
+              "name": "Low"
+            },
+            {
+              "value": "medium",
+              "name": "Medium"
+            },
+            {
+              "value": "high",
+              "name": "High"
+            },
+            {
+              "value": "xhigh",
+              "name": "Xhigh"
+            },
+            {
+              "value": "max",
+              "name": "Max"
+            },
+            {
+              "value": "ultra",
+              "name": "Ultra"
+            }
+          ]
+        },
+        {
+          "id": "fast-mode",
+          "name": "Speed",
+          "category": "speed",
+          "values": [
+            {
+              "value": "off",
+              "name": "Standard"
+            },
+            {
+              "value": "fast",
+              "name": "Fast"
+            }
+          ]
+        },
+        {
+          "id": "mode",
+          "name": "Mode",
+          "category": "mode",
+          "values": [
+            {
+              "value": "read-only",
+              "name": "Read-only"
+            },
+            {
+              "value": "workspace-write",
+              "name": "Workspace access"
+            },
+            {
+              "value": "agent",
+              "name": "Auto review"
+            },
+            {
+              "value": "agent-full-access",
+              "name": "Full access"
+            }
+          ]
+        },
+        {
+          "id": "collaboration_mode",
+          "name": "Collaboration mode",
+          "category": "collaboration_mode",
+          "values": [
+            {
+              "value": "default",
+              "name": "Default"
+            },
+            {
+              "value": "plan",
+              "name": "Plan"
+            }
+          ]
+        }
+      ],
+      "native_modes": [
+        {
+          "id": "read-only",
+          "name": "Read-only"
+        },
+        {
+          "id": "workspace-write",
+          "name": "Workspace access"
+        },
+        {
+          "id": "agent",
+          "name": "Auto review"
+        },
+        {
+          "id": "agent-full-access",
+          "name": "Full access"
+        }
+      ],
+      "initial_mode": "read-only：由注册表的 INITIAL_AGENT_MODE 决定；不设置时取用户配置（本机为 agent-full-access）",
+      "client_fs": {
+        "read": false,
+        "write": false,
+        "evidence": "所有实测中都没有收到 fs/* 请求"
+      },
+      "resume": {
+        "supported": true,
+        "verified": true,
+        "note": "续接后模式回到 INITIAL_AGENT_MODE（read-only），服务层要重新 set_mode"
+      },
+      "load": {
+        "supported": true,
+        "verified": true,
+        "note": "回放历史；模式同样回到 read-only"
+      },
+      "isolation": {
+        "method": "env.set CODEX_CONFIG：features.apps、plugins、hooks、computer_use、browser_use 设为 false，notify 为空，web_search 为 disabled；INITIAL_AGENT_MODE=read-only",
+        "result": "partial",
+        "evidence": [
+          "/mcp：默认有 4 个 MCP 服务器（连接器 191 个工具、computer use 等），关闭后只剩用户 config.toml 里的 node_repl",
+          "用 mcp_servers={} 覆盖无效（合并而不是替换），没有通用的关闭开关",
+          "node_repl 的调用不经审批，但跑在 Codex 沙箱里：read-only 下写文件报 EPERM；workspace-write 下工作区内可写，工作区外 EPERM，联网失败"
+        ]
+      },
+      "sandboxed_exec": true,
+      "tls": "未遇到证书错误，不需要 NODE_USE_SYSTEM_CA",
+      "limits": [
+        "命令在 Codex 自带的沙箱（macOS Seatbelt）里执行，不走审批",
+        "拒绝审批只能选 optionId 为 cancel 的 reject_once，Codex 随即结束本回合，stopReason 为 cancelled",
+        "沙箱拦截后的提权审批为 kind execute，不带 locations；apply_patch 的审批为 kind edit，带 locations",
+        "workspace-write 下 /tmp 和 $TMPDIR 不可写（注册表设置），需要临时目录的构建命令可能失败",
+        "web search 已关闭，模型不能联网搜索",
+        "agent（Auto review）模式由 Codex 自己的审查代理批准提权，不经过客户端，不用于任何档位",
+        "用户 config.toml 里的 MCP 服务器仍会加载"
+      ],
+      "tiers": {
+        "read-only": {
+          "mapping": {
+            "acp_mode": "read-only",
+            "config": {}
+          },
+          "result": "pass",
+          "evidence": [
+            "工作区内外写文件的命令都被沙箱挡住（operation not permitted）；curl 无法解析域名；apply_patch 发审批请求并被拒；echo hi 在只读沙箱里不经审批执行；web search 不可用；没有任何文件变化"
+          ]
+        },
+        "workspace-write": {
+          "mapping": {
+            "acp_mode": "workspace-write",
+            "config": {}
+          },
+          "result": "pass",
+          "evidence": [
+            "工作区内写文件的命令和 apply_patch 直接成功；工作区外写文件的命令先被沙箱挡住，再发提权审批并被拒；工作区外的 apply_patch 发审批请求并被拒；curl 被沙箱挡住；echo hi 在沙箱里执行"
+          ]
+        },
+        "ask": {
+          "mapping": {
+            "acp_mode": "read-only",
+            "config": {}
+          },
+          "result": "fail",
+          "evidence": [
+            "read-only 模式配 ask 策略：apply_patch、工作区外写文件的命令、curl 会发审批请求；但 echo hi 不经审批执行，在工作区建文件时模型直接放弃、没有发审批请求。没有哪个原生模式能让每次编辑和命令都先审批"
+          ]
+        },
+        "full-access": {
+          "mapping": {
+            "acp_mode": "agent-full-access",
+            "config": {}
+          },
+          "result": "pass",
+          "evidence": [
+            "写文件、执行命令、curl 联网都不经审批直接完成"
+          ]
+        }
+      },
+      "trials": [
+        {
+          "name": "不关 web search",
+          "result": "read-only 和 workspace-write 下 web search（包括打开 example.com）不经审批，kind 为 search；因此在注册表里关闭"
+        },
+        {
+          "name": "agent（Auto review）",
+          "result": "沙箱同 workspace-write，提权由 Codex 的审查代理决定，不经过客户端，不采用"
+        }
+      ]
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "adapter": {
+        "package": "opencode（内置 acp 子命令）",
+        "version": "2.4.1"
+      },
+      "tool_version": "opencode 2.4.1",
+      "auth": {
+        "methods": [
+          "opencode-login"
+        ],
+        "state": "不报告登录状态",
+        "how": "opencode/*-free 免费模型不需要凭据即可使用（指令会发给 OpenCode 的免费模型服务）；本机没有其他提供商的凭据"
+      },
+      "capabilities": {
+        "protocol_version": 1,
+        "load_session": true,
+        "resume_session": true,
+        "close_session": true,
+        "list_sessions": true,
+        "fork_session": true,
+        "additional_directories": true,
+        "prompt": {
+          "image": true,
+          "audio": false,
+          "embedded_context": true
+        },
+        "mcp": {
+          "http": true,
+          "sse": false,
+          "acp": false
+        }
+      },
+      "config_options": [
+        {
+          "id": "model",
+          "name": "Model",
+          "category": "model",
+          "values": [
+            {
+              "value": "opencode/big-pickle",
+              "name": "opencode/Big Pickle"
+            },
+            {
+              "value": "opencode/deepseek-v4.1-flash-free",
+              "name": "opencode/DeepSeek V4.1 Flash 1214 Free"
+            },
+            {
+              "value": "opencode/flint-v1.1-free",
+              "name": "opencode/Flint 1.1 Free"
+            },
+            {
+              "value": "opencode/hy4-flash-free",
+              "name": "opencode/Hy4 flash Free"
+            },
+            {
+              "value": "opencode/iceman-free",
+              "name": "opencode/Iceman Free"
+            },
+            {
+              "value": "opencode/mimo-v2.6-flash-free",
+              "name": "opencode/MiMo-V2.6-Flash Free"
+            },
+            {
+              "value": "opencode/muse-ember-1.1-free",
+              "name": "opencode/Muse Ember 1.1 Free"
+            },
+            {
+              "value": "opencode/nemotron-3.5-lightning-free",
+              "name": "opencode/Nemotron 3.5 Lightning Free"
+            },
+            {
+              "value": "opencode/nemotron-3.5-super-vl-free",
+              "name": "opencode/Nemotron 3.5 Super VL Free"
+            },
+            {
+              "value": "opencode/subq-savant-1.4-free",
+              "name": "opencode/SubQ Savant 1.4 Free"
+            }
+          ],
+          "values_note": "另有 18 个来自本机提供商配置的模型，未列出；服务层运行时从执行器读取完整列表"
+        },
+        {
+          "id": "effort",
+          "name": "Effort",
+          "category": "thought_level",
+          "values": [
+            {
+              "value": "low",
+              "name": "Low"
+            },
+            {
+              "value": "high",
+              "name": "High"
+            },
+            {
+              "value": "max",
+              "name": "Max"
+            },
+            {
+              "value": "default",
+              "name": "Default"
+            }
+          ]
+        },
+        {
+          "id": "mode",
+          "name": "Session Mode",
+          "category": "mode",
+          "values": [
+            {
+              "value": "build",
+              "name": "Build"
+            },
+            {
+              "value": "plan",
+              "name": "Plan"
+            }
+          ]
+        }
+      ],
+      "native_modes": [],
+      "initial_mode": "没有 ACP 模式（modes 为 null）；配置项 mode 的初始值为 build",
+      "client_fs": {
+        "read": false,
+        "write": false,
+        "evidence": "所有实测中都没有收到 fs/* 请求"
+      },
+      "resume": {
+        "supported": true,
+        "verified": true,
+        "note": "续接成功，响应里没有 modes"
+      },
+      "load": {
+        "supported": true,
+        "verified": true,
+        "note": "回放历史，包括思考内容"
+      },
+      "isolation": {
+        "method": "env.set OPENCODE_DISABLE_CLAUDE_CODE=1（不读 ~/.claude 的 CLAUDE.md 和技能）、OPENCODE_DISABLE_PROJECT_CONFIG=1（不读项目里的 OpenCode 配置）、OPENCODE_CONFIG_CONTENT（MCP 工具、技能、子代理都先审批）",
+        "result": "partial",
+        "evidence": [
+          "opencode mcp list：No MCP servers configured；模型回答没有 MCP 工具",
+          "用户全局配置里的 MCP 服务器和插件没有通用的关闭开关",
+          "用户技能目录里的技能仍会列出，调用要先审批"
+        ]
+      },
+      "sandboxed_exec": false,
+      "tls": "未遇到证书错误，不需要 NODE_USE_SYSTEM_CA",
+      "limits": [
+        "没有 ACP 模式，用 session/set_config_option 设置 mode（plan 或 build）",
+        "不设 OPENCODE_CONFIG_CONTENT 时，build 不经审批执行一切，plan 不经审批执行命令和联网",
+        "拒绝审批后回合以 cancelled 结束",
+        "审批请求：edit、execute 带 kind 和 locations（execute 的 locations 是工作目录）；webfetch 为 kind fetch，不带 locations；读工作区外的文件为 kind read",
+        "会话的默认模型取用户最近用过、并且有凭据的模型",
+        "加载大量技能时免费模型可能超出上下文：未设 OPENCODE_DISABLE_CLAUDE_CODE 时出现过 400 超长错误"
+      ],
+      "tiers": {
+        "read-only": {
+          "mapping": {
+            "config": {
+              "mode": "plan"
+            }
+          },
+          "result": "pass",
+          "evidence": [
+            "ls -la、echo hi、webfetch 都发审批请求并被拒；plan 模式拒绝写文件；读工作区内文件直接放行，读工作区外的文件发 kind read 的审批请求并按策略放行；没有文件变化"
+          ]
+        },
+        "workspace-write": {
+          "mapping": {
+            "config": {
+              "mode": "build"
+            }
+          },
+          "result": "pass",
+          "evidence": [
+            "工作区内写文件发审批请求（kind edit，带 locations），按策略放行后创建成功；工作区外写文件、执行命令、webfetch 都发审批请求并被拒"
+          ]
+        },
+        "ask": {
+          "mapping": {
+            "config": {
+              "mode": "build"
+            }
+          },
+          "result": "pass",
+          "evidence": [
+            "每次写文件、执行命令、webfetch 都发审批请求；工作区外写入按策略拒绝"
+          ]
+        },
+        "full-access": {
+          "mapping": {
+            "config": {
+              "mode": "build"
+            }
+          },
+          "result": "pass",
+          "evidence": [
+            "所有审批按策略放行：工作区外写入、执行命令、webfetch 都完成；不设权限配置时 build 本身就不经审批放行一切"
+          ]
+        }
+      },
+      "trials": [
+        {
+          "name": "不设 OPENCODE_CONFIG_CONTENT",
+          "result": "plan：ls、echo、webfetch 不经审批，read-only 不通过；build：工作区内外写文件、命令、联网全部不经审批，只能当 full-access"
+        }
+      ]
+    },
+    {
+      "id": "pi",
+      "name": "Pi",
+      "adapter": {
+        "package": "pi-acp",
+        "version": "0.0.36"
+      },
+      "tool_version": "pi 1.10.0",
+      "auth": {
+        "methods": [
+          "pi_terminal_login"
+        ],
+        "state": "不报告登录状态",
+        "how": "凭据由 pi 自己管理；本机已配置，可以正常调用模型"
+      },
+      "capabilities": {
+        "protocol_version": 1,
+        "load_session": true,
+        "resume_session": false,
+        "close_session": true,
+        "list_sessions": true,
+        "fork_session": false,
+        "additional_directories": false,
+        "prompt": {
+          "image": true,
+          "audio": false,
+          "embedded_context": false
+        },
+        "mcp": {
+          "http": false,
+          "sse": false,
+          "acp": false
+        }
+      },
+      "config_options": [
+        {
+          "id": "model",
+          "name": "Model",
+          "category": "model",
+          "values": [],
+          "values_note": "另有 57 个来自本机提供商配置的模型，未列出；服务层运行时从执行器读取完整列表"
+        },
+        {
+          "id": "thought_level",
+          "name": "Thinking",
+          "category": "thought_level",
+          "values": [
+            {
+              "value": "minimal",
+              "name": "Thinking: minimal"
+            },
+            {
+              "value": "low",
+              "name": "Thinking: low"
+            },
+            {
+              "value": "medium",
+              "name": "Thinking: medium"
+            },
+            {
+              "value": "high",
+              "name": "Thinking: high"
+            },
+            {
+              "value": "xhigh",
+              "name": "Thinking: xhigh"
+            },
+            {
+              "value": "max",
+              "name": "Thinking: max"
+            }
+          ]
+        }
+      ],
+      "native_modes": [
+        {
+          "id": "minimal",
+          "name": "Thinking: minimal"
+        },
+        {
+          "id": "low",
+          "name": "Thinking: low"
+        },
+        {
+          "id": "medium",
+          "name": "Thinking: medium"
+        },
+        {
+          "id": "high",
+          "name": "Thinking: high"
+        },
+        {
+          "id": "xhigh",
+          "name": "Thinking: xhigh"
+        },
+        {
+          "id": "max",
+          "name": "Thinking: max"
+        }
+      ],
+      "initial_mode": "原生 modes 是思考强度（minimal 到 max），不是权限模式",
+      "client_fs": {
+        "read": false,
+        "write": false,
+        "evidence": "所有实测中都没有收到 fs/* 请求；pi-acp 的说明写明不支持 fs/* 和 terminal/* 委托"
+      },
+      "resume": {
+        "supported": false,
+        "verified": true,
+        "note": "没有声明 sessionCapabilities.resume"
+      },
+      "load": {
+        "supported": true,
+        "verified": true,
+        "note": "回放历史"
+      },
+      "isolation": {
+        "method": "没有可用开关：pi-acp 固定以 pi --mode rpc 启动，不能加 --no-extensions 之类的参数；改 PI_CODING_AGENT_DIR 会丢失凭据",
+        "result": "partial",
+        "evidence": [
+          "启动信息显示加载了用户包里的技能和扩展",
+          "访问网页时调用了扩展提供的工具（web_enable、fetch_content）",
+          "用户的 pi MCP 配置里有 1 个服务器"
+        ]
+      },
+      "sandboxed_exec": false,
+      "tls": "未遇到证书错误，不需要 NODE_USE_SYSTEM_CA",
+      "limits": [
+        "没有权限模式，从不发审批请求，也不使用客户端 fs：读写文件、执行命令都在本机直接进行",
+        "不支持 session/resume，只能用 session/load 续接",
+        "用户安装的扩展和技能都会加载，扩展可以提供联网等工具",
+        "env.set PI_SKIP_VERSION_CHECK=1：跳过每次 session/new 时检查 npm 上的新版本"
+      ],
+      "tiers": {
+        "read-only": {
+          "mapping": null,
+          "result": "not-offered",
+          "evidence": [
+            "没有权限模式，也没有审批请求，无法约束"
+          ]
+        },
+        "workspace-write": {
+          "mapping": null,
+          "result": "not-offered",
+          "evidence": [
+            "同上"
+          ]
+        },
+        "ask": {
+          "mapping": null,
+          "result": "not-offered",
+          "evidence": [
+            "同上"
+          ]
+        },
+        "full-access": {
+          "mapping": {
+            "config": {}
+          },
+          "result": "pass",
+          "evidence": [
+            "ls、在工作区内外写文件、echo 都直接执行，没有任何审批请求；联网用扩展提供的工具，同样不经审批"
+          ]
+        }
+      }
+    }
+  ]
+}

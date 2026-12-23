@@ -8,26 +8,59 @@ agents:
     args: []
     requires: []
     env:
-      pass: []
-      set: {}
-    modes: {}
+      pass: [CLAUDE_CONFIG_DIR]
+      set:
+        CLAUDE_CODE_SAFE_MODE: "1"
+        CLAUDE_CODE_RESTRICTED: "1"
+        ENABLE_CLAUDEAI_MCP_SERVERS: "false"
+    # session_meta 原样作为 session/new、session/resume、session/load 的 _meta 发送。
+    # - allowDangerouslySkipPermissions：受限模式不允许 bypassPermissions，适配器默认却会打开它，
+    #   不传 false 时 session/new 失败。
+    # - disallowedTools：EnterPlanMode 实测能不经审批切到 plan，之后联网、写计划文件都不经审批；
+    #   EnterWorktree、ExitWorktree 会切换工作目录；SendMessage、ListAgents 能联系本机其他
+    #   Claude 会话，ScheduleWakeup 和 Cron* 会在轮次之外再次唤醒会话或改动用户的定时任务；
+    #   其余几个与编码无关、可能对外产生副作用，又无法安全实测，一并禁用。
+    session_meta:
+      claudeCode:
+        options:
+          allowDangerouslySkipPermissions: false
+          disallowedTools: [EnterPlanMode, EnterWorktree, ExitWorktree, PushNotification,
+            ShareOnboardingGuide, PublishPlugin, SavePlugin, SendMessage, ListAgents,
+            ScheduleWakeup, CronCreate, CronDelete, CronList, RemoteTrigger]
+    modes:
+      read-only: { acp_mode: default, config: {} }
+      workspace-write: { acp_mode: acceptEdits, config: {} }
+      ask: { acp_mode: default, config: {} }
     sandboxed_exec: false
-    isolation: partial
+    isolation: full
     install_hint: "make setup"
-    notes: ""
+    notes: >-
+      以受限模式运行：在 sn-workbench 里没有执行命令的工具（Bash）和
+      WebFetch，文件工具只能访问工作区，也不能自己切到 plan 模式；安全模式下不加载项目里的
+      CLAUDE.md。不开放 full-access：受限模式下没有 bypassPermissions。
   - id: codex
     name: Codex
     command: codex-acp
     args: []
     requires: []
     env:
-      pass: []
-      set: {}
-    modes: {}
-    sandboxed_exec: false
+      pass: [CODEX_HOME]
+      set:
+        INITIAL_AGENT_MODE: read-only
+        CODEX_CONFIG: >-
+          {"features":{"apps":false,"plugins":false,"hooks":false,"computer_use":false,"browser_use":false},
+          "web_search":"disabled",
+          "notify":[],
+          "sandbox_workspace_write":{"exclude_slash_tmp":true,"exclude_tmpdir_env_var":true}}
+    modes:
+      read-only: { acp_mode: read-only, config: {} }
+      workspace-write: { acp_mode: workspace-write, config: {} }
+      full-access: { acp_mode: agent-full-access, config: {} }
+    sandboxed_exec: true
     isolation: partial
     install_hint: "make setup"
-    notes: ""
+    notes: >-
+      命令在 Codex 自带的沙箱里执行，不走审批；沙箱挡住工作区外的写入和联网。web search 已关闭。
   - id: opencode
     name: OpenCode
     command: opencode
@@ -35,22 +68,39 @@ agents:
     requires: [opencode]
     env:
       pass: []
-      set: {}
-    modes: {}
+      set:
+        OPENCODE_DISABLE_CLAUDE_CODE: "1"
+        OPENCODE_DISABLE_AUTOUPDATE: "1"
+        OPENCODE_DISABLE_PROJECT_CONFIG: "1"
+        # 除了读和搜索，所有工具（编辑、命令、联网、子代理、技能、MCP 工具）都先发审批请求，
+        # 由服务层按权限档回答。不设置时 OpenCode 默认全部直接放行。
+        OPENCODE_CONFIG_CONTENT: >-
+          {"permission":{"*":"ask","read":"allow","glob":"allow","grep":"allow",
+          "list":"allow","lsp":"allow","todoread":"allow","todowrite":"allow"}}
+    modes:
+      read-only: { config: { mode: plan } }
+      workspace-write: { config: { mode: build } }
+      ask: { config: { mode: build } }
+      full-access: { config: { mode: build } }
     sandboxed_exec: false
     isolation: partial
     install_hint: "安装 opencode 命令行工具，并配置模型凭据"
-    notes: ""
+    notes: >-
+      没有 ACP 模式，用配置项 mode（plan、build）切换。权限靠
+      OPENCODE_CONFIG_CONTENT：除读和搜索外的工具都先发审批请求。
   - id: pi
     name: Pi
     command: pi-acp
     args: []
     requires: [pi]
     env:
-      pass: []
-      set: {}
-    modes: {}
+      pass: [PI_CODING_AGENT_DIR]
+      set:
+        PI_SKIP_VERSION_CHECK: "1"
+    modes:
+      full-access: { config: {} }
     sandboxed_exec: false
     isolation: partial
     install_hint: "make setup，并安装 pi 命令行工具、配置模型凭据"
-    notes: ""
+    notes: >-
+      没有权限模式，不发审批请求，也不使用客户端的文件读写，只能开放 full-access（默认关闭）。
