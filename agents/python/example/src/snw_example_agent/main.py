@@ -1,14 +1,9 @@
-"""示例执行器入口。T4 实现 echo、edit-in、slow 三个场景。"""
+"""snw-example-agent 命令入口：在 stdin/stdout 上运行示例执行器，stdin 关闭后退出。"""
 
-import sys
+from snw_agent_kit import run_stdio
 
-
-def scenario_of(prompt: str) -> str:
-    """指令第一行写 scenario:<名称> 选择场景，不写时为 echo。"""
-    first = prompt.split("\n", 1)[0].strip()
-    return first.removeprefix("scenario:").strip() if first.startswith("scenario:") else "echo"
+from .agent import ExampleAgent
 
 
 def main() -> None:
-    sys.stderr.write("snw-example-agent: 未实现\n")
-    raise SystemExit(2)
+    run_stdio(ExampleAgent())
