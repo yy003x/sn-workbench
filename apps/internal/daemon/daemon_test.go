@@ -262,7 +262,7 @@ func TestDoctor(t *testing.T) {
 	for _, ch := range report.Checks {
 		names[ch.Name] = ch.Status
 	}
-	for _, want := range []string{"数据目录", "配置", "socket 路径", "TCP 端口", "服务", "root_dir", "node", "uv", "执行器 claude"} {
+	for _, want := range []string{"数据目录", "配置", "socket 路径", "TCP 端口", "服务", "root_dir", "node", "uv", "执行器 mock"} {
 		if _, ok := names[want]; !ok {
 			t.Errorf("doctor 缺少检查项 %s：%v", want, names)
 		}

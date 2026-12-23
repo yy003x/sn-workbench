@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -21,6 +22,7 @@ import (
 	"sn-workbench/apps/internal/apitypes"
 	"sn-workbench/apps/internal/config"
 	"sn-workbench/apps/internal/events"
+	"sn-workbench/apps/internal/session"
 	"sn-workbench/apps/internal/store"
 	"sn-workbench/apps/internal/webui"
 	"sn-workbench/apps/internal/workspace"
@@ -79,6 +81,8 @@ type Server struct {
 	specOnce sync.Once
 	specJSON []byte
 	specErr  error
+
+	sessions atomic.Pointer[session.Manager]
 }
 
 func init() {
@@ -113,6 +117,8 @@ func New(deps Deps) *Server {
 	s.api = humago.New(s.mux, apiConfig())
 	s.registerSystem()
 	s.registerAuth()
+	s.registerAgents()
+	s.registerSessions()
 	s.mux.HandleFunc("/", s.fallback)
 	return s
 }
@@ -203,6 +209,8 @@ func apiConfig() huma.Config {
 		{Name: "system", Description: "服务状态和配置"},
 		{Name: "auth", Description: "网页登录"},
 		{Name: "fs", Description: "工作区目录浏览"},
+		{Name: "agents", Description: "执行器：可用性和能力探测"},
+		{Name: "sessions", Description: "会话、轮次、事件和审批"},
 	}
 	return cfg
 }

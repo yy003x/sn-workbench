@@ -1,8 +1,11 @@
 package apitypes
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
+
+	"sn-workbench/apps/internal/workspace"
 )
 
 // ProblemContentType 是错误响应的媒体类型（RFC 9457）。
@@ -143,4 +146,19 @@ func DefaultCode(status int) string {
 		return CodeInternal
 	}
 	return CodeInvalidRequest
+}
+
+// WorkspaceProblem 把 workspace 包的错误转换为 API 错误；不认识的错误原样返回（记日志并返回 500）。
+func WorkspaceProblem(err error) error {
+	switch {
+	case errors.Is(err, workspace.ErrNotAllowed):
+		return NewProblem(http.StatusBadRequest, CodeWorkspaceNotAllowed, "路径不在允许的工作区根目录内（workspace_roots）")
+	case errors.Is(err, workspace.ErrNotFound):
+		return NewProblem(http.StatusBadRequest, CodeWorkspaceNotFound, "路径不存在")
+	case errors.Is(err, workspace.ErrNotDir):
+		return NewProblem(http.StatusBadRequest, CodeInvalidRequest, "路径不是目录")
+	case errors.Is(err, workspace.ErrNotAbs):
+		return NewProblem(http.StatusBadRequest, CodeInvalidRequest, "路径必须是绝对路径")
+	}
+	return err
 }

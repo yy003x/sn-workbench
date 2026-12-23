@@ -9,6 +9,7 @@ package supervisor
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -115,7 +116,10 @@ func Start(spec Spec) (*Process, error) {
 		Stderr:      stderrW,
 		SysProcAttr: &syscall.SysProcAttr{Setpgid: true},
 	}
-	if err := cmd.Start(); err != nil {
+	umaskMu.Lock()
+	err = cmd.Start()
+	umaskMu.Unlock()
+	if err != nil {
 		closeAll(logFile, stdinR, stdinW, stdoutR, stdoutW, stderrR, stderrW)
 		return nil, fmt.Errorf("启动 %s 失败：%w", spec.Path, err)
 	}
@@ -289,6 +293,51 @@ func (p *Process) Stop(stdinGrace, termGrace time.Duration) {
 	p.Terminate(termGrace)
 }
 
+// StopContext 和 Stop 一样，但 ctx 结束时不再等待，立即向进程组发 SIGKILL（服务退出时用）。
+// 返回时子进程已经被回收。
+func (p *Process) StopContext(ctx context.Context, stdinGrace, termGrace time.Duration) {
+	p.CloseStdin()
+	if p.waitExit(ctx, stdinGrace) && groupGoneBy(p.pgid, time.Now()) {
+		return
+	}
+	if ctx.Err() == nil {
+		p.Signal(syscall.SIGTERM)
+		deadline := time.Now().Add(termGrace)
+		p.waitExit(ctx, termGrace)
+		if ctx.Err() == nil && groupGoneBy(p.pgid, deadline) {
+			<-p.exited
+			return
+		}
+	}
+	p.Signal(syscall.SIGKILL)
+	<-p.exited
+	groupGoneBy(p.pgid, time.Now().Add(time.Second))
+}
+
+// Kill 立即向进程组发 SIGKILL 并等子进程被回收。
+func (p *Process) Kill() {
+	p.Signal(syscall.SIGKILL)
+	<-p.exited
+}
+
+// waitExit 等子进程退出，最多等 d 或到 ctx 结束；退出了返回 true。
+func (p *Process) waitExit(ctx context.Context, d time.Duration) bool {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-p.exited:
+		return true
+	case <-t.C:
+	case <-ctx.Done():
+	}
+	select {
+	case <-p.exited:
+		return true
+	default:
+		return false
+	}
+}
+
 // GroupAlive 报告进程组是否还存在（kill(-pgid, 0) 成功）。
 func GroupAlive(pgid int) bool {
 	if pgid <= 1 {
@@ -344,4 +393,17 @@ func (r *ring) last(n int) []string {
 		all = all[len(all)-n:]
 	}
 	return all
+}
+
+// umaskMu 串行化临时修改 umask 的区间和启动子进程：umask 是进程级的，修改期间启动的子进程会继承它
+// （例如执行器继承了 0177，建出的目录没有 x 位，自己都进不去）。
+var umaskMu sync.Mutex
+
+// WithUmask 把 umask 临时设为 mask 后执行 fn（例如创建只有自己能访问的 socket），期间 Start 不会启动子进程。
+func WithUmask(mask int, fn func()) {
+	umaskMu.Lock()
+	defer umaskMu.Unlock()
+	old := syscall.Umask(mask)
+	defer syscall.Umask(old)
+	fn()
 }

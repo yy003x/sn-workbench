@@ -201,6 +201,7 @@ func serve(dataDir, configFlag, home, exe string, noTCP bool, stderr io.Writer) 
 		NoTCP:      noTCP,
 		Version:    version,
 		Logger:     logger,
+		Setup:      app.WireSessions,
 	})
 	if err != nil {
 		fmt.Fprintf(stderr, "sn-workbench: %v\n", err)

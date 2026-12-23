@@ -10,7 +10,6 @@ import (
 
 	"sn-workbench/apps/internal/apitypes"
 	"sn-workbench/apps/internal/config"
-	"sn-workbench/apps/internal/workspace"
 )
 
 type healthOutput struct {
@@ -133,28 +132,13 @@ func (s *Server) listDirs(_ context.Context, in *listDirsInput) (*listDirsOutput
 	}
 	l, err := s.deps.Roots.ListDirs(in.Path, in.Hidden)
 	if err != nil {
-		return nil, WorkspaceProblem(err)
+		return nil, apitypes.WorkspaceProblem(err)
 	}
 	out := apitypes.DirListing{Path: l.Path, Parent: apitypes.OptString(l.Parent), Entries: make([]apitypes.DirEntry, 0, len(l.Entries))}
 	for _, e := range l.Entries {
 		out.Entries = append(out.Entries, apitypes.DirEntry{Name: e.Name, Path: e.Path, IsGit: e.IsGit})
 	}
 	return &listDirsOutput{Body: out}, nil
-}
-
-// WorkspaceProblem 把 workspace 包的错误转换为 API 错误；不认识的错误原样返回（记日志并返回 500）。
-func WorkspaceProblem(err error) error {
-	switch {
-	case errors.Is(err, workspace.ErrNotAllowed):
-		return apitypes.NewProblem(http.StatusBadRequest, apitypes.CodeWorkspaceNotAllowed, "路径不在允许的工作区根目录内（workspace_roots）")
-	case errors.Is(err, workspace.ErrNotFound):
-		return apitypes.NewProblem(http.StatusBadRequest, apitypes.CodeWorkspaceNotFound, "路径不存在")
-	case errors.Is(err, workspace.ErrNotDir):
-		return apitypes.NewProblem(http.StatusBadRequest, apitypes.CodeInvalidRequest, "路径不是目录")
-	case errors.Is(err, workspace.ErrNotAbs):
-		return apitypes.NewProblem(http.StatusBadRequest, apitypes.CodeInvalidRequest, "路径必须是绝对路径")
-	}
-	return err
 }
 
 func (s *Server) serveOpenAPI(w http.ResponseWriter, _ *http.Request) {

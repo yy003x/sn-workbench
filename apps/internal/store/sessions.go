@@ -201,3 +201,45 @@ func affected(res sql.Result, err error) error {
 	}
 	return nil
 }
+
+// SessionCount 是会话的轮次数和待审批数。
+type SessionCount struct {
+	Turns              int
+	PendingPermissions int
+}
+
+// SessionCounts 返回每个会话的轮次数和待审批数；没有轮次的会话不在结果里（即两项都为 0）。
+func (r Reader) SessionCounts(ctx context.Context, ids ...string) (map[string]SessionCount, error) {
+	out := map[string]SessionCount{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	in := `(` + placeholders(len(ids)) + `)`
+	scan := func(query string, set func(c *SessionCount, n int)) error {
+		rows, err := r.q.QueryContext(ctx, query, stringArgs(ids)...)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var id string
+			var n int
+			if err := rows.Scan(&id, &n); err != nil {
+				return err
+			}
+			c := out[id]
+			set(&c, n)
+			out[id] = c
+		}
+		return rows.Err()
+	}
+	if err := scan(`SELECT session_id, count(*) FROM turns WHERE session_id IN `+in+` GROUP BY session_id`,
+		func(c *SessionCount, n int) { c.Turns = n }); err != nil {
+		return nil, err
+	}
+	if err := scan(`SELECT session_id, count(*) FROM permissions WHERE status = 'pending' AND session_id IN `+in+` GROUP BY session_id`,
+		func(c *SessionCount, n int) { c.PendingPermissions = n }); err != nil {
+		return nil, err
+	}
+	return out, nil
+}

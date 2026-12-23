@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"sync"
 	"syscall"
 	"time"
@@ -24,6 +25,7 @@ import (
 	"sn-workbench/apps/internal/config"
 	"sn-workbench/apps/internal/events"
 	"sn-workbench/apps/internal/httpapi"
+	"sn-workbench/apps/internal/session"
 	"sn-workbench/apps/internal/store"
 	"sn-workbench/apps/internal/supervisor"
 	"sn-workbench/apps/internal/workspace"
@@ -60,8 +62,10 @@ type Options struct {
 	Version string
 	// Logger 为 nil 时写到 os.Stderr。
 	Logger *slog.Logger
-	// Setup 在 New 之后、Listen 之前调用（Run 使用），用来注册更多操作和退出回调。
+	// Setup 在 New 之后、Listen 之前调用（Run 使用），用来注册更多操作和退出回调。serve 用 WireSessions。
 	Setup func(*App) error
+	// Environ 返回执行器进程继承的环境（再按 agent_env.allow 过滤），为 nil 时用 os.Environ。
+	Environ func() []string
 }
 
 // App 是一个运行中的服务实例。
@@ -77,6 +81,10 @@ type App struct {
 	StartedAt time.Time
 	// Token 是 TCP 认证用的 token。
 	Token string
+	// Sessions 是会话管理器，WireSessions 之后才有。
+	Sessions *session.Manager
+
+	environ func() []string
 
 	lock       *os.File
 	unixLn     net.Listener
@@ -120,6 +128,10 @@ func New(ctx context.Context, opts Options) (_ *App, err error) {
 		Logger:    log,
 		Version:   opts.Version,
 		StartedAt: time.Now().UTC(),
+		environ:   opts.Environ,
+	}
+	if a.environ == nil {
+		a.environ = os.Environ
 	}
 	defer func() {
 		if err != nil {
@@ -262,15 +274,17 @@ func (a *App) Listen(noTCP bool) error {
 	return nil
 }
 
-// socketUmaskMu 串行化临时修改 umask 的区间（umask 是进程级的）。
-var socketUmaskMu sync.Mutex
-
 func listenUnix(path string) (net.Listener, error) {
-	socketUmaskMu.Lock()
-	old := syscall.Umask(0o177)
-	ln, err := net.Listen("unix", path)
-	syscall.Umask(old)
-	socketUmaskMu.Unlock()
+	var ln net.Listener
+	var err error
+	if privateDir(filepath.Dir(path)) {
+		// 父目录只有自己能进（默认的数据目录就是 0700）：别人连不上，监听后再 chmod 即可，不用动 umask。
+		ln, err = net.Listen("unix", path)
+	} else {
+		// 父目录别人也能进：临时把 umask 设为 0177，socket 一创建就是 0600。umask 是进程级的，
+		// 会影响这期间创建的文件和启动的子进程；WithUmask 保证这期间不会启动执行器进程。
+		supervisor.WithUmask(0o177, func() { ln, err = net.Listen("unix", path) })
+	}
 	if err != nil {
 		return nil, fmt.Errorf("监听 Unix socket %s 失败：%w", path, err)
 	}
@@ -280,6 +294,16 @@ func listenUnix(path string) (net.Listener, error) {
 		return nil, err
 	}
 	return ln, nil
+}
+
+// privateDir 报告目录是否属于当前用户且组和其他人都没有任何权限。
+func privateDir(dir string) bool {
+	fi, err := os.Stat(dir)
+	if err != nil || !fi.IsDir() || fi.Mode().Perm()&0o077 != 0 {
+		return false
+	}
+	st, ok := fi.Sys().(*syscall.Stat_t)
+	return ok && int(st.Uid) == os.Getuid()
 }
 
 // TCPAddr 返回实际的 TCP 监听地址；没有开 TCP 时为空字符串。
@@ -374,11 +398,13 @@ func (a *App) shutdown(ctx context.Context) error {
 	for i := len(hooks) - 1; i >= 0; i-- {
 		hooks[i](ctx)
 	}
+	a.Logger.Debug("退出回调已完成")
 	// 3. 结束 SSE 和其他长连接，等 HTTP 服务退出。
 	if a.cancelBase != nil {
 		a.cancelBase()
 	}
 	wg.Wait()
+	a.Logger.Debug("HTTP 服务已退出")
 	// 4-6. 写完事件，删除文件，关闭数据库，释放数据目录。
 	a.release()
 	a.Logger.Info("服务已退出")

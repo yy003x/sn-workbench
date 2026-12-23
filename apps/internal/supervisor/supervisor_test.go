@@ -190,6 +190,28 @@ func TestStopClosesStdinFirst(t *testing.T) {
 	}
 }
 
+// TestStopContext：正常情况下和 Stop 一样先关 stdin；ctx 结束后不再等待，直接 SIGKILL 整个进程组。
+func TestStopContext(t *testing.T) {
+	p := startSh(t, "cat >/dev/null", []string{"PATH=/usr/bin:/bin"}, nil)
+	p.StopContext(context.Background(), 3*time.Second, 3*time.Second)
+	if st := p.ExitState(); st == nil || !st.Success() {
+		t.Errorf("关闭 stdin 后 cat 应正常退出：%v", st)
+	}
+
+	p = startSh(t, `trap "" TERM; exec 0</dev/null; sleep 300 & wait`, []string{"PATH=/usr/bin:/bin"}, nil)
+	waitGroupSize(t, p.PGID(), 2)
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	p.StopContext(ctx, 10*time.Second, 10*time.Second)
+	if d := time.Since(start); d > 3*time.Second {
+		t.Errorf("ctx 结束后应立即 SIGKILL，用了 %v", d)
+	}
+	if GroupAlive(p.PGID()) {
+		t.Error("进程组仍然存在")
+	}
+}
+
 // waitGroupSize 等到进程组里至少有 n 个进程（后台进程已经启动）。
 func waitGroupSize(t *testing.T, pgid, n int) {
 	t.Helper()
@@ -321,5 +343,45 @@ func TestRedact(t *testing.T) {
 func TestStartRejectsRelativePath(t *testing.T) {
 	if _, err := Start(Spec{Path: "sh"}); err == nil {
 		t.Error("相对路径应被拒绝")
+	}
+}
+
+// WithUmask 修改 umask 期间不会启动子进程：子进程不会继承临时的 umask。
+func TestWithUmaskBlocksStart(t *testing.T) {
+	old := syscall.Umask(0o022)
+	syscall.Umask(old)
+	dir := t.TempDir() // 在改 umask 之前建好
+	entered := make(chan struct{})
+	release := make(chan struct{})
+	go WithUmask(0o177, func() {
+		close(entered)
+		<-release
+	})
+	<-entered
+	type started struct {
+		p   *Process
+		err error
+	}
+	done := make(chan started, 1)
+	go func() {
+		p, err := Start(Spec{Path: "/bin/sh", Args: []string{"-c", "umask"}, Dir: dir})
+		done <- started{p, err}
+	}()
+	select {
+	case <-done:
+		close(release)
+		t.Fatal("WithUmask 期间启动了子进程")
+	case <-time.After(200 * time.Millisecond):
+	}
+	close(release)
+	r := <-done
+	if r.err != nil {
+		t.Fatal(r.err)
+	}
+	out, _ := io.ReadAll(r.p.Stdout)
+	<-r.p.Exited()
+	got, err := strconv.ParseInt(strings.TrimSpace(string(out)), 8, 32)
+	if err != nil || int(got) != old {
+		t.Errorf("子进程的 umask = %q，期望 %#o", out, old)
 	}
 }

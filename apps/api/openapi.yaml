@@ -1,5 +1,105 @@
 components:
   schemas:
+    Agent:
+      additionalProperties: false
+      properties:
+        available:
+          description: 命令和 requires 是否都找得到
+          type: boolean
+        capabilities:
+          $ref: "#/components/schemas/AgentCapabilities"
+          description: 探测到的能力；还没有成功探测时为 null
+        config_options:
+          description: 探测到的配置项，model 和 effort 的取值来自这里
+          items:
+            $ref: "#/components/schemas/ConfigOption"
+          type: array
+        id:
+          type: string
+        install_hint:
+          type:
+            - string
+            - "null"
+        isolation:
+          enum:
+            - full
+            - partial
+          type: string
+        modes:
+          description: 对这个执行器开放的权限档
+          items:
+            type: string
+          type: array
+        name:
+          type: string
+        native_modes:
+          description: 执行器自己的模式
+          items:
+            $ref: "#/components/schemas/NativeMode"
+          type: array
+        probe_error:
+          description: 最近一次探测失败的原因
+          type:
+            - string
+            - "null"
+        probed_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        sandboxed_exec:
+          type: boolean
+        unavailable_reason:
+          type:
+            - string
+            - "null"
+      required:
+        - id
+        - name
+        - available
+        - unavailable_reason
+        - install_hint
+        - modes
+        - isolation
+        - sandboxed_exec
+        - capabilities
+        - config_options
+        - native_modes
+        - probed_at
+        - probe_error
+      type: object
+    AgentCapabilities:
+      additionalProperties: false
+      properties:
+        close_session:
+          type: boolean
+        list_sessions:
+          type: boolean
+        load_session:
+          type: boolean
+        prompt:
+          $ref: "#/components/schemas/PromptCapabilities"
+        resume_session:
+          type: boolean
+      required:
+        - load_session
+        - resume_session
+        - list_sessions
+        - close_session
+        - prompt
+      type:
+        - object
+        - "null"
+    AgentList:
+      additionalProperties: false
+      properties:
+        agents:
+          items:
+            $ref: "#/components/schemas/Agent"
+          type: array
+      required:
+        - agents
+      type: object
     AuthCode:
       additionalProperties: false
       properties:
@@ -16,6 +116,24 @@ components:
         - code
         - url
         - expires_at
+      type: object
+    CancelRequest:
+      additionalProperties: false
+      properties:
+        turn_id:
+          description: 要取消的轮次；不给时取消运行中和排队中的全部轮次
+          type: string
+      type: object
+    CancelResult:
+      additionalProperties: false
+      properties:
+        canceled_turns:
+          description: 最终状态为 canceled 的轮次
+          items:
+            type: string
+          type: array
+      required:
+        - canceled_turns
       type: object
     Config:
       additionalProperties: false
@@ -120,6 +238,54 @@ components:
         - tcp
         - unix
       type: object
+    ConfigOption:
+      additionalProperties: false
+      properties:
+        category:
+          description: model、thought_level 等；没有分类时为 null
+          type:
+            - string
+            - "null"
+        current_value:
+          description: 探测时的取值；布尔值写成 true 或 false
+          type:
+            - string
+            - "null"
+        id:
+          type: string
+        name:
+          type: string
+        options:
+          items:
+            $ref: "#/components/schemas/ConfigOptionValue"
+          type: array
+        type:
+          description: select、boolean 或执行器声明的其他类型
+          type: string
+      required:
+        - id
+        - name
+        - category
+        - type
+        - current_value
+        - options
+      type: object
+    ConfigOptionValue:
+      additionalProperties: false
+      properties:
+        description:
+          type:
+            - string
+            - "null"
+        name:
+          type: string
+        value:
+          type: string
+      required:
+        - value
+        - name
+        - description
+      type: object
     ConfigPolicy:
       additionalProperties: false
       properties:
@@ -130,6 +296,61 @@ components:
       required:
         - allow_full_access
         - allow_fetch
+      type: object
+    CreateSessionRequest:
+      additionalProperties: false
+      properties:
+        agent:
+          description: 执行器 id，见 GET /api/agents
+          minLength: 1
+          type: string
+        effort:
+          description: 推理强度，取值见执行器 category 为 thought_level 的配置项
+          type: string
+        mode:
+          default: read-only
+          description: 权限档，默认 read-only
+          enum:
+            - read-only
+            - workspace-write
+            - ask
+            - full-access
+          type: string
+        model:
+          description: 模型，取值见执行器 category 为 model 的配置项
+          type: string
+        prompt:
+          description: 第一轮的指令；不给时只创建会话（返回 201）
+          type: string
+        title:
+          description: 标题；不给时取第一轮指令的第一行
+          type: string
+        workspace:
+          description: 工作区的绝对路径，必须在允许的根目录内
+          minLength: 1
+          type: string
+      required:
+        - agent
+        - workspace
+      type: object
+    CreateTurnRequest:
+      additionalProperties: false
+      properties:
+        prompt:
+          minLength: 1
+          type: string
+      required:
+        - prompt
+      type: object
+    DecisionRequest:
+      additionalProperties: false
+      properties:
+        optionId:
+          description: 执行器给出的任一选项，包括 always 类选项
+          minLength: 1
+          type: string
+      required:
+        - optionId
       type: object
     DirEntry:
       additionalProperties: false
@@ -166,6 +387,65 @@ components:
         - parent
         - entries
       type: object
+    ErrorInfo:
+      additionalProperties: false
+      properties:
+        code:
+          description: 错误码，例如 agent_crashed、agent_error、config_rejected
+          type: string
+        message:
+          type: string
+      required:
+        - code
+        - message
+      type:
+        - object
+        - "null"
+    Event:
+      additionalProperties: false
+      properties:
+        created_at:
+          format: date-time
+          type: string
+        data:
+          description: 事件内容，结构随类型不同
+        seq:
+          description: 全局递增的序号，也是 SSE 的 id
+          format: int64
+          type: integer
+        session_id:
+          type: string
+        turn_id:
+          description: 和具体轮次无关时为 null
+          type:
+            - string
+            - "null"
+        type:
+          description: 事件类型，例如 turn.started、agent.update
+          type: string
+      required:
+        - seq
+        - session_id
+        - turn_id
+        - type
+        - data
+        - created_at
+      type: object
+    EventPage:
+      additionalProperties: false
+      properties:
+        events:
+          items:
+            $ref: "#/components/schemas/Event"
+          type: array
+        next_after:
+          description: 下一页的 after 参数（本页最后一条事件的 seq；没有事件时等于请求的 after）
+          format: int64
+          type: integer
+      required:
+        - events
+        - next_after
+      type: object
     Health:
       additionalProperties: false
       properties:
@@ -182,6 +462,114 @@ components:
         - ok
         - version
         - uptime_s
+      type: object
+    NativeMode:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+      type: object
+    PatchSessionRequest:
+      additionalProperties: false
+      properties:
+        effort:
+          type: string
+        mode:
+          enum:
+            - read-only
+            - workspace-write
+            - ask
+            - full-access
+          type: string
+        model:
+          type: string
+        title:
+          description: 空字符串表示清除标题
+          type: string
+      type: object
+    Permission:
+      additionalProperties: false
+      properties:
+        created_at:
+          format: date-time
+          type: string
+        decided_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        decided_by:
+          enum:
+            - policy
+            - user
+            - timeout
+            - shutdown
+          type:
+            - string
+            - "null"
+        decision_option_id:
+          description: 回复执行器的选项；为 null 且状态不是 pending 时表示回复了 cancelled
+          type:
+            - string
+            - "null"
+        expires_at:
+          description: 等待用户审批的截止时间；由策略决定的为 null
+          format: date-time
+          type:
+            - string
+            - "null"
+        id:
+          examples:
+            - prm_ABCDEFGHIJKLMNOPQRSTUVWXYZ
+          type: string
+        options:
+          items:
+            $ref: "#/components/schemas/PermissionOption"
+          type: array
+        session_id:
+          type: string
+        status:
+          enum:
+            - pending
+            - resolved
+            - expired
+          type: string
+        tool_call:
+          description: ACP 的 toolCall 对象
+        turn_id:
+          type: string
+      required:
+        - id
+        - session_id
+        - turn_id
+        - tool_call
+        - options
+        - status
+        - decision_option_id
+        - decided_by
+        - created_at
+        - expires_at
+        - decided_at
+      type: object
+    PermissionOption:
+      additionalProperties: false
+      properties:
+        kind:
+          description: allow_once、allow_always、reject_once 或 reject_always
+          type: string
+        name:
+          type: string
+        optionId:
+          type: string
+      required:
+        - optionId
+        - name
+        - kind
       type: object
     Problem:
       additionalProperties: false
@@ -233,6 +621,234 @@ components:
       required:
         - message
       type: object
+    PromptCapabilities:
+      additionalProperties: false
+      properties:
+        audio:
+          type: boolean
+        embedded_context:
+          type: boolean
+        image:
+          type: boolean
+      required:
+        - image
+        - audio
+        - embedded_context
+      type: object
+    Session:
+      additionalProperties: false
+      properties:
+        acp_session_id:
+          description: 执行器那边的 ACP 会话 id
+          type:
+            - string
+            - "null"
+        agent:
+          description: 执行器 id
+          type: string
+        closed_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        created_at:
+          format: date-time
+          type: string
+        effort:
+          description: 指定的推理强度；为 null 表示用执行器的默认值
+          type:
+            - string
+            - "null"
+        id:
+          examples:
+            - ses_ABCDEFGHIJKLMNOPQRSTUVWXYZ
+          type: string
+        last_error:
+          $ref: "#/components/schemas/ErrorInfo"
+          description: 最近一次让会话变为 failed 或 detached 的错误；会话恢复正常后清空
+        mode:
+          description: 权限档
+          enum:
+            - read-only
+            - workspace-write
+            - ask
+            - full-access
+          type: string
+        model:
+          description: 指定的模型；为 null 表示用执行器的默认值
+          type:
+            - string
+            - "null"
+        pending_permissions:
+          description: 等待用户审批的数量
+          format: int64
+          type: integer
+        status:
+          enum:
+            - starting
+            - ready
+            - busy
+            - detached
+            - failed
+            - closed
+          type: string
+        title:
+          type:
+            - string
+            - "null"
+        turn_count:
+          format: int64
+          type: integer
+        updated_at:
+          format: date-time
+          type: string
+        workspace:
+          description: 工作区（已解析符号链接的绝对路径）
+          type: string
+      required:
+        - id
+        - agent
+        - workspace
+        - mode
+        - model
+        - effort
+        - title
+        - status
+        - acp_session_id
+        - last_error
+        - created_at
+        - updated_at
+        - closed_at
+        - turn_count
+        - pending_permissions
+      type: object
+    SessionCreated:
+      additionalProperties: false
+      properties:
+        session:
+          $ref: "#/components/schemas/Session"
+      required:
+        - session
+      type: object
+    SessionDetail:
+      additionalProperties: false
+      properties:
+        pending_permissions:
+          items:
+            $ref: "#/components/schemas/Permission"
+          type: array
+        session:
+          $ref: "#/components/schemas/Session"
+        turns:
+          description: 最近 20 轮，按序号升序
+          items:
+            $ref: "#/components/schemas/Turn"
+          type: array
+      required:
+        - session
+        - turns
+        - pending_permissions
+      type: object
+    SessionList:
+      additionalProperties: false
+      properties:
+        next_cursor:
+          description: 下一页的游标；没有下一页时为 null
+          type:
+            - string
+            - "null"
+        sessions:
+          description: 按 updated_at 倒序
+          items:
+            $ref: "#/components/schemas/Session"
+          type: array
+      required:
+        - sessions
+        - next_cursor
+      type: object
+    Turn:
+      additionalProperties: false
+      properties:
+        created_at:
+          format: date-time
+          type: string
+        error:
+          $ref: "#/components/schemas/ErrorInfo"
+        finished_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        id:
+          examples:
+            - trn_ABCDEFGHIJKLMNOPQRSTUVWXYZ
+          type: string
+        index:
+          description: 会话内的序号，从 1 开始
+          format: int64
+          type: integer
+        prompt:
+          type: string
+        result_text:
+          description: 这一轮所有消息片段拼接起来的文本，轮次结束时写入
+          type:
+            - string
+            - "null"
+        session_id:
+          type: string
+        started_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        status:
+          enum:
+            - queued
+            - running
+            - awaiting_approval
+            - succeeded
+            - failed
+            - canceled
+            - interrupted
+          type: string
+        stop_reason:
+          description: 执行器给出的结束原因，例如 end_turn、cancelled
+          type:
+            - string
+            - "null"
+        usage:
+          description: 执行器报告的用量（原样）；没有报告时为 null
+      required:
+        - id
+        - session_id
+        - index
+        - prompt
+        - status
+        - stop_reason
+        - result_text
+        - error
+        - usage
+        - created_at
+        - started_at
+        - finished_at
+      type: object
+    TurnResult:
+      additionalProperties: false
+      properties:
+        pending_permissions:
+          description: 这个会话等待审批的请求
+          items:
+            $ref: "#/components/schemas/Permission"
+          type: array
+        session:
+          $ref: "#/components/schemas/Session"
+        turn:
+          $ref: "#/components/schemas/Turn"
+      required:
+        - session
+        - turn
+        - pending_permissions
+      type: object
   securitySchemes:
     bearerAuth:
       description: TCP 连接使用数据目录下 token 文件的内容。Unix socket 不需要认证。
@@ -254,6 +870,90 @@ info:
   version: "1"
 openapi: 3.1.0
 paths:
+  /api/agents:
+    get:
+      description: 按注册表顺序。available 是实时检查命令和 requires 的结果；capabilities、config_options 和 native_modes 来自最近一次能力探测（服务启动后在后台探测一次）。
+      operationId: listAgents
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentList"
+          description: OK
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unauthorized
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Internal Server Error
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Service Unavailable
+      summary: 执行器列表
+      tags:
+        - agents
+  /api/agents/{id}/probe:
+    post:
+      description: 同步探测（最多 60 秒）：在 probe-workspace 下执行 initialize 和 session/new，读取能力、配置项和原生模式。同一个执行器的探测串行执行，正在探测时等它的结果。探测失败时 probe_error 给出原因。
+      operationId: probeAgent
+      parameters:
+        - description: 执行器 id
+          in: path
+          name: id
+          required: true
+          schema:
+            description: 执行器 id
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agent"
+          description: OK
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unauthorized
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Not Found
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Internal Server Error
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Service Unavailable
+      summary: 探测执行器
+      tags:
+        - agents
   /api/auth/code:
     post:
       description: 只接受 Unix socket 或 Bearer token，不接受 cookie。登录码 60 秒内有效，只能用一次；url 使用实际的 TCP 监听地址。没有开 TCP 时返回 409 tcp_disabled。
@@ -403,6 +1103,699 @@ paths:
       summary: OpenAPI 文档
       tags:
         - system
+  /api/sessions:
+    get:
+      description: 按 updated_at 倒序分页。
+      operationId: listSessions
+      parameters:
+        - description: 按状态筛选
+          explode: false
+          in: query
+          name: status
+          schema:
+            description: 按状态筛选
+            enum:
+              - starting
+              - ready
+              - busy
+              - detached
+              - failed
+              - closed
+            type: string
+        - description: 按执行器筛选
+          explode: false
+          in: query
+          name: agent
+          schema:
+            description: 按执行器筛选
+            type: string
+        - description: 按工作区筛选
+          explode: false
+          in: query
+          name: workspace
+          schema:
+            description: 按工作区筛选
+            type: string
+        - explode: false
+          in: query
+          name: limit
+          schema:
+            default: 50
+            format: int64
+            maximum: 500
+            minimum: 1
+            type: integer
+        - description: 上一页返回的 next_cursor
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: 上一页返回的 next_cursor
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionList"
+          description: OK
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Bad Request
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unauthorized
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Internal Server Error
+      summary: 会话列表
+      tags:
+        - sessions
+    post:
+      description: 创建会话并在后台启动执行器；带 prompt 时同时排入第一轮。返回方式见 wait 和 stream 参数：不带参数时返回 202（没有 prompt 时 201）；wait 和 stream 不能同时使用。
+      operationId: createSession
+      parameters:
+        - description: 等待轮次结束或进入 awaiting_approval：1 或 true 表示最多等 max_wait，也可以写时长（例如 30s、2m，超过 max_wait 时按 max_wait）
+          explode: false
+          in: query
+          name: wait
+          schema:
+            description: 等待轮次结束或进入 awaiting_approval：1 或 true 表示最多等 max_wait，也可以写时长（例如 30s、2m，超过 max_wait 时按 max_wait）
+            type: string
+        - description: 为 1 或 true 时返回 text/event-stream：先发 session 事件，再推送这一轮的所有事件，最后发 end 事件
+          explode: false
+          in: query
+          name: stream
+          schema:
+            description: 为 1 或 true 时返回 text/event-stream：先发 session 事件，再推送这一轮的所有事件，最后发 end 事件
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSessionRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TurnResult"
+            text/event-stream:
+              schema:
+                description: "?stream=1 时的 SSE 流：先是一个不带 id 的 `event: session`（data 为 StreamEnvelope），然后是这一轮的事件（`id: <seq>`、`event: <type>`、`data: <Event>`），最后一个不带 id 的 `event: end`（data 为 StreamEnvelope）。"
+                type: string
+          description: ?wait 时轮次已结束或在等待审批（JSON）；?stream=1 时为 SSE 流
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionCreated"
+          description: 没有 prompt：只创建了会话
+          headers:
+            Location:
+              description: 会话的地址：/api/sessions/{id}
+              schema:
+                type: string
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TurnResult"
+          description: 轮次已排队（不带参数），或 ?wait 等待超时
+          headers:
+            Location:
+              description: 会话的地址：/api/sessions/{id}
+              schema:
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Bad Request
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unauthorized
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Internal Server Error
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Service Unavailable
+      summary: 新建会话
+      tags:
+        - sessions
+  /api/sessions/{id}:
+    delete:
+      description: 取消排队和运行中的轮次，结束执行器进程，会话变为 closed（历史保留）。已关闭时原样返回。
+      operationId: closeSession
+      parameters:
+        - description: 会话 id
+          in: path
+          name: id
+          required: true
+          schema:
+            description: 会话 id
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+          description: OK
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unauthorized
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Not Found
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Internal Server Error
+      summary: 关闭会话
+      tags:
+        - sessions
+    get:
+      description: 会话、最近 20 轮（按序号升序）和等待审批的请求。
+      operationId: getSession
+      parameters:
+        - description: 会话 id
+          in: path
+          name: id
+          required: true
+          schema:
+            description: 会话 id
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionDetail"
+          description: OK
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unauthorized
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Not Found
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Internal Server Error
+      summary: 会话详情
+      tags:
+        - sessions
+    patch:
+      description: 修改 model、effort、权限档和标题。有轮次在运行或进程正在启动时返回 409 session_busy；会话有进程时立即应用到执行器（执行器拒绝时返回 400 invalid_option_value，设置不变）；会话为 detached 或 failed 时先保存，下次续接时生效。
+      operationId: patchSession
+      parameters:
+        - description: 会话 id
+          in: path
+          name: id
+          required: true
+          schema:
+            description: 会话 id
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchSessionRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+          description: OK
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Bad Request
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unauthorized
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Not Found
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Conflict
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Internal Server Error
+      summary: 修改会话
+      tags:
+        - sessions
+  /api/sessions/{id}/cancel:
+    post:
+      description: 不指定 turn_id 时取消运行中和排队中的全部轮次。排队中的轮次直接变为 canceled；运行中的轮次发 session/cancel，5 秒后还没结束向执行器进程组发 SIGTERM，再过 5 秒发 SIGKILL。等运行中的轮次结束后返回。
+      operationId: cancelTurns
+      parameters:
+        - description: 会话 id
+          in: path
+          name: id
+          required: true
+          schema:
+            description: 会话 id
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelRequest"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CancelResult"
+          description: OK
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unauthorized
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Not Found
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Internal Server Error
+      summary: 取消轮次
+      tags:
+        - sessions
+  /api/sessions/{id}/events:
+    get:
+      description: 默认返回 JSON 分页；请求头 Accept 含 text/event-stream 时改为 SSE：先补发 after（或 Last-Event-ID）之后的事件，再推送实时事件，不丢不重。带 turn 参数时 SSE 在该轮结束后发 end 事件（data 为 StreamEnvelope）并关闭。
+      operationId: listEvents
+      parameters:
+        - description: 会话 id
+          in: path
+          name: id
+          required: true
+          schema:
+            description: 会话 id
+            type: string
+        - description: 只返回 seq 大于它的事件（SSE 时也可以用 Last-Event-ID 请求头）
+          explode: false
+          in: query
+          name: after
+          schema:
+            description: 只返回 seq 大于它的事件（SSE 时也可以用 Last-Event-ID 请求头）
+            type: string
+        - description: JSON 时一页的条数
+          explode: false
+          in: query
+          name: limit
+          schema:
+            default: 200
+            description: JSON 时一页的条数
+            format: int64
+            maximum: 1000
+            minimum: 1
+            type: integer
+        - description: 只要这一轮的事件；SSE 时该轮结束后发 end 事件并关闭
+          explode: false
+          in: query
+          name: turn
+          schema:
+            description: 只要这一轮的事件；SSE 时该轮结束后发 end 事件并关闭
+            type: string
+        - description: SSE 断线续传：上次收到的最后一个事件 id
+          in: header
+          name: Last-Event-ID
+          schema:
+            description: SSE 断线续传：上次收到的最后一个事件 id
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventPage"
+            text/event-stream:
+              schema:
+                description: "SSE 流。每个事件依次是 `id: <seq>`、`event: <type>`、`data: <Event 的 JSON>`；每 15 秒一个不带 id 的 `event: ping`。断线续传用 Last-Event-ID 请求头或 ?after= 参数。"
+                type: string
+          description: JSON 分页，或 SSE 流
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Bad Request
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unauthorized
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Not Found
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Internal Server Error
+      summary: 会话事件
+      tags:
+        - sessions
+  /api/sessions/{id}/permissions/{permissionId}:
+    post:
+      description: 选择执行器给出的任一选项（包括 always 类选项）。审批已不是 pending 时返回 409 permission_not_pending；optionId 不是这个审批的选项时返回 400 invalid_request。
+      operationId: decidePermission
+      parameters:
+        - description: 会话 id
+          in: path
+          name: id
+          required: true
+          schema:
+            description: 会话 id
+            type: string
+        - description: 审批 id
+          in: path
+          name: permissionId
+          required: true
+          schema:
+            description: 审批 id
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DecisionRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Permission"
+          description: OK
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Bad Request
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unauthorized
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Not Found
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Conflict
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Internal Server Error
+      summary: 回复审批
+      tags:
+        - sessions
+  /api/sessions/{id}/turns:
+    post:
+      description: 在会话里排入一轮；同一会话的轮次严格串行。会话为 detached 或 failed 时，轮次开始前先续接（执行器既不支持 resume 也不支持 load 时返回 409 resume_unsupported）。返回方式同新建会话。
+      operationId: createTurn
+      parameters:
+        - description: 会话 id
+          in: path
+          name: id
+          required: true
+          schema:
+            description: 会话 id
+            type: string
+        - description: 等待轮次结束或进入 awaiting_approval：1 或 true 表示最多等 max_wait，也可以写时长（例如 30s、2m，超过 max_wait 时按 max_wait）
+          explode: false
+          in: query
+          name: wait
+          schema:
+            description: 等待轮次结束或进入 awaiting_approval：1 或 true 表示最多等 max_wait，也可以写时长（例如 30s、2m，超过 max_wait 时按 max_wait）
+            type: string
+        - description: 为 1 或 true 时返回 text/event-stream：先发 session 事件，再推送这一轮的所有事件，最后发 end 事件
+          explode: false
+          in: query
+          name: stream
+          schema:
+            description: 为 1 或 true 时返回 text/event-stream：先发 session 事件，再推送这一轮的所有事件，最后发 end 事件
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTurnRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TurnResult"
+            text/event-stream:
+              schema:
+                description: "?stream=1 时的 SSE 流：先是一个不带 id 的 `event: session`（data 为 StreamEnvelope），然后是这一轮的事件（`id: <seq>`、`event: <type>`、`data: <Event>`），最后一个不带 id 的 `event: end`（data 为 StreamEnvelope）。"
+                type: string
+          description: ?wait 时轮次已结束或在等待审批（JSON）；?stream=1 时为 SSE 流
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TurnResult"
+          description: 轮次已排队（不带参数），或 ?wait 等待超时
+          headers:
+            Location:
+              description: 会话的地址：/api/sessions/{id}
+              schema:
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Bad Request
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unauthorized
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Not Found
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Conflict
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unprocessable Entity
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Too Many Requests
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Internal Server Error
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Service Unavailable
+      summary: 追问
+      tags:
+        - sessions
+  /api/sessions/{id}/turns/{turnId}:
+    get:
+      operationId: getTurn
+      parameters:
+        - description: 会话 id
+          in: path
+          name: id
+          required: true
+          schema:
+            description: 会话 id
+            type: string
+        - description: 轮次 id
+          in: path
+          name: turnId
+          required: true
+          schema:
+            description: 轮次 id
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Turn"
+          description: OK
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unauthorized
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Not Found
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Internal Server Error
+      summary: 轮次详情
+      tags:
+        - sessions
   /auth:
     get:
       description: 登录码有效时设置 cookie（HttpOnly、SameSite=Strict、Path=/、30 天），并 302 跳转到 /；无效或过期时返回 401 和一个简短的 HTML 页面。
@@ -445,3 +1838,7 @@ tags:
     name: auth
   - description: 工作区目录浏览
     name: fs
+  - description: 执行器：可用性和能力探测
+    name: agents
+  - description: 会话、轮次、事件和审批
+    name: sessions

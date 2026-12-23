@@ -6,6 +6,7 @@ package agents
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -53,6 +54,9 @@ type Spec struct {
 	Isolation     string              `yaml:"isolation"`
 	InstallHint   string              `yaml:"install_hint"`
 	Notes         string              `yaml:"notes"`
+	// SessionMeta 不为空时，作为 session/new、session/resume、session/load 的 _meta 原样发送
+	// （例如 Claude 需要 claudeCode.options）。
+	SessionMeta map[string]any `yaml:"session_meta"`
 }
 
 // EnvSpec 是执行器在 agent_env.allow 之外的环境变量设置。
@@ -153,6 +157,11 @@ func (r *Registry) validate() error {
 				default:
 					errs = append(errs, fmt.Errorf("%s：modes.%s.config.%s 必须是标量", at, tier, k))
 				}
+			}
+		}
+		if len(a.SessionMeta) > 0 {
+			if _, err := json.Marshal(a.SessionMeta); err != nil {
+				errs = append(errs, fmt.Errorf("%s：session_meta 必须能编码为 JSON 对象（键都是字符串）：%v", at, err))
 			}
 		}
 		if a.Isolation != "full" && a.Isolation != "partial" {

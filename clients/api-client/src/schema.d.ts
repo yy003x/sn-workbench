@@ -4,6 +4,46 @@
  */
 
 export interface paths {
+    "/api/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 执行器列表
+         * @description 按注册表顺序。available 是实时检查命令和 requires 的结果；capabilities、config_options 和 native_modes 来自最近一次能力探测（服务启动后在后台探测一次）。
+         */
+        get: operations["listAgents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agents/{id}/probe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 探测执行器
+         * @description 同步探测（最多 60 秒）：在 probe-workspace 下执行 initialize 和 session/new，读取能力、配置项和原生模式。同一个执行器的探测串行执行，正在探测时等它的结果。探测失败时 probe_error 给出原因。
+         */
+        post: operations["probeAgent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/code": {
         parameters: {
             query?: never;
@@ -104,6 +144,155 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 会话列表
+         * @description 按 updated_at 倒序分页。
+         */
+        get: operations["listSessions"];
+        put?: never;
+        /**
+         * 新建会话
+         * @description 创建会话并在后台启动执行器；带 prompt 时同时排入第一轮。返回方式见 wait 和 stream 参数：不带参数时返回 202（没有 prompt 时 201）；wait 和 stream 不能同时使用。
+         */
+        post: operations["createSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 会话详情
+         * @description 会话、最近 20 轮（按序号升序）和等待审批的请求。
+         */
+        get: operations["getSession"];
+        put?: never;
+        post?: never;
+        /**
+         * 关闭会话
+         * @description 取消排队和运行中的轮次，结束执行器进程，会话变为 closed（历史保留）。已关闭时原样返回。
+         */
+        delete: operations["closeSession"];
+        options?: never;
+        head?: never;
+        /**
+         * 修改会话
+         * @description 修改 model、effort、权限档和标题。有轮次在运行或进程正在启动时返回 409 session_busy；会话有进程时立即应用到执行器（执行器拒绝时返回 400 invalid_option_value，设置不变）；会话为 detached 或 failed 时先保存，下次续接时生效。
+         */
+        patch: operations["patchSession"];
+        trace?: never;
+    };
+    "/api/sessions/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 取消轮次
+         * @description 不指定 turn_id 时取消运行中和排队中的全部轮次。排队中的轮次直接变为 canceled；运行中的轮次发 session/cancel，5 秒后还没结束向执行器进程组发 SIGTERM，再过 5 秒发 SIGKILL。等运行中的轮次结束后返回。
+         */
+        post: operations["cancelTurns"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 会话事件
+         * @description 默认返回 JSON 分页；请求头 Accept 含 text/event-stream 时改为 SSE：先补发 after（或 Last-Event-ID）之后的事件，再推送实时事件，不丢不重。带 turn 参数时 SSE 在该轮结束后发 end 事件（data 为 StreamEnvelope）并关闭。
+         */
+        get: operations["listEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{id}/permissions/{permissionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 回复审批
+         * @description 选择执行器给出的任一选项（包括 always 类选项）。审批已不是 pending 时返回 409 permission_not_pending；optionId 不是这个审批的选项时返回 400 invalid_request。
+         */
+        post: operations["decidePermission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{id}/turns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 追问
+         * @description 在会话里排入一轮；同一会话的轮次严格串行。会话为 detached 或 failed 时，轮次开始前先续接（执行器既不支持 resume 也不支持 load 时返回 409 resume_unsupported）。返回方式同新建会话。
+         */
+        post: operations["createTurn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{id}/turns/{turnId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 轮次详情 */
+        get: operations["getTurn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth": {
         parameters: {
             query?: never;
@@ -128,6 +317,39 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Agent: {
+            /** @description 命令和 requires 是否都找得到 */
+            available: boolean;
+            /** @description 探测到的能力；还没有成功探测时为 null */
+            capabilities: components["schemas"]["AgentCapabilities"];
+            /** @description 探测到的配置项，model 和 effort 的取值来自这里 */
+            config_options: components["schemas"]["ConfigOption"][];
+            id: string;
+            install_hint: string | null;
+            /** @enum {string} */
+            isolation: "full" | "partial";
+            /** @description 对这个执行器开放的权限档 */
+            modes: string[];
+            name: string;
+            /** @description 执行器自己的模式 */
+            native_modes: components["schemas"]["NativeMode"][];
+            /** @description 最近一次探测失败的原因 */
+            probe_error: string | null;
+            /** Format: date-time */
+            probed_at: string | null;
+            sandboxed_exec: boolean;
+            unavailable_reason: string | null;
+        };
+        AgentCapabilities: {
+            close_session: boolean;
+            list_sessions: boolean;
+            load_session: boolean;
+            prompt: components["schemas"]["PromptCapabilities"];
+            resume_session: boolean;
+        } | null;
+        AgentList: {
+            agents: components["schemas"]["Agent"][];
+        };
         AuthCode: {
             /** @description 一次性登录码，60 秒内有效 */
             code: string;
@@ -135,6 +357,14 @@ export interface components {
             expires_at: string;
             /** @description 在浏览器里打开即可登录的网址，使用实际的 TCP 监听地址 */
             url: string;
+        };
+        CancelRequest: {
+            /** @description 要取消的轮次；不给时取消运行中和排队中的全部轮次 */
+            turn_id?: string;
+        };
+        CancelResult: {
+            /** @description 最终状态为 canceled 的轮次 */
+            canceled_turns: string[];
         };
         Config: {
             agent_env: components["schemas"]["ConfigAgentEnv"];
@@ -182,9 +412,52 @@ export interface components {
             /** @description Unix socket 路径 */
             unix: string;
         };
+        ConfigOption: {
+            /** @description model、thought_level 等；没有分类时为 null */
+            category: string | null;
+            /** @description 探测时的取值；布尔值写成 true 或 false */
+            current_value: string | null;
+            id: string;
+            name: string;
+            options: components["schemas"]["ConfigOptionValue"][];
+            /** @description select、boolean 或执行器声明的其他类型 */
+            type: string;
+        };
+        ConfigOptionValue: {
+            description: string | null;
+            name: string;
+            value: string;
+        };
         ConfigPolicy: {
             allow_fetch: boolean;
             allow_full_access: boolean;
+        };
+        CreateSessionRequest: {
+            /** @description 执行器 id，见 GET /api/agents */
+            agent: string;
+            /** @description 推理强度，取值见执行器 category 为 thought_level 的配置项 */
+            effort?: string;
+            /**
+             * @description 权限档，默认 read-only
+             * @default read-only
+             * @enum {string}
+             */
+            mode: "read-only" | "workspace-write" | "ask" | "full-access";
+            /** @description 模型，取值见执行器 category 为 model 的配置项 */
+            model?: string;
+            /** @description 第一轮的指令；不给时只创建会话（返回 201） */
+            prompt?: string;
+            /** @description 标题；不给时取第一轮指令的第一行 */
+            title?: string;
+            /** @description 工作区的绝对路径，必须在允许的根目录内 */
+            workspace: string;
+        };
+        CreateTurnRequest: {
+            prompt: string;
+        };
+        DecisionRequest: {
+            /** @description 执行器给出的任一选项，包括 always 类选项 */
+            optionId: string;
         };
         DirEntry: {
             /** @description 目录下是否有 .git */
@@ -199,6 +472,35 @@ export interface components {
             /** @description 列出的目录（已解析符号链接） */
             path: string;
         };
+        ErrorInfo: {
+            /** @description 错误码，例如 agent_crashed、agent_error、config_rejected */
+            code: string;
+            message: string;
+        } | null;
+        Event: {
+            /** Format: date-time */
+            created_at: string;
+            /** @description 事件内容，结构随类型不同 */
+            data: unknown;
+            /**
+             * Format: int64
+             * @description 全局递增的序号，也是 SSE 的 id
+             */
+            seq: number;
+            session_id: string;
+            /** @description 和具体轮次无关时为 null */
+            turn_id: string | null;
+            /** @description 事件类型，例如 turn.started、agent.update */
+            type: string;
+        };
+        EventPage: {
+            events: components["schemas"]["Event"][];
+            /**
+             * Format: int64
+             * @description 下一页的 after 参数（本页最后一条事件的 seq；没有事件时等于请求的 after）
+             */
+            next_after: number;
+        };
         Health: {
             ok: boolean;
             /**
@@ -208,6 +510,48 @@ export interface components {
             uptime_s: number;
             /** @description 可执行文件的版本 */
             version: string;
+        };
+        NativeMode: {
+            id: string;
+            name: string;
+        };
+        PatchSessionRequest: {
+            effort?: string;
+            /** @enum {string} */
+            mode?: "read-only" | "workspace-write" | "ask" | "full-access";
+            model?: string;
+            /** @description 空字符串表示清除标题 */
+            title?: string;
+        };
+        Permission: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            decided_at: string | null;
+            /** @enum {string|null} */
+            decided_by: "policy" | "user" | "timeout" | "shutdown" | null;
+            /** @description 回复执行器的选项；为 null 且状态不是 pending 时表示回复了 cancelled */
+            decision_option_id: string | null;
+            /**
+             * Format: date-time
+             * @description 等待用户审批的截止时间；由策略决定的为 null
+             */
+            expires_at: string | null;
+            /** @example prm_ABCDEFGHIJKLMNOPQRSTUVWXYZ */
+            id: string;
+            options: components["schemas"]["PermissionOption"][];
+            session_id: string;
+            /** @enum {string} */
+            status: "pending" | "resolved" | "expired";
+            /** @description ACP 的 toolCall 对象 */
+            tool_call: unknown;
+            turn_id: string;
+        };
+        PermissionOption: {
+            /** @description allow_once、allow_always、reject_once 或 reject_always */
+            kind: string;
+            name: string;
+            optionId: string;
         };
         Problem: {
             /**
@@ -241,6 +585,95 @@ export interface components {
             message: string;
             value?: unknown;
         };
+        PromptCapabilities: {
+            audio: boolean;
+            embedded_context: boolean;
+            image: boolean;
+        };
+        Session: {
+            /** @description 执行器那边的 ACP 会话 id */
+            acp_session_id: string | null;
+            /** @description 执行器 id */
+            agent: string;
+            /** Format: date-time */
+            closed_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @description 指定的推理强度；为 null 表示用执行器的默认值 */
+            effort: string | null;
+            /** @example ses_ABCDEFGHIJKLMNOPQRSTUVWXYZ */
+            id: string;
+            /** @description 最近一次让会话变为 failed 或 detached 的错误；会话恢复正常后清空 */
+            last_error: components["schemas"]["ErrorInfo"];
+            /**
+             * @description 权限档
+             * @enum {string}
+             */
+            mode: "read-only" | "workspace-write" | "ask" | "full-access";
+            /** @description 指定的模型；为 null 表示用执行器的默认值 */
+            model: string | null;
+            /**
+             * Format: int64
+             * @description 等待用户审批的数量
+             */
+            pending_permissions: number;
+            /** @enum {string} */
+            status: "starting" | "ready" | "busy" | "detached" | "failed" | "closed";
+            title: string | null;
+            /** Format: int64 */
+            turn_count: number;
+            /** Format: date-time */
+            updated_at: string;
+            /** @description 工作区（已解析符号链接的绝对路径） */
+            workspace: string;
+        };
+        SessionCreated: {
+            session: components["schemas"]["Session"];
+        };
+        SessionDetail: {
+            pending_permissions: components["schemas"]["Permission"][];
+            session: components["schemas"]["Session"];
+            /** @description 最近 20 轮，按序号升序 */
+            turns: components["schemas"]["Turn"][];
+        };
+        SessionList: {
+            /** @description 下一页的游标；没有下一页时为 null */
+            next_cursor: string | null;
+            /** @description 按 updated_at 倒序 */
+            sessions: components["schemas"]["Session"][];
+        };
+        Turn: {
+            /** Format: date-time */
+            created_at: string;
+            error: components["schemas"]["ErrorInfo"];
+            /** Format: date-time */
+            finished_at: string | null;
+            /** @example trn_ABCDEFGHIJKLMNOPQRSTUVWXYZ */
+            id: string;
+            /**
+             * Format: int64
+             * @description 会话内的序号，从 1 开始
+             */
+            index: number;
+            prompt: string;
+            /** @description 这一轮所有消息片段拼接起来的文本，轮次结束时写入 */
+            result_text: string | null;
+            session_id: string;
+            /** Format: date-time */
+            started_at: string | null;
+            /** @enum {string} */
+            status: "queued" | "running" | "awaiting_approval" | "succeeded" | "failed" | "canceled" | "interrupted";
+            /** @description 执行器给出的结束原因，例如 end_turn、cancelled */
+            stop_reason: string | null;
+            /** @description 执行器报告的用量（原样）；没有报告时为 null */
+            usage: unknown;
+        };
+        TurnResult: {
+            /** @description 这个会话等待审批的请求 */
+            pending_permissions: components["schemas"]["Permission"][];
+            session: components["schemas"]["Session"];
+            turn: components["schemas"]["Turn"];
+        };
     };
     responses: never;
     parameters: never;
@@ -250,6 +683,121 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listAgents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentList"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    probeAgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 执行器 id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Agent"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     createAuthCode: {
         parameters: {
             query?: never;
@@ -441,6 +989,770 @@ export interface operations {
                 };
                 content: {
                     "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    listSessions: {
+        parameters: {
+            query?: {
+                /** @description 按状态筛选 */
+                status?: "starting" | "ready" | "busy" | "detached" | "failed" | "closed";
+                /** @description 按执行器筛选 */
+                agent?: string;
+                /** @description 按工作区筛选 */
+                workspace?: string;
+                limit?: number;
+                /** @description 上一页返回的 next_cursor */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionList"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createSession: {
+        parameters: {
+            query?: {
+                /** @description 等待轮次结束或进入 awaiting_approval：1 或 true 表示最多等 max_wait，也可以写时长（例如 30s、2m，超过 max_wait 时按 max_wait） */
+                wait?: string;
+                /** @description 为 1 或 true 时返回 text/event-stream：先发 session 事件，再推送这一轮的所有事件，最后发 end 事件 */
+                stream?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description ?wait 时轮次已结束或在等待审批（JSON）；?stream=1 时为 SSE 流 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TurnResult"];
+                    "text/event-stream": string;
+                };
+            };
+            /** @description 没有 prompt：只创建了会话 */
+            201: {
+                headers: {
+                    /** @description 会话的地址：/api/sessions/{id} */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionCreated"];
+                };
+            };
+            /** @description 轮次已排队（不带参数），或 ?wait 等待超时 */
+            202: {
+                headers: {
+                    /** @description 会话的地址：/api/sessions/{id} */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TurnResult"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 会话 id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    closeSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 会话 id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    patchSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 会话 id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancelTurns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 会话 id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CancelRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancelResult"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listEvents: {
+        parameters: {
+            query?: {
+                /** @description 只返回 seq 大于它的事件（SSE 时也可以用 Last-Event-ID 请求头） */
+                after?: string;
+                /** @description JSON 时一页的条数 */
+                limit?: number;
+                /** @description 只要这一轮的事件；SSE 时该轮结束后发 end 事件并关闭 */
+                turn?: string;
+            };
+            header?: {
+                /** @description SSE 断线续传：上次收到的最后一个事件 id */
+                "Last-Event-ID"?: string;
+            };
+            path: {
+                /** @description 会话 id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JSON 分页，或 SSE 流 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventPage"];
+                    "text/event-stream": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    decidePermission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 会话 id */
+                id: string;
+                /** @description 审批 id */
+                permissionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Permission"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createTurn: {
+        parameters: {
+            query?: {
+                /** @description 等待轮次结束或进入 awaiting_approval：1 或 true 表示最多等 max_wait，也可以写时长（例如 30s、2m，超过 max_wait 时按 max_wait） */
+                wait?: string;
+                /** @description 为 1 或 true 时返回 text/event-stream：先发 session 事件，再推送这一轮的所有事件，最后发 end 事件 */
+                stream?: string;
+            };
+            header?: never;
+            path: {
+                /** @description 会话 id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTurnRequest"];
+            };
+        };
+        responses: {
+            /** @description ?wait 时轮次已结束或在等待审批（JSON）；?stream=1 时为 SSE 流 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TurnResult"];
+                    "text/event-stream": string;
+                };
+            };
+            /** @description 轮次已排队（不带参数），或 ?wait 等待超时 */
+            202: {
+                headers: {
+                    /** @description 会话的地址：/api/sessions/{id} */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TurnResult"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getTurn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 会话 id */
+                id: string;
+                /** @description 轮次 id */
+                turnId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Turn"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };

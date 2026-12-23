@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -59,15 +60,16 @@ agents:
 
 func TestParseRejectsInvalid(t *testing.T) {
 	cases := map[string]string{
-		"id 不合法":     "agents: [{id: Bad_ID, name: x, command: c, isolation: full}]",
-		"id 重复":      "agents: [{id: a, name: x, command: c, isolation: full}, {id: a, name: y, command: c, isolation: full}]",
-		"缺 command":  "agents: [{id: a, name: x, isolation: full}]",
-		"相对路径命令":     "agents: [{id: a, name: x, command: bin/c, isolation: full}]",
-		"未知权限档":      "agents: [{id: a, name: x, command: c, isolation: full, modes: {yolo: {}}}]",
-		"isolation":  "agents: [{id: a, name: x, command: c, isolation: none}]",
-		"未知字段":       "agents: [{id: a, name: x, command: c, isolation: full, extra: 1}]",
-		"env 名称":     "agents: [{id: a, name: x, command: c, isolation: full, env: {pass: [BAD-NAME]}}]",
-		"config 非标量": "agents: [{id: a, name: x, command: c, isolation: full, modes: {ask: {config: {k: [1]}}}}]",
+		"id 不合法":            "agents: [{id: Bad_ID, name: x, command: c, isolation: full}]",
+		"id 重复":             "agents: [{id: a, name: x, command: c, isolation: full}, {id: a, name: y, command: c, isolation: full}]",
+		"缺 command":         "agents: [{id: a, name: x, isolation: full}]",
+		"相对路径命令":            "agents: [{id: a, name: x, command: bin/c, isolation: full}]",
+		"未知权限档":             "agents: [{id: a, name: x, command: c, isolation: full, modes: {yolo: {}}}]",
+		"isolation":         "agents: [{id: a, name: x, command: c, isolation: none}]",
+		"未知字段":              "agents: [{id: a, name: x, command: c, isolation: full, extra: 1}]",
+		"env 名称":            "agents: [{id: a, name: x, command: c, isolation: full, env: {pass: [BAD-NAME]}}]",
+		"config 非标量":        "agents: [{id: a, name: x, command: c, isolation: full, modes: {ask: {config: {k: [1]}}}}]",
+		"session_meta 不是对象": "agents: [{id: a, name: x, command: c, isolation: full, session_meta: [1]}]",
 	}
 	for name, doc := range cases {
 		if _, err := Parse([]byte(doc), "t.yaml"); err == nil {
@@ -135,5 +137,77 @@ func TestMissingRequires(t *testing.T) {
 	got := MissingRequires(Spec{Requires: []string{"present", "absent"}}, look)
 	if len(got) != 1 || got[0] != "absent" {
 		t.Errorf("MissingRequires = %v", got)
+	}
+}
+
+// session_meta 是可选的对象，原样保留嵌套结构；权限档映射可以没有 acp_mode（只有 config）。
+func TestParseSessionMetaAndConfigOnlyModes(t *testing.T) {
+	reg, err := Parse([]byte(`
+agents:
+  - id: claude
+    name: Claude Code
+    command: claude-agent-acp
+    env: {set: {CLAUDE_CODE_RESTRICTED: "1"}}
+    session_meta: {claudeCode: {options: {allowDangerouslySkipPermissions: false}}}
+    modes:
+      read-only: {acp_mode: plan}
+  - id: opencode
+    name: OpenCode
+    command: opencode
+    args: [acp]
+    modes:
+      read-only: {config: {mode: plan}}
+      workspace-write: {config: {mode: build}}
+    isolation: partial
+  - id: pi
+    name: Pi
+    command: pi-acp
+    modes:
+      read-only: {config: {}}
+    isolation: partial
+`), "t.yaml")
+	if err == nil {
+		t.Fatal("claude 缺 isolation，应当报错")
+	}
+	reg, err = Parse([]byte(`
+agents:
+  - id: claude
+    name: Claude Code
+    command: claude-agent-acp
+    env: {set: {CLAUDE_CODE_RESTRICTED: "1"}}
+    session_meta: {claudeCode: {options: {allowDangerouslySkipPermissions: false}}}
+    modes:
+      read-only: {acp_mode: plan}
+    isolation: partial
+  - id: opencode
+    name: OpenCode
+    command: opencode
+    args: [acp]
+    modes:
+      read-only: {config: {mode: plan}}
+      workspace-write: {config: {mode: build}}
+    isolation: partial
+  - id: pi
+    name: Pi
+    command: pi-acp
+    modes:
+      read-only: {config: {}}
+    isolation: partial
+`), "t.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	claude, _ := reg.Get("claude")
+	data, err := json.Marshal(claude.SessionMeta)
+	if err != nil || string(data) != `{"claudeCode":{"options":{"allowDangerouslySkipPermissions":false}}}` {
+		t.Errorf("session_meta = %s, %v", data, err)
+	}
+	opencode, _ := reg.Get("opencode")
+	if m := opencode.Modes["read-only"]; m.ACPMode != "" || m.Config["mode"] != "plan" {
+		t.Errorf("opencode read-only = %+v", m)
+	}
+	pi, _ := reg.Get("pi")
+	if pi.SessionMeta != nil || len(pi.Modes["read-only"].Config) != 0 {
+		t.Errorf("pi = %+v", pi)
 	}
 }

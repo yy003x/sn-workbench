@@ -3,6 +3,7 @@ module sn-workbench/apps
 go 1.27
 
 require (
+	github.com/coder/acp-go-sdk v0.20.0
 	github.com/danielgtaylor/huma/v2 v2.41.0
 	go.yaml.in/yaml/v3 v3.0.6
 	modernc.org/sqlite v1.64.0
