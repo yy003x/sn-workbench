@@ -1,0 +1,447 @@
+components:
+  schemas:
+    AuthCode:
+      additionalProperties: false
+      properties:
+        code:
+          description: 一次性登录码，60 秒内有效
+          type: string
+        expires_at:
+          format: date-time
+          type: string
+        url:
+          description: 在浏览器里打开即可登录的网址，使用实际的 TCP 监听地址
+          type: string
+      required:
+        - code
+        - url
+        - expires_at
+      type: object
+    Config:
+      additionalProperties: false
+      properties:
+        agent_env:
+          $ref: "#/components/schemas/ConfigAgentEnv"
+        agents_file:
+          description: 执行器注册表文件；为空表示内置注册表
+          type: string
+        config_file:
+          description: 生效的配置文件；为空表示只用内置默认值
+          type: string
+        data_dir:
+          description: 数据目录（绝对路径）
+          type: string
+        limits:
+          $ref: "#/components/schemas/ConfigLimits"
+        listen:
+          $ref: "#/components/schemas/ConfigListen"
+        policy:
+          $ref: "#/components/schemas/ConfigPolicy"
+        root_dir:
+          description: 仓库根目录，交互层和执行器的安装位置由它推出
+          type: string
+        workspace_roots:
+          description: 允许的工作区根目录（已解析符号链接）
+          items:
+            type: string
+          type: array
+      required:
+        - data_dir
+        - config_file
+        - listen
+        - root_dir
+        - workspace_roots
+        - agents_file
+        - agent_env
+        - policy
+        - limits
+      type: object
+    ConfigAgentEnv:
+      additionalProperties: false
+      properties:
+        allow:
+          items:
+            type: string
+          type: array
+      required:
+        - allow
+      type: object
+    ConfigLimits:
+      additionalProperties: false
+      properties:
+        approval_timeout:
+          examples:
+            - 10m
+          type: string
+        idle_timeout:
+          examples:
+            - 15m
+          type: string
+        max_live_sessions:
+          format: int64
+          type: integer
+        max_queued_turns:
+          description: 每个会话
+          format: int64
+          type: integer
+        max_running_turns:
+          format: int64
+          type: integer
+        max_wait:
+          examples:
+            - 30m
+          type: string
+        prompt_max_bytes:
+          format: int64
+          type: integer
+        request_max_bytes:
+          format: int64
+          type: integer
+      required:
+        - max_running_turns
+        - max_live_sessions
+        - max_queued_turns
+        - idle_timeout
+        - approval_timeout
+        - max_wait
+        - prompt_max_bytes
+        - request_max_bytes
+      type: object
+    ConfigListen:
+      additionalProperties: false
+      properties:
+        tcp:
+          description: 实际的 TCP 监听地址；为空表示没有开 TCP
+          type: string
+        unix:
+          description: Unix socket 路径
+          type: string
+      required:
+        - tcp
+        - unix
+      type: object
+    ConfigPolicy:
+      additionalProperties: false
+      properties:
+        allow_fetch:
+          type: boolean
+        allow_full_access:
+          type: boolean
+      required:
+        - allow_full_access
+        - allow_fetch
+      type: object
+    DirEntry:
+      additionalProperties: false
+      properties:
+        is_git:
+          description: 目录下是否有 .git
+          type: boolean
+        name:
+          type: string
+        path:
+          type: string
+      required:
+        - name
+        - path
+        - is_git
+      type: object
+    DirListing:
+      additionalProperties: false
+      properties:
+        entries:
+          items:
+            $ref: "#/components/schemas/DirEntry"
+          type: array
+        parent:
+          description: 上一级目录；已经是根目录时为 null
+          type:
+            - string
+            - "null"
+        path:
+          description: 列出的目录（已解析符号链接）
+          type: string
+      required:
+        - path
+        - parent
+        - entries
+      type: object
+    Health:
+      additionalProperties: false
+      properties:
+        ok:
+          type: boolean
+        uptime_s:
+          description: 服务已运行的秒数
+          format: int64
+          type: integer
+        version:
+          description: 可执行文件的版本
+          type: string
+      required:
+        - ok
+        - version
+        - uptime_s
+      type: object
+    Problem:
+      additionalProperties: false
+      properties:
+        code:
+          description: 给程序判断的错误码，例如 workspace_not_allowed、session_busy
+          examples:
+            - invalid_request
+          type: string
+        detail:
+          description: 给人看的具体说明
+          type: string
+        errors:
+          description: 请求校验失败时的逐项说明
+          items:
+            $ref: "#/components/schemas/ProblemDetail"
+          type: array
+        status:
+          examples:
+            - 400
+          format: int64
+          type: integer
+        title:
+          description: HTTP 状态的简短说明
+          examples:
+            - Bad Request
+          type: string
+        type:
+          description: 错误类型的 URI；没有专门说明时为 about:blank
+          examples:
+            - about:blank
+          type: string
+      required:
+        - type
+        - title
+        - status
+        - detail
+        - code
+      type: object
+    ProblemDetail:
+      additionalProperties: false
+      properties:
+        location:
+          description: 出错的位置，例如 body.mode、query.path
+          type: string
+        message:
+          type: string
+        value: {}
+      required:
+        - message
+      type: object
+  securitySchemes:
+    bearerAuth:
+      description: TCP 连接使用数据目录下 token 文件的内容。Unix socket 不需要认证。
+      scheme: bearer
+      type: http
+    cookieAuth:
+      description: 网页登录后由 GET /auth 设置。
+      in: cookie
+      name: snw_session
+      type: apiKey
+info:
+  description: |-
+    sn-workbench 服务层的 HTTP API。
+
+    - Unix socket 不需要认证；TCP 需要 `Authorization: Bearer <token>`，或网页登录后的 cookie。
+    - 写请求带 Origin 时必须同源，请求体必须是 `application/json`。
+    - 错误统一为 `application/problem+json`，`code` 字段给程序判断。
+  title: sn-workbench
+  version: "1"
+openapi: 3.1.0
+paths:
+  /api/auth/code:
+    post:
+      description: 只接受 Unix socket 或 Bearer token，不接受 cookie。登录码 60 秒内有效，只能用一次；url 使用实际的 TCP 监听地址。没有开 TCP 时返回 409 tcp_disabled。
+      operationId: createAuthCode
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthCode"
+          description: OK
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unauthorized
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Conflict
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Internal Server Error
+      security:
+        - bearerAuth: []
+      summary: 生成网页登录码
+      tags:
+        - auth
+  /api/config:
+    get:
+      description: 含解析后的 data_dir、root_dir 和实际的监听地址，不含 token。
+      operationId: getConfig
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Config"
+          description: OK
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unauthorized
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Internal Server Error
+      summary: 生效的配置
+      tags:
+        - system
+  /api/fs/dirs:
+    get:
+      description: 用于选择工作区。只列目录，`is_git` 表示目录下有 .git；指向根目录之外的符号链接不列出。路径不在允许的根目录内返回 400 workspace_not_allowed，不存在返回 400 workspace_not_found。
+      operationId: listDirs
+      parameters:
+        - description: 要列出的目录，必须在允许的工作区根目录内；为空时取第一个根目录
+          explode: false
+          in: query
+          name: path
+          schema:
+            description: 要列出的目录，必须在允许的工作区根目录内；为空时取第一个根目录
+            type: string
+        - description: 是否包含以 . 开头的目录
+          explode: false
+          in: query
+          name: hidden
+          schema:
+            description: 是否包含以 . 开头的目录
+            type: boolean
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DirListing"
+          description: OK
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Bad Request
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unauthorized
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Internal Server Error
+      summary: 列出子目录
+      tags:
+        - fs
+  /api/health:
+    get:
+      description: 不需要认证。
+      operationId: getHealth
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - {}
+      summary: 健康检查
+      tags:
+        - system
+  /api/openapi.json:
+    get:
+      description: 本文档的 JSON 形式（OpenAPI 3.1）。
+      operationId: getOpenAPI
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+          description: OpenAPI 文档
+      summary: OpenAPI 文档
+      tags:
+        - system
+  /auth:
+    get:
+      description: 登录码有效时设置 cookie（HttpOnly、SameSite=Strict、Path=/、30 天），并 302 跳转到 /；无效或过期时返回 401 和一个简短的 HTML 页面。
+      operationId: redeemAuthCode
+      parameters:
+        - description: POST /api/auth/code 返回的登录码
+          in: query
+          name: code
+          required: true
+          schema:
+            type: string
+      responses:
+        "302":
+          description: 登录成功，跳转到 /
+          headers:
+            Location:
+              schema:
+                type: string
+            Set-Cookie:
+              schema:
+                type: string
+        "401":
+          content:
+            text/html:
+              schema:
+                type: string
+          description: 登录码无效或已过期
+      security:
+        - {}
+      summary: 用登录码登录网页
+      tags:
+        - auth
+security:
+  - bearerAuth: []
+  - cookieAuth: []
+tags:
+  - description: 服务状态和配置
+    name: system
+  - description: 网页登录
+    name: auth
+  - description: 工作区目录浏览
+    name: fs
