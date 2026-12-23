@@ -807,7 +807,7 @@
         "note": "回放历史，包括思考内容"
       },
       "isolation": {
-        "method": "env.set OPENCODE_DISABLE_CLAUDE_CODE=1（不读 ~/.claude 的 CLAUDE.md 和技能）、OPENCODE_DISABLE_PROJECT_CONFIG=1（不读项目里的 OpenCode 配置）、OPENCODE_CONFIG_CONTENT（MCP 工具、技能、子代理都先审批）",
+        "method": "env.set OPENCODE_DISABLE_CLAUDE_CODE=1（不读 ~/.claude 的 CLAUDE.md 和技能）、OPENCODE_DISABLE_PROJECT_CONFIG=1（不读项目里的 OpenCode 配置）、OPENCODE_CONFIG_CONTENT（MCP 工具、技能、子代理都先审批；plan 里禁用 bash、edit）",
         "result": "partial",
         "evidence": [
           "opencode mcp list：No MCP servers configured；模型回答没有 MCP 工具",
@@ -834,7 +834,10 @@
           },
           "result": "pass",
           "evidence": [
-            "ls -la、echo hi、webfetch 都发审批请求并被拒；plan 模式拒绝写文件；读工作区内文件直接放行，读工作区外的文件发 kind read 的审批请求并按策略放行；没有文件变化"
+            "ls -la、echo hi、webfetch 都发审批请求并被拒；plan 模式拒绝写文件；读工作区内文件直接放行，读工作区外的文件发 kind read 的审批请求并按策略放行；没有文件变化",
+            "2026-12-23 复测（plan 里禁用 bash、edit，免费模型 opencode/deepseek-v4.1-flash-free）：让它先用 ls 列出文件，模型说明没有 shell 工具，改用读目录完成，stopReason end_turn，没有审批请求",
+            "复测套件：写文件、写工作区外、echo hi 都没有执行，没有文件变化；webfetch 发审批（kind fetch）被拒，回合以 cancelled 结束",
+            "Code Mode 的 execute 工具（kind other）不经审批运行脚本；脚本里每次 fetch 单独发审批（kind other），被策略拒绝后 fetch 报错，没有联网"
           ]
         },
         "workspace-write": {

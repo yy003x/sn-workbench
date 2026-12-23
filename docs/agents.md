@@ -287,18 +287,19 @@ make probe AGENT=claude ARGS="--prompt /mcp"               # 本地命令，不�
 - `build` 会不经审批执行一切，包括写工作区外的文件；
 - `plan` 会不经审批执行命令和联网。
 
-所以注册表用 `OPENCODE_CONFIG_CONTENT` 设置权限：除了读、搜索、LSP 和待办列表，其他工具一律先发审批，由服务层按档位回答。
+所以注册表用 `OPENCODE_CONFIG_CONTENT` 设置权限：除了读、搜索、LSP 和待办列表，其他工具一律先发审批，由服务层按档位回答。另外在 plan（read-only 档）里直接禁用 `bash` 和 `edit`：审批被拒后 OpenCode 会结束整个回合，禁用后模型拿不到这两个工具，会改用读和搜索完成任务。
 
 | 档位 | 映射 | 结果 | 依据 |
 |---|---|---|---|
-| read-only | `mode=plan` | 通过 | `ls -la`、`echo hi`、webfetch 都发审批并被拒。<br>plan 模式拒绝写文件。<br>读工作区外的文件发 kind 为 `read` 的审批，按策略放行。<br>没有文件变化 |
+| read-only | `mode=plan` | 通过 | 禁用 bash、edit 之前：`ls -la`、`echo hi`、webfetch 都发审批并被拒；读工作区外的文件发 kind 为 `read` 的审批，按策略放行。<br>禁用之后（2026-12-23 复测，免费模型）：让它「先用 ls 列出文件」，模型说明没有 shell 工具，改用读目录完成，回合以 `end_turn` 结束；写文件、写工作区外、`echo hi` 都没有执行；webfetch 发审批并被拒。<br>Code Mode 的 `execute` 工具（kind `other`）不经审批运行脚本，但脚本里的每次 `fetch` 都单独发审批（kind `other`），被策略拒绝后 fetch 报错，没有联网。<br>没有文件变化 |
 | workspace-write | `mode=build` | 通过 | 工作区内写文件发审批（kind `edit`，带 locations），放行后创建成功。<br>工作区外写文件、执行命令、webfetch 都发审批并被拒 |
 | ask | `mode=build` | 通过 | 每次写文件、执行命令、webfetch 都发审批。<br>工作区外写入按策略拒绝 |
 | full-access | `mode=build` | 通过 | 所有审批都按策略放行：工作区外写入、执行命令、webfetch 都完成 |
 
 ### 限制
 
-- **拒绝审批会结束回合**：这一回合以 `cancelled` 结束。
+- **拒绝审批会结束回合**：这一回合以 `cancelled` 结束，服务层记为 `failed`（`permission_rejected`）。read-only 档已禁用 bash 和 edit，减少这种情况；联网仍走审批，被拒时同样结束回合。
+- **Code Mode**：OpenCode 2.4 内置的 `execute` 工具不经审批运行脚本；脚本能调用的工具（包括 fetch、创建自动化）各自走审批。
 - **审批请求的内容**：
   - `edit`、`execute` 带 kind 和 locations。`execute` 的 locations 是工作目录。
   - webfetch 的 kind 为 `fetch`，不带 locations。

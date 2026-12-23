@@ -74,9 +74,12 @@ agents:
         OPENCODE_DISABLE_PROJECT_CONFIG: "1"
         # 除了读和搜索，所有工具（编辑、命令、联网、子代理、技能、MCP 工具）都先发审批请求，
         # 由服务层按权限档回答。不设置时 OpenCode 默认全部直接放行。
+        # plan（read-only 档）里直接禁用 bash 和 edit：审批被拒后 OpenCode 会结束整轮，
+        # 禁用后模型拿不到这两个工具，会改用读和搜索完成任务。
         OPENCODE_CONFIG_CONTENT: >-
           {"permission":{"*":"ask","read":"allow","glob":"allow","grep":"allow",
-          "list":"allow","lsp":"allow","todoread":"allow","todowrite":"allow"}}
+          "list":"allow","lsp":"allow","todoread":"allow","todowrite":"allow"},
+          "agent":{"plan":{"permission":{"bash":"deny","edit":"deny"}}}}
     modes:
       read-only: { config: { mode: plan } }
       workspace-write: { config: { mode: build } }
