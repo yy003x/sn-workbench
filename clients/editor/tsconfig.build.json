@@ -5,8 +5,12 @@
     "rootDir": "src",
     "declaration": false
   },
+  "include": [
+    "src"
+  ],
   "exclude": [
     "src/**/*.test.ts",
-    "src/**/*.test.tsx"
+    "src/test-support.ts",
+    "src/wire-check.ts"
   ]
 }
