@@ -1,6 +1,6 @@
 /**
- * 网页冒烟（执行计划 §12）：登录、新建会话并看到流式文本、在 ask 下审批 edit-in 并确认文件已写入、
- * 追问、取消、执行器页。另外覆盖几个错误和空状态：工作区不允许、执行器报错、没有可用权限档的执行器，
+ * 网页冒烟（执行计划 §12）：登录、用目录浏览器选工作区、新建会话并看到流式文本、在 ask 下审批 edit-in
+ * 并确认文件已写入、追问、取消、执行器页。另外覆盖几个错误和空状态：工作区不允许、执行器报错、没有可用权限档的执行器，
  * 以及切换模型和权限档、深色外观、关闭会话。测试服务由 global-setup.ts 启动，执行器是 mock。
  * 每一步都截图，路径在测试结束时打印。
  */
@@ -72,7 +72,17 @@ test("网页冒烟：新建会话、流式输出、审批、追问、取消、�
     await expect(failure).toContainText("工作区不在允许的根目录内");
     shots.push(await screenshot(page, SHOTS, "02-new-session-error"));
 
-    await form.getByLabel("工作区", { exact: true }).fill(workspace);
+    // 用目录浏览器选回工作区：输入框里的 "/" 在根目录之外，先显示错误，点根目录跳回，再点进 smoke
+    await form.getByRole("button", { name: "浏览…" }).click();
+    const browser = page.getByRole("dialog", { name: "选择工作区" });
+    await expect(browser.getByText("打不开这个目录")).toBeVisible();
+    await browser.getByRole("button", { name: server.workspaceRoot, exact: true }).click();
+    await browser.getByRole("button", { name: "smoke", exact: true }).click();
+    await expect(browser.getByLabel("目录路径")).toHaveValue(workspace);
+    shots.push(await screenshot(page, SHOTS, "02-dir-browser"));
+    await browser.getByRole("button", { name: "选择 smoke" }).click();
+    await expect(browser).toBeHidden();
+    await expect(form.getByLabel("工作区", { exact: true })).toHaveValue(workspace);
     shots.push(await screenshot(page, SHOTS, "02-new-session-form"));
     await form.getByRole("button", { name: "创建并开始" }).click();
 
