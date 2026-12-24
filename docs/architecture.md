@@ -812,7 +812,8 @@ clients/                             # 交互层：只放 TypeScript（npm works
 │   └── src/                         # schema.d.ts（生成，入 Git）、client.ts、sse.ts、connect.ts（socket 或 TCP）、timeline.ts（事件→时间线）、testing.ts（测试用：启动临时服务）
 ├── web/                             # @snw/web：React 网页
 │   ├── index.html
-│   ├── vite.config.ts               # 产物到 dist/；开发服务器（5679）把 /api、/auth 代理到 8790 并带上 token
+│   ├── vite.config.ts               # 产物到 dist/；开发服务器（5679）按 endpoint.json 代理 /api、/auth
+│   ├── dev-proxy.ts                 # 校验开发页面的来源和回环地址后附加同一数据目录的 token
 │   ├── components.json              # shadcn 配置
 │   ├── src/
 │   │   ├── main.tsx
