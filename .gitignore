@@ -24,12 +24,3 @@ playwright-report/
 # 本机文件
 .DS_Store
 /.claude/settings.local.json
-
-# 旧平台的本机遗留数据：T14 清理完后删除本节
-/.cache/
-/.playwright-cli/
-/archives/
-/configs/
-/outputs/
-/runs/
-/ui/

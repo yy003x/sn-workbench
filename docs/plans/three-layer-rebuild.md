@@ -2624,7 +2624,7 @@ T1 ─ T2 ─┬─ T3 ─┬─ T5 ──────────────�
 
 ## 执行结果
 
-2026-12-23 执行。T1–T12 已完成，T13、T14 等待用户逐项确认。所有提交都在本地，没有 push。
+2026-12-23 执行 T1–T12；2026-12-24 用户确认后执行 T13、T14。全部任务已完成，所有提交都在本地，没有 push。
 
 ### 各任务
 
@@ -2641,9 +2641,9 @@ T1 ─ T2 ─┬─ T3 ─┬─ T5 ──────────────�
 | T9 终端 | 完成。单元测试 77 个，端到端 9 个 | `cf83d9b` |
 | T10 编辑器桥 | 完成。单元测试 64 个，端到端 12 个，每条消息都按 ACP schema 严格校验 | `537f2a6` |
 | T11 端到端验收 | 完成。Go 端到端 8 个测试；用户示例 curl 和网页各一次；真实执行器冒烟。见「验收」 | `5a3ea4e`、`9763b99` |
-| T12 文档定稿 | 完成 | 本文所在的提交 |
-| T13 退役原型 | 等待用户确认 | — |
-| T14 清理本机遗留数据 | 等待用户逐项确认 | — |
+| T12 文档定稿 | 完成 | `d4edd6d` |
+| T13 退役原型 | 完成。停止原型进程，原型目录归档后删除，见「原型退役和本机清理」 | —（都在仓库外） |
+| T14 清理本机遗留数据 | 完成。遗留数据按用户的选择归档或删除，`.gitignore` 删除旧数据一节，见「原型退役和本机清理」 | 和本条记录同一个提交 |
 
 T1 时工作区里有并行会话留下的未提交改动（删除 `.bin/commit` 等）。计划要求停下来请用户处理，实际做法是把它原样单独提交为 `bbee6dc`，没有混进 T2。
 
@@ -2664,9 +2664,49 @@ T1 时工作区里有并行会话留下的未提交改动（删除 `.bin/commit`
 | AC11 | 通过 | 注册表和执行器文档通过 check-layout 的一致性检查；真实冒烟都在最严档位下成功：claude（haiku，read-only）、codex（gpt-6-luna，medium，read-only）、opencode（免费模型，read-only）、pi（full-access，测试配置里开启）；isolation：claude full，其余三个 partial；四个执行器本机都可用，不可用时的原因和安装提示由 `TestSessionAgentUnavailable` 等测试覆盖 |
 | AC12 | 通过 | curl：`ses_TDPYG2ATSFNNCLUEJMKNOQ2BN6`；网页：`ses_NXWSZRTSSQYH7YQHOK6CKTZG7B`（截图在系统临时目录 `snw-e2e-web/user-example/` 下）。两个都是 succeeded、结果非空，都在 `GET /api/sessions?agent=claude` 里；用量更新里的实际模型（`_claude/model`）都是 `claude-opus-5-5`。请求里的模型取值是 `opus`，见 Plan correction 5 |
 | AC13 | 通过 | check-layout 0 条违规；`github.com/coder/acp-go-sdk` 只在 `apps/internal/acpclient/` 和 `apps/e2e/`；人工复核没有版本比较，ACP 协议版本只用于说明 |
-| AC14 | 通过 | 本次提交；README 命令的运行记录见下 |
-| AC15 | 待确认 | 等用户决定原型的处理方式 |
-| AC16 | 待确认 | 等用户逐项决定 |
+| AC14 | 通过 | `d4edd6d`；README 命令的运行记录见下 |
+| AC15 | 通过 | 用户 2026-12-24 回复「确认 可以执行」。8787 上的进程（PID 62098）的命令和工作目录都和原型一致，SIGTERM 后 1 秒退出，端口已释放；原型目录归档后删除；没有其他进程受影响。记录见下 |
+| AC16 | 通过 | 同一条确认。每一项都按确认的方式归档或删除；`.env` 的内容没有显示过，归档文件权限 0600；`git status --short --ignored` 只剩新结构的产物；`.gitignore` 的旧数据一节已删除，`make check` 通过。记录见下 |
+
+### 原型退役和本机清理
+
+2026-12-24 执行。清理建议逐项列出了下面每一个操作和对象，用户的回复是「确认 可以执行」。
+
+**T13 退役原型**
+
+- 退役前，`lsof -nP -iTCP:8787 -sTCP:LISTEN` 显示 PID 62098 在 127.0.0.1:8787 上监听。
+- 核对身份：`ps -o command= -p 62098` 是 `./bin/sn-agent-console -config config.json`，`lsof -p 62098 -a -d cwd` 是 `/Users/yang/sinan/sn-agent-console`，都和计划一致；它没有子进程。
+- 发 SIGTERM 后 1 秒退出，退出码 0。之后同一条 `lsof` 命令没有输出，也没有别的进程的命令行含 `sn-agent-console`。
+- 原型目录先归档为 `~/sn-agent-console-2026-12-23.tgz`，再删除：
+  - 按确认的建议，不含可以重建的 `.venv/`（375 MB）和 `web/node_modules/`（23 MB）；计划原文是归档整个目录，文件名带 `prototype`；
+  - `gzip -t` 通过；`tar tzf` 列出 72 个条目，和源目录排除这两项后的条目数一致；
+  - 权限 0600，大小 5.5 MB；文件名沿用确认过的建议，日期是写建议的那天。
+- 需要恢复时，解开压缩包，按原型的 README 重建 `.venv` 和 `web/node_modules`，再运行 `./bin/sn-agent-console -config config.json`。
+
+**T14 清理本机遗留数据**
+
+清理前 `git status --short --ignored` 列出的遗留项和处理方式：
+
+| 项 | 大小 | 处理 |
+|---|---|---|
+| `.env` | 4 KB | 归档后删除，内容没有显示过 |
+| `configs/local/` | 4 KB | 归档后删除 |
+| `outputs/` | 22 MB | 归档后删除 |
+| `runs/` | 2.1 MB | 归档后删除 |
+| `.venv/` | 1.6 GB | 删除 |
+| `.cache/` | 44 MB | 删除 |
+| `.ruff_cache/` | 32 KB | 删除 |
+| `ui/dist/`、`ui/node_modules/` | 152 MB | 删除 |
+| `.playwright-cli/`、`archives/` | 空目录 | 删除 |
+| `configs/`、`ui/` | 清空后的空目录 | 删除；`ui/` 里还有 T2 删除文件后留下的空目录 `ui/src/api`，没有文件 |
+
+- 归档文件 `~/sn-workbench-legacy-2026-12-23.tgz`：`gzip -t` 通过；`tar tzf` 列出 877 个条目，和源文件的条目数一致；权限 0600，大小 2.7 MB。
+- 删除前核对过：这些目录里最新的文件都早于 T2 提交（2026-12-23 06:55 UTC），最新的是 `outputs/global/wb-plan/` 下的两份规划原件；新结构的命令不往里写。
+- `~/.config/sn-workbench/` 不存在。
+- 清理后 `git status --short --ignored` 只剩新结构的产物：`agents/`、`clients/` 下的 node_modules 和 `dist/`，`agents/python/` 下的 `.venv` 和缓存，`apps/internal/webui/dist/`，`bin/`。
+- `.gitignore` 删除了「旧平台的本机遗留数据」一节的七条规则（`/.cache/`、`/.playwright-cli/`、`/archives/`、`/configs/`、`/outputs/`、`/runs/`、`/ui/`）；`.env` 的规则在「敏感信息」一节，保留。删除后 `make check` 通过。
+
+实测留下的记录也在这次确认里处理了，见「实测的副作用」。
 
 ### README 命令的运行记录
 
@@ -2740,11 +2780,11 @@ T1 时工作区里有并行会话留下的未提交改动（删除 `.bin/commit`
 
 ### 实测的副作用
 
-实测真实执行器时，执行器在用户自己的目录里留下了记录，没有删除：
-- `~/.claude/plans/` 下 4 个计划文件（T5 实测 plan 模式时写的）；
-- `~/.claude/projects/` 下 34 个临时工作区（`/private/tmp/snw-probe-*`）的会话目录；
-- Codex、OpenCode、Pi 的会话历史，包括核对 README 时在一个已删除的临时项目里的 Codex 会话；
-- 用户示例和 README 核对是在本仓库里跑的，Claude Code 在它为本仓库保存的会话记录里多了 5 个会话。这和直接使用 Claude Code 时一样，属于正常使用留下的记录。
+实测真实执行器时，执行器在用户自己的目录里留下了记录：
+- `~/.claude/plans/` 下 4 个计划文件（T5 实测 plan 模式时写的）：2026-12-24 经用户确认删除；
+- `~/.claude/projects/` 下 34 个临时工作区（`/private/tmp/snw-probe-*`）的会话目录：2026-12-24 经用户确认删除；
+- Codex、OpenCode、Pi 的会话历史，包括核对 README 时在一个已删除的临时项目里的 Codex 会话：和用户自己的历史混在一起，按建议保留；
+- 用户示例和 README 核对是在本仓库里跑的，Claude Code 在它为本仓库保存的会话记录里多了 5 个会话。这和直接使用 Claude Code 时一样，属于正常使用留下的记录，保留。
 
 ### 费用
 
