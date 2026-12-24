@@ -175,6 +175,18 @@ func (t *Tx) UpdateSession(ctx context.Context, s Session) error {
 	return affected(res, err)
 }
 
+// DeleteSession 删除会话和它的轮次、事件、审批记录、进程记录；不存在时返回 ErrNotFound。
+// 进程记录是清理残留进程的依据，调用方要先确认会话的执行器进程已经结束。
+func (t *Tx) DeleteSession(ctx context.Context, id string) error {
+	for _, table := range []string{"permissions", "events", "turns", "processes"} {
+		if _, err := t.tx.ExecContext(ctx, `DELETE FROM `+table+` WHERE session_id = ?`, id); err != nil {
+			return err
+		}
+	}
+	res, err := t.tx.ExecContext(ctx, `DELETE FROM sessions WHERE id = ?`, id)
+	return affected(res, err)
+}
+
 // SetSessionStatus 把处于 from 中任一状态的会话改为 to，返回改动的行数（重启恢复用，例如 starting/ready/busy → detached）。
 func (t *Tx) SetSessionStatus(ctx context.Context, to string, now time.Time, from ...string) (int64, error) {
 	if len(from) == 0 {

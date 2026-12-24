@@ -52,6 +52,7 @@ describe("createWorkbenchClient", () => {
     await client.cancel("ses_1", "trn_2");
     await client.decidePermission("ses_1", "prm_1", "allow-once");
     await client.closeSession("ses_1");
+    await client.deleteSession("ses_1");
     await client.createAuthCode();
 
     expect(calls.map((c) => `${c.method} ${c.url.replace("http://local", "")}`)).toEqual([
@@ -73,6 +74,7 @@ describe("createWorkbenchClient", () => {
       "POST /api/sessions/ses_1/cancel",
       "POST /api/sessions/ses_1/permissions/prm_1",
       "DELETE /api/sessions/ses_1",
+      "DELETE /api/sessions/ses_1?purge=true",
       "POST /api/auth/code",
     ]);
     const byPath = (suffix: string, method = "POST") =>
@@ -86,6 +88,7 @@ describe("createWorkbenchClient", () => {
     expect(byPath("/events?after=7&turn=trn_1", "GET").headers.get("accept")).toBe("application/json");
     // 没有请求体的请求不带 Content-Type
     expect(byPath("/api/sessions/ses_1", "DELETE").headers.get("content-type")).toBeNull();
+    expect(byPath("/api/sessions/ses_1?purge=true", "DELETE").headers.get("content-type")).toBeNull();
   });
 
   it("encodes path parameters", async () => {

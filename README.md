@@ -73,7 +73,8 @@ curl -sS --unix-socket $S -X POST 'http://local/api/sessions?wait=10m' \
 | 订阅事件 | `GET /api/sessions/<会话ID>/events`，请求头 `Accept: text/event-stream`；断线后带 `Last-Event-ID` 续传 |
 | 审批 | `POST /api/sessions/<会话ID>/permissions/<审批ID>`，body `{"optionId":"…"}`；待审批的列表在 `pending_permissions` 里 |
 | 取消 | `POST /api/sessions/<会话ID>/cancel` |
-| 关闭会话 | `DELETE /api/sessions/<会话ID>` |
+| 关闭会话 | `DELETE /api/sessions/<会话ID>`：结束执行器进程，历史保留 |
+| 删除会话 | `DELETE /api/sessions/<会话ID>?purge=true`：先关闭，再删除轮次、事件、审批记录和 stderr 日志，不能恢复 |
 | 执行器和可选值 | `GET /api/agents`：可用性、开放的权限档、模型和推理强度的可选值 |
 | 完整接口 | `GET /api/openapi.json`，或 `bin/sn-workbench openapi`；仓库里的副本是 `apps/api/openapi.yaml` |
 
@@ -163,7 +164,7 @@ bin/sn-workbench tui                                             # 终端界面
 | `endpoint.json` | 服务的连接方式，客户端靠它找到服务 |
 | `config.yaml` | 可选的用户配置 |
 | `logs/server.log` | 服务日志 |
-| `logs/sessions/<会话ID>.stderr.log` | 执行器的 stderr，排错时先看这里 |
+| `logs/sessions/<会话ID>.stderr.log` | 执行器的 stderr，排错时先看这里；删除会话时一起删除 |
 
 配置文件的查找顺序：`--config`、`SN_WORKBENCH_CONFIG`、`~/.sn/workbench/config.yaml`，没写的字段用内置默认值（见 [`apps/conf/defaults.yaml`](apps/conf/defaults.yaml)）。常用的几项：
 

@@ -1278,7 +1278,7 @@ paths:
         - sessions
   /api/sessions/{id}:
     delete:
-      description: 取消排队和运行中的轮次，结束执行器进程，会话变为 closed（历史保留）。已关闭时原样返回。
+      description: 取消排队和运行中的轮次，结束执行器进程，会话变为 closed（历史保留）。已关闭时原样返回。带 purge=true 时关闭后删除会话：轮次、事件、审批记录和执行器的 stderr 日志一并删除，返回删除前的会话；之后访问这个会话返回 404，订阅它的事件流随之结束。
       operationId: closeSession
       parameters:
         - description: 会话 id
@@ -1288,6 +1288,13 @@ paths:
           schema:
             description: 会话 id
             type: string
+        - description: 为 true 时关闭后删除会话：轮次、事件、审批记录和执行器的 stderr 日志一并删除，不能恢复
+          explode: false
+          in: query
+          name: purge
+          schema:
+            description: 为 true 时关闭后删除会话：轮次、事件、审批记录和执行器的 stderr 日志一并删除，不能恢复
+            type: boolean
       responses:
         "200":
           content:
@@ -1319,7 +1326,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: Internal Server Error
-      summary: 关闭会话
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Service Unavailable
+      summary: 关闭或删除会话
       tags:
         - sessions
     get:

@@ -183,8 +183,8 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * 关闭会话
-         * @description 取消排队和运行中的轮次，结束执行器进程，会话变为 closed（历史保留）。已关闭时原样返回。
+         * 关闭或删除会话
+         * @description 取消排队和运行中的轮次，结束执行器进程，会话变为 closed（历史保留）。已关闭时原样返回。带 purge=true 时关闭后删除会话：轮次、事件、审批记录和执行器的 stderr 日志一并删除，返回删除前的会话；之后访问这个会话返回 404，订阅它的事件流随之结束。
          */
         delete: operations["closeSession"];
         options?: never;
@@ -1217,7 +1217,10 @@ export interface operations {
     };
     closeSession: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 为 true 时关闭后删除会话：轮次、事件、审批记录和执行器的 stderr 日志一并删除，不能恢复 */
+                purge?: boolean;
+            };
             header?: never;
             path: {
                 /** @description 会话 id */
@@ -1265,6 +1268,15 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createRoute, Link } from "@tanstack/react-router";
+import { createRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowDownIcon, SearchXIcon } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { activeTurn, isApiError, type PatchSessionRequest, type Session, type SessionDetail } from "@snw/api-client";
@@ -112,6 +112,7 @@ function FollowScroll({ children, overlay }: { children: ReactNode; overlay?: Re
 function SessionDetailPage({ id }: { id: string }) {
   const api = useApi();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const detail = useQuery({
     queryKey: queryKeys.session(id),
     queryFn: ({ signal }) => api.getSession(id, { signal }),
@@ -119,7 +120,9 @@ function SessionDetailPage({ id }: { id: string }) {
   });
   const agents = useQuery({ queryKey: queryKeys.agents, queryFn: ({ signal }) => api.listAgents({ signal }) });
   const config = useQuery({ queryKey: queryKeys.config, queryFn: ({ signal }) => api.getConfig({ signal }), staleTime: 60_000 });
-  const { timeline, stream } = useSessionTimeline(id, detail.data);
+  // 会话不存在（例如在别处被删除）时不再订阅事件流，免得一直重连
+  const missing = detail.isError && isApiError(detail.error, 404);
+  const { timeline, stream } = useSessionTimeline(id, missing ? undefined : detail.data);
   const [draft, setDraft] = useState("");
 
   const refresh = () => {
@@ -143,7 +146,6 @@ function SessionDetailPage({ id }: { id: string }) {
     );
   }
   if (detail.isError) {
-    const missing = isApiError(detail.error, 404);
     return (
       <>
         <PageHeader title="会话" />
@@ -198,6 +200,12 @@ function SessionDetailPage({ id }: { id: string }) {
         onClose={async () => {
           storeSession(await api.closeSession(id));
           refresh();
+        }}
+        onDelete={async () => {
+          await api.deleteSession(id);
+          void queryClient.invalidateQueries({ queryKey: queryKeys.sessions });
+          await navigate({ to: "/" });
+          queryClient.removeQueries({ queryKey: queryKeys.session(id) });
         }}
       />
       <FollowScroll overlay={<StreamIndicator state={stream} />}>

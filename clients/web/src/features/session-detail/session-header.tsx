@@ -1,4 +1,4 @@
-import { CheckIcon, ChevronDownIcon, CircleAlertIcon, SquareIcon, TerminalIcon, XCircleIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, CircleAlertIcon, SquareIcon, TerminalIcon, Trash2Icon, XCircleIcon } from "lucide-react";
 import { useState } from "react";
 import {
   errorMessage,
@@ -165,9 +165,11 @@ export interface SessionHeaderProps {
   onPatch: (body: PatchSessionRequest) => Promise<unknown>;
   onCancel: () => Promise<unknown>;
   onClose: () => Promise<unknown>;
+  /** 删除会话（连同全部记录），成功后由调用方离开这个页面 */
+  onDelete: () => Promise<unknown>;
 }
 
-/** 会话详情的标题栏：基本信息、模型 / 推理强度 / 权限档的切换、取消、关闭、复制 curl。 */
+/** 会话详情的标题栏：基本信息、模型 / 推理强度 / 权限档的切换、取消、关闭、删除、复制 curl。 */
 export function SessionHeader({
   session,
   agent,
@@ -179,10 +181,12 @@ export function SessionHeader({
   onPatch,
   onCancel,
   onClose,
+  onDelete,
 }: SessionHeaderProps) {
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [confirmClose, setConfirmClose] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const closed = session.status === "closed";
   const locked = closed || active || pending !== null;
   const lockReason = closed ? "会话已关闭" : active ? "有轮次在运行，结束后才能修改" : undefined;
@@ -238,6 +242,34 @@ export function SessionHeader({
                 <AlertDialogCancel>取消</AlertDialogCancel>
                 <AlertDialogAction variant="destructive" onClick={() => void run("close", onClose)}>
                   关闭会话
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            disabled={pending !== null}
+            onClick={() => setConfirmDelete(true)}
+            title="删除会话和它的全部记录"
+          >
+            {pending === "delete" ? <Spinner data-icon="inline-start" /> : <Trash2Icon data-icon="inline-start" />}
+            删除
+          </Button>
+          <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>删除这个会话？</AlertDialogTitle>
+                <AlertDialogDescription>
+                  {closed ? "" : "执行器进程会退出，运行中和排队中的轮次会被取消。"}
+                  会话的全部轮次、事件、审批记录和执行器日志都会删除，不能恢复。工作区里的文件不受影响。
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>取消</AlertDialogCancel>
+                <AlertDialogAction variant="destructive" onClick={() => void run("delete", onDelete)}>
+                  删除会话
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

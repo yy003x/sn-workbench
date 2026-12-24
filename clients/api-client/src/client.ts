@@ -83,6 +83,8 @@ export interface WorkbenchClient {
   cancel(id: string, turnId?: string, options?: CallOptions): Promise<CancelResult>;
   decidePermission(id: string, permissionId: string, optionId: string, options?: CallOptions): Promise<Permission>;
   closeSession(id: string, options?: CallOptions): Promise<Session>;
+  /** 关闭后删除会话：轮次、事件、审批记录和执行器的 stderr 日志一并删除，不能恢复。返回删除前的会话。 */
+  deleteSession(id: string, options?: CallOptions): Promise<Session>;
   createAuthCode(options?: CallOptions): Promise<AuthCode>;
 }
 
@@ -189,6 +191,8 @@ export function createWorkbenchClient(options: WorkbenchClientOptions): Workbenc
       ),
     closeSession: (id, o) =>
       unwrap(raw.DELETE("/api/sessions/{id}", { params: { path: { id } }, signal: o?.signal })),
+    deleteSession: (id, o) =>
+      unwrap(raw.DELETE("/api/sessions/{id}", { params: { path: { id }, query: { purge: true } }, signal: o?.signal })),
     createAuthCode: (o) => unwrap(raw.POST("/api/auth/code", { signal: o?.signal })),
   };
 }

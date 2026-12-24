@@ -305,6 +305,7 @@ queued ──拿到并发名额──► running ⇄ awaiting_approval
   - 客户端断线重连时，带上 `Last-Event-ID` 或 `?after=`，补发漏掉的事件。
   - 每 15 秒发一次 `ping` 事件，保持连接。
   - 用 `?stream=1` 只订阅一个轮次时，轮次结束后发 `event: end` 并关闭连接。
+  - 会话被删除时，订阅它的连接直接关闭。
 - 轮次的结果文本由该轮所有 `agent_message_chunk` 的文本拼接而成，轮次结束时写入 `turns.result_text`。
 
 #### 4.4.8 存储
@@ -338,7 +339,11 @@ queued ──拿到并发名额──► running ⇄ awaiting_approval
 | agent_probes | agent_id, probed_at, available, unavailable_reason, capabilities_json, config_options_json, modes_json, error |
 | processes | id, session_id（会话的执行器）或 probe_agent（能力探测启动的进程）, pid, pgid, started_at, command（用来清理残留进程） |
 
-v1 永久保留历史，不做清理。
+历史默认一直保留，不按时间自动清理。用户可以删除单个会话（`DELETE /api/sessions/{id}?purge=true`）：
+- 先按关闭会话的流程取消轮次、结束执行器进程，空闲回收中的进程也要等它结束；
+- 再把关闭过程发布的事件写完，在一个事务里删除会话的轮次、事件、审批记录和进程记录；
+- 最后删除执行器的 stderr 日志，并结束订阅这个会话的事件流；
+- 之后访问这个会话返回 404。工作区里的文件不受影响。
 
 #### 4.4.9 API 一览
 
@@ -358,7 +363,7 @@ v1 永久保留历史，不做清理。
 | GET | `/api/sessions/{id}/events` | 事件。`Accept: text/event-stream` 时走 SSE，否则返回 JSON 分页（`after`、`limit`） |
 | POST | `/api/sessions/{id}/cancel` | 取消运行中和排队中的轮次 |
 | POST | `/api/sessions/{id}/permissions/{permissionId}` | 审批，请求体 `{"optionId": "..."}` |
-| DELETE | `/api/sessions/{id}` | 关闭会话，结束进程，保留历史 |
+| DELETE | `/api/sessions/{id}[?purge=true]` | 关闭会话，结束进程，保留历史；带 `purge=true` 时关闭后删除会话（见 4.4.8） |
 | GET | `/api/openapi.json` | OpenAPI 3.1 文档 |
 | POST | `/api/auth/code` | 生成一次性登录码（60 秒有效，只能用一次），给 `open` 命令用 |
 | GET | `/auth?code=` | 网页登录：用登录码换 HttpOnly cookie，然后跳转首页 |
@@ -949,7 +954,7 @@ curl -sS --unix-socket $S -X POST 'http://local/api/sessions?wait=10m' \
 | 阶段 | 内容 |
 |---|---|
 | v1 | 本文所述：服务层、4 个现成执行器、两种语言的执行层骨架、网页、命令行 run、TUI、编辑器桥 |
-| v1.x | 按需用 TypeScript 或 Python 写自定义适配器；每个任务一个 git worktree；为没有沙箱的执行器加系统沙箱（macOS Seatbelt、Linux Landlock）；实现 `terminal/*` 客户端能力；历史清理 |
+| v1.x | 按需用 TypeScript 或 Python 写自定义适配器；每个任务一个 git worktree；为没有沙箱的执行器加系统沙箱（macOS Seatbelt、Linux Landlock）；实现 `terminal/*` 客户端能力；按时间自动清理历史 |
 | v2 | 自研 agent；Tauri 桌面 App；ACP v2；通过 Tailscale 等方式远程访问，并配套更强的认证；MCP 服务器的管理界面 |
 
 ---
@@ -975,6 +980,7 @@ v1 已按执行计划实施（2026-12-23），每个任务的完成情况见 `do
 - 绑定 Unix socket 时不再在子进程可能启动的窗口里修改进程的 umask。
 - 能力探测启动的进程也登记进 `processes` 表（迁移 0002），服务在探测中途被强行杀掉后，下次启动一并清理。
 - 探测缓存会自动刷新（4.4.6）：校验时取值不在缓存的列表里，或新会话的配置项和缓存不一致时重新探测。计划里只在启动时和手动时探测，服务常驻期间模型列表一变，新取值就会被拒绝。
+- 可以删除会话（`DELETE /api/sessions/{id}?purge=true`，见 4.4.8），网页的会话页有「删除」按钮。计划里 v1 永久保留历史，长期使用时数据库和日志会一直累积。
 
 **交互层**
 

@@ -299,3 +299,68 @@ func TestCloseEndsStreams(t *testing.T) {
 		t.Errorf("关闭后订阅应立即结束")
 	}
 }
+
+// DropSession 只断开订阅这个会话的订阅者：它们的 Stream 返回 ErrDropped，别的订阅照常收到事件。
+func TestDropSessionEndsItsStreams(t *testing.T) {
+	bus, _ := newBus(t, Options{}, "ses_a", "ses_b")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	live := make(chan struct{}, 1) // Stream 收到实时事件，说明已经订阅上
+	dropped := make(chan error, 1)
+	go func() {
+		dropped <- bus.Stream(ctx, Filter{SessionID: "ses_a"}, StreamOptions{}, func(Event) error {
+			select {
+			case live <- struct{}{}:
+			default:
+			}
+			return nil
+		})
+	}()
+	other := bus.Subscribe(Filter{SessionID: "ses_b"})
+	defer other.Close()
+	all := bus.Subscribe(Filter{})
+	defer all.Close()
+	// Stream 先订阅、再补发：库里有事件时补发阶段就会送出，所以一直发到它收到为止。
+	deadline := time.After(5 * time.Second)
+	for received := false; !received; {
+		if _, err := bus.PublishSync(ctx, mustEvent(t, "ses_a", "", AgentUpdate, nil)); err != nil {
+			t.Fatal(err)
+		}
+		select {
+		case <-live:
+			received = true
+		case <-time.After(20 * time.Millisecond):
+		case <-deadline:
+			t.Fatal("Stream 没有收到事件")
+		}
+	}
+
+	bus.DropSession("ses_a")
+	select {
+	case err := <-dropped:
+		if !errors.Is(err, ErrDropped) {
+			t.Errorf("会话删除后 Stream 应返回 ErrDropped，得到 %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("会话删除后 Stream 没有返回")
+	}
+	for len(all.Events()) > 0 {
+		<-all.Events()
+	}
+	if _, err := bus.PublishSync(ctx, mustEvent(t, "ses_b", "", AgentUpdate, nil)); err != nil {
+		t.Fatal(err)
+	}
+	for _, sub := range []*Subscription{other, all} {
+		select {
+		case ev := <-sub.Events():
+			if ev.SessionID != "ses_b" {
+				t.Errorf("订阅 %+v 收到 %+v", sub.filter, ev)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("订阅 %+v 应继续收到事件", sub.filter)
+		}
+	}
+	if other.Err() != nil || all.Err() != nil {
+		t.Errorf("别的订阅不应被断开：%v, %v", other.Err(), all.Err())
+	}
+}

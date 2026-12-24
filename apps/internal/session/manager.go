@@ -11,8 +11,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/http"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -82,6 +84,11 @@ type Manager struct {
 
 	mu       sync.Mutex
 	sessions map[string]*live
+
+	// deleted 是已经删除的会话（会话 ID 不会重复使用）。publish 在读锁下检查它再把事件交给事件总线，
+	// Delete 在写锁下登记，所以登记之后 Flush 一次，库里就不会再出现这个会话的事件；load 也不再载入它们。
+	deletedMu sync.RWMutex
+	deleted   map[string]struct{}
 }
 
 // New 创建会话管理器。调用 Recover 之后才开始执行排队的轮次。
@@ -104,6 +111,7 @@ func New(opts Options) *Manager {
 		stopCtx:  ctx,
 		cancel:   cancel,
 		sessions: map[string]*live{},
+		deleted:  map[string]struct{}{},
 	}
 }
 
@@ -125,11 +133,16 @@ func (m *Manager) checkOpen() error {
 	return nil
 }
 
-// publish 发布事件（异步写库后推送）。事件总线已关闭时忽略。
+// publish 发布事件（异步写库后推送）。事件总线已关闭或会话已删除时忽略。
 func (m *Manager) publish(sessionID, turnID, typ string, data any) {
 	ev, err := events.New(sessionID, turnID, typ, data)
 	if err != nil {
 		m.log.Error("事件编码失败", "type", typ, "err", err)
+		return
+	}
+	m.deletedMu.RLock()
+	defer m.deletedMu.RUnlock()
+	if _, gone := m.deleted[sessionID]; gone {
 		return
 	}
 	if err := m.bus.Publish(ev); err != nil && !errors.Is(err, events.ErrClosed) {
@@ -772,12 +785,71 @@ func (m *Manager) Close(ctx context.Context, id string) (apitypes.Session, error
 	return l.viewLocked(), nil
 }
 
+// Delete 删除会话：先按 Close 关闭（取消轮次、结束执行器进程），等空闲回收中的进程也结束，再删除会话的轮次、
+// 事件、审批记录和执行器的 stderr 日志。返回删除前的会话；之后再访问返回 404，订阅它的事件流随之结束。
+func (m *Manager) Delete(ctx context.Context, id string) (apitypes.Session, error) {
+	if err := m.checkOpen(); err != nil {
+		return apitypes.Session{}, err
+	}
+	v, err := m.Close(ctx, id)
+	if err != nil {
+		return apitypes.Session{}, err
+	}
+	l, err := m.load(ctx, id)
+	if err != nil {
+		return apitypes.Session{}, err
+	}
+	// 空闲回收的进程在后台结束，Close 不等它；进程结束之后才能删除它的进程记录。
+	waitGroup(ctx, &l.reclaiming)
+	if err := ctx.Err(); err != nil {
+		return apitypes.Session{}, err
+	}
+
+	m.deletedMu.Lock()
+	_, dup := m.deleted[id]
+	m.deleted[id] = struct{}{}
+	m.deletedMu.Unlock()
+	if dup {
+		return apitypes.Session{}, notFound("会话", id)
+	}
+	m.mu.Lock()
+	delete(m.sessions, id)
+	m.mu.Unlock()
+	// 从这里开始不管请求是否取消，都要删完或者撤销登记。关闭过程发布的事件可能还在事件总线里，先写进库再一起删除。
+	fctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	if err := m.bus.Flush(fctx); err != nil && !errors.Is(err, events.ErrClosed) {
+		m.log.Warn("删除会话前写入事件失败", "session", id, "err", err)
+	}
+	cancel()
+	err = m.write(func(ctx context.Context, tx *store.Tx) error { return tx.DeleteSession(ctx, id) })
+	if errors.Is(err, store.ErrNotFound) {
+		return apitypes.Session{}, notFound("会话", id)
+	}
+	if err != nil {
+		m.deletedMu.Lock()
+		delete(m.deleted, id)
+		m.deletedMu.Unlock()
+		return apitypes.Session{}, err
+	}
+	m.bus.DropSession(id)
+	if path, err := m.paths.SessionStderrLog(id); err == nil {
+		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			m.log.Warn("删除执行器 stderr 日志失败", "session", id, "err", err)
+		}
+	}
+	m.log.Info("会话已删除", "session", id)
+	return v, nil
+}
+
 // ---- 等待 ----
 
 // WaitTurn 等轮次结束或进入 awaiting_approval，最多等 d。返回是否等到了。
 func (m *Manager) WaitTurn(ctx context.Context, sessionID, turnID string, d time.Duration) (bool, error) {
 	return m.waitFor(ctx, events.Filter{SessionID: sessionID, TurnID: turnID}, d, func(ctx context.Context) (bool, error) {
 		t, err := m.db.GetTurn(ctx, turnID)
+		if errors.Is(err, store.ErrNotFound) {
+			return false, notFound("会话", sessionID) // 等待期间会话被删除
+		}
 		if err != nil {
 			return false, err
 		}
@@ -789,6 +861,9 @@ func (m *Manager) WaitTurn(ctx context.Context, sessionID, turnID string, d time
 func (m *Manager) WaitSettled(ctx context.Context, sessionID string, d time.Duration) (bool, error) {
 	return m.waitFor(ctx, events.Filter{SessionID: sessionID}, d, func(ctx context.Context) (bool, error) {
 		s, err := m.db.GetSession(ctx, sessionID)
+		if errors.Is(err, store.ErrNotFound) {
+			return false, notFound("会话", sessionID) // 等待期间会话被删除
+		}
 		if err != nil {
 			return false, err
 		}
@@ -863,6 +938,13 @@ func (m *Manager) load(ctx context.Context, id string) (*live, error) {
 	defer m.mu.Unlock()
 	if l := m.sessions[id]; l != nil {
 		return l, nil
+	}
+	// 读库之后、拿到锁之前会话可能刚被删除：不能用读到的旧行重新载入。
+	m.deletedMu.RLock()
+	_, gone := m.deleted[id]
+	m.deletedMu.RUnlock()
+	if gone {
+		return nil, notFound("会话", id)
 	}
 	l = m.newLive(row)
 	m.sessions[id] = l

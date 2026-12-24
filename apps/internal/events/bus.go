@@ -48,6 +48,8 @@ var (
 	ErrClosed = errors.New("事件总线已关闭")
 	// ErrLagged 表示订阅者跟不上，缓冲区满了被断开；用 Stream 会自动从库里补上。
 	ErrLagged = errors.New("订阅者落后太多，已断开")
+	// ErrDropped 表示订阅的会话已经删除，订阅被断开。
+	ErrDropped = errors.New("会话已删除")
 )
 
 // Options 是 Bus 的参数，零值字段取默认值。
@@ -347,7 +349,7 @@ func (b *Bus) Subscribe(f Filter) *Subscription {
 // Events 返回事件通道。
 func (s *Subscription) Events() <-chan Event { return s.ch }
 
-// Err 在通道关闭后返回原因：ErrLagged、ErrClosed，或主动 Close 时的 nil。
+// Err 在通道关闭后返回原因：ErrLagged、ErrDropped、ErrClosed，或主动 Close 时的 nil。
 func (s *Subscription) Err() error {
 	s.bus.subMu.Lock()
 	defer s.bus.subMu.Unlock()
@@ -382,6 +384,19 @@ func (b *Bus) broadcast(evs []Event) {
 			if s.err != nil {
 				break
 			}
+		}
+	}
+}
+
+// DropSession 断开订阅某个会话的全部订阅者（会话删除之后调用），它们的 Err 为 ErrDropped。不限会话的订阅不受影响。
+func (b *Bus) DropSession(sessionID string) {
+	b.subMu.Lock()
+	defer b.subMu.Unlock()
+	for s := range b.subs {
+		if s.filter.SessionID == sessionID {
+			s.err = ErrDropped
+			delete(b.subs, s)
+			s.once.Do(func() { close(s.ch) })
 		}
 	}
 }

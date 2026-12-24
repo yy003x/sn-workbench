@@ -69,6 +69,11 @@ type patchSessionInput struct {
 	Body apitypes.PatchSessionRequest
 }
 
+type closeSessionInput struct {
+	ID    string `path:"id" doc:"会话 id"`
+	Purge bool   `query:"purge" doc:"为 true 时关闭后删除会话：轮次、事件、审批记录和执行器的 stderr 日志一并删除，不能恢复"`
+}
+
 type turnInput struct {
 	ID     string `path:"id" doc:"会话 id"`
 	TurnID string `path:"turnId" doc:"轮次 id"`
@@ -190,10 +195,12 @@ func (s *Server) registerSessions() {
 		OperationID: "closeSession",
 		Method:      http.MethodDelete,
 		Path:        "/api/sessions/{id}",
-		Summary:     "关闭会话",
-		Description: "取消排队和运行中的轮次，结束执行器进程，会话变为 closed（历史保留）。已关闭时原样返回。",
-		Tags:        []string{"sessions"},
-		Errors:      []int{http.StatusUnauthorized, http.StatusNotFound},
+		Summary:     "关闭或删除会话",
+		Description: "取消排队和运行中的轮次，结束执行器进程，会话变为 closed（历史保留）。已关闭时原样返回。" +
+			"带 purge=true 时关闭后删除会话：轮次、事件、审批记录和执行器的 stderr 日志一并删除，返回删除前的会话；" +
+			"之后访问这个会话返回 404，订阅它的事件流随之结束。",
+		Tags:   []string{"sessions"},
+		Errors: []int{http.StatusUnauthorized, http.StatusNotFound, http.StatusServiceUnavailable},
 	}, s.closeSession)
 
 	register(s, huma.Operation{
@@ -354,7 +361,7 @@ func (s *Server) streamTurn(ctx context.Context, w http.ResponseWriter, m *sessi
 		Prelude:  func(sw *SSEWriter) error { return envelope(sw, events.StreamSession) },
 		Epilogue: func(sw *SSEWriter) error { return envelope(sw, events.StreamEnd) },
 	})
-	if err != nil && ctx.Err() == nil && !errors.Is(err, events.ErrClosed) {
+	if err != nil && ctx.Err() == nil && !errors.Is(err, events.ErrClosed) && !errors.Is(err, events.ErrDropped) {
 		s.log.Warn("推送轮次事件中断", "session", sessionID, "turn", turnID, "err", err)
 	}
 }
@@ -447,12 +454,16 @@ func (s *Server) patchSession(ctx context.Context, in *patchSessionInput) (*sess
 	return &sessionOutput{Body: sess}, nil
 }
 
-func (s *Server) closeSession(ctx context.Context, in *sessionPath) (*sessionOutput, error) {
+func (s *Server) closeSession(ctx context.Context, in *closeSessionInput) (*sessionOutput, error) {
 	m, err := s.manager()
 	if err != nil {
 		return nil, err
 	}
-	sess, err := m.Close(ctx, in.ID)
+	closeOrDelete := m.Close
+	if in.Purge {
+		closeOrDelete = m.Delete
+	}
+	sess, err := closeOrDelete(ctx, in.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -575,7 +586,7 @@ func (s *Server) streamEvents(ctx context.Context, w http.ResponseWriter, m *ses
 		}
 	}
 	err := s.ServeEventStream(ctx, w, es)
-	if err != nil && ctx.Err() == nil && !errors.Is(err, events.ErrClosed) {
+	if err != nil && ctx.Err() == nil && !errors.Is(err, events.ErrClosed) && !errors.Is(err, events.ErrDropped) {
 		s.log.Warn("推送会话事件中断", "session", sessionID, "err", err)
 	}
 }

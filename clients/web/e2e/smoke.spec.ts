@@ -1,7 +1,7 @@
 /**
  * 网页冒烟（执行计划 §12）：登录、用目录浏览器选工作区、新建会话并看到流式文本、在 ask 下审批 edit-in
  * 并确认文件已写入、追问、取消、执行器页。另外覆盖几个错误和空状态：工作区不允许、执行器报错、没有可用权限档的执行器，
- * 以及切换模型和权限档、深色外观、关闭会话。测试服务由 global-setup.ts 启动，执行器是 mock。
+ * 以及切换模型和权限档、深色外观、关闭和删除会话。测试服务由 global-setup.ts 启动，执行器是 mock。
  * 每一步都截图，路径在测试结束时打印。
  */
 import { mkdir, readFile } from "node:fs/promises";
@@ -192,6 +192,21 @@ test("网页冒烟：新建会话、流式输出、审批、追问、取消、�
     shots.push(await screenshot(page, SHOTS, "12-session-closed"));
   });
 
+  await test.step("删除会话：确认后回到会话列表，再打开会话页显示不存在", async () => {
+    const sessionUrl = page.url();
+    await page.getByRole("button", { name: "删除", exact: true }).click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("不能恢复");
+    shots.push(await screenshot(page, SHOTS, "13-session-delete-confirm"));
+    await dialog.getByRole("button", { name: "删除会话" }).click();
+    await expect(page).toHaveURL(`${server.baseUrl}/`);
+    await expect(page.getByRole("heading", { name: "会话" })).toBeVisible();
+    await expect(page.locator(`a[href="${new URL(sessionUrl).pathname}"]`)).toHaveCount(0);
+    await page.goto(sessionUrl);
+    await expect(page.getByText("会话不存在")).toBeVisible();
+    shots.push(await screenshot(page, SHOTS, "14-session-deleted"));
+  });
+
   await test.step("没有可用权限档的执行器（在执行器列表里加一个只开放 full-access 的 pi）", async () => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.route("**/api/agents", async (route) => {
@@ -207,12 +222,12 @@ test("网页冒烟：新建会话、流式输出、审批、追问、取消、�
     await expect(pi).toContainText("没有可用的权限档");
     await expect(page.getByTestId("no-tier")).toContainText("policy.allow_full_access");
     await expect(page.getByText("还需要：换一个有可用权限档的执行器")).toBeVisible();
-    shots.push(await screenshot(page, SHOTS, "13-no-tier-form"));
+    shots.push(await screenshot(page, SHOTS, "15-no-tier-form"));
 
     await page.getByRole("navigation", { name: "导航" }).getByRole("link", { name: "执行器" }).click();
     await expect(page.getByTestId("agent-pi").getByTestId("no-tier")).toBeVisible();
     await page.getByTestId("agent-pi").scrollIntoViewIfNeeded();
-    shots.push(await screenshot(page, SHOTS, "14-no-tier-agents"));
+    shots.push(await screenshot(page, SHOTS, "16-no-tier-agents"));
     await page.unroute("**/api/agents");
   });
 

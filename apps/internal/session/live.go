@@ -46,6 +46,9 @@ type live struct {
 	idle         *time.Timer
 	kickc        chan struct{}
 	stderr       stderrLimiter
+
+	// reclaiming 是空闲回收时在后台结束执行器进程的协程；删除会话前等它们结束。Add 在持有 mu 时调用。
+	reclaiming sync.WaitGroup
 }
 
 // agentProc 是一个执行器进程和它的 ACP 连接。
@@ -822,11 +825,13 @@ func (l *live) reclaim(reason string) bool {
 	l.proc = nil
 	l.stopIdleLocked()
 	l.setStatusLocked(apitypes.SessionDetached, nil, "")
+	l.reclaiming.Add(1)
 	l.mu.Unlock()
 	l.m.log.Info("回收执行器进程", "session", l.id, "reason", reason)
 	l.m.wg.Add(1)
 	go func() {
 		defer l.m.wg.Done()
+		defer l.reclaiming.Done()
 		l.closeProcess(l.m.stopCtx, ap)
 	}()
 	return true

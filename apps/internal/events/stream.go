@@ -25,7 +25,7 @@ type StreamOptions struct {
 // 最后转发实时事件，并按 seq 去重，保证不丢不重。订阅者落后被断开时，自动重新订阅并从库里补上。
 //
 // 返回 nil 表示 Until 命中；ctx 结束时返回 ctx.Err()；send 或 OnHeartbeat 出错时返回该错误；
-// Bus 关闭时返回 ErrClosed。send 和 OnHeartbeat 都在调用者的协程里执行，不会并发。
+// 会话被删除时返回 ErrDropped；Bus 关闭时返回 ErrClosed。send 和 OnHeartbeat 都在调用者的协程里执行，不会并发。
 func (b *Bus) Stream(ctx context.Context, f Filter, opts StreamOptions, send func(Event) error) error {
 	pageSize := opts.PageSize
 	if pageSize <= 0 {
@@ -63,9 +63,12 @@ func (b *Bus) Stream(ctx context.Context, f Filter, opts StreamOptions, send fun
 			select {
 			case ev, ok := <-sub.Events():
 				if !ok {
-					if errors.Is(sub.Err(), ErrLagged) {
+					switch err := sub.Err(); {
+					case errors.Is(err, ErrLagged):
 						lagged = true // 重新订阅，从 last 之后补发
 						continue
+					case errors.Is(err, ErrDropped):
+						return ErrDropped
 					}
 					return ErrClosed
 				}

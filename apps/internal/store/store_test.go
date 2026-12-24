@@ -253,6 +253,57 @@ func TestSessionTurnPermissionRoundTrip(t *testing.T) {
 	}
 }
 
+// DeleteSession 删除会话和它的轮次、事件、审批记录、进程记录，别的会话不受影响。
+func TestDeleteSession(t *testing.T) {
+	ctx := context.Background()
+	db := openTemp(t)
+	now := Now()
+	for _, id := range []string{"ses_a", "ses_b"} {
+		addSession(t, db, id, now)
+		mustWrite(t, db, func(tx *Tx) error {
+			if _, err := tx.InsertTurn(ctx, Turn{ID: "trn_" + id, SessionID: id, Prompt: "p", Status: "succeeded", CreatedAt: now}); err != nil {
+				return err
+			}
+			if err := tx.InsertPermission(ctx, Permission{ID: "prm_" + id, SessionID: id, TurnID: "trn_" + id,
+				ToolCallJSON: json.RawMessage(`{}`), OptionsJSON: json.RawMessage(`[]`), Status: "resolved", CreatedAt: now}); err != nil {
+				return err
+			}
+			if err := tx.UpsertProcess(ctx, Process{SessionID: id, PID: 1, PGID: 1, StartedAt: now, Command: "x"}); err != nil {
+				return err
+			}
+			return tx.AppendEvents(ctx, []Event{{SessionID: id, TurnID: "trn_" + id, Type: "turn.finished", Data: json.RawMessage(`{}`), CreatedAt: now}})
+		})
+	}
+	mustWrite(t, db, func(tx *Tx) error { return tx.DeleteSession(ctx, "ses_a") })
+
+	if _, err := db.GetSession(ctx, "ses_a"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("会话应已删除：%v", err)
+	}
+	if _, err := db.GetTurn(ctx, "trn_ses_a"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("轮次应已删除：%v", err)
+	}
+	if _, err := db.GetPermission(ctx, "prm_ses_a"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("审批记录应已删除：%v", err)
+	}
+	if evs, _ := db.ListEvents(ctx, EventQuery{SessionID: "ses_a", Limit: 10}); len(evs) != 0 {
+		t.Errorf("事件应已删除：%+v", evs)
+	}
+	procs, _ := db.ListProcesses(ctx)
+	if len(procs) != 1 || procs[0].SessionID != "ses_b" {
+		t.Errorf("只应剩 ses_b 的进程记录：%+v", procs)
+	}
+	if _, err := db.GetSession(ctx, "ses_b"); err != nil {
+		t.Errorf("别的会话不应受影响：%v", err)
+	}
+	if evs, _ := db.ListEvents(ctx, EventQuery{SessionID: "ses_b", Limit: 10}); len(evs) != 1 {
+		t.Errorf("别的会话的事件不应受影响：%+v", evs)
+	}
+	err := db.Write(ctx, func(tx *Tx) error { return tx.DeleteSession(ctx, "ses_a") })
+	if !errors.Is(err, ErrNotFound) {
+		t.Errorf("删除不存在的会话应返回 ErrNotFound，得到 %v", err)
+	}
+}
+
 func TestRecoveryHelpers(t *testing.T) {
 	ctx := context.Background()
 	db := openTemp(t)

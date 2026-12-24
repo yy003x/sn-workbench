@@ -2,9 +2,9 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { WorkbenchClient } from "@snw/api-client";
+import { ApiError, type WorkbenchClient } from "@snw/api-client";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { ApiProvider, authState, createQueryClient } from "@/lib/api";
+import { ApiProvider, authState, createQueryClient, queryKeys } from "@/lib/api";
 import { createAppRouter } from "@/router";
 import { claudeAgent, config, mockAgent, permission, pyAgent, session, SESSION_ID, TURN_ID } from "./fixtures";
 import { fakeClient } from "./render";
@@ -12,12 +12,15 @@ import { fakeClient } from "./render";
 class SilentEventSource {
   static readonly CLOSED = 2;
   static urls: string[] = [];
+  static closed = 0;
   readyState = 0;
   constructor(url: string) {
     SilentEventSource.urls.push(url);
   }
   addEventListener() {}
-  close() {}
+  close() {
+    SilentEventSource.closed++;
+  }
 }
 
 const waiting = session({ id: "ses_WAIT", title: "等审批的会话", status: "busy", pending_permissions: 1, mode: "ask" });
@@ -70,6 +73,7 @@ function renderApp(path: string, api: WorkbenchClient = client()) {
 
 beforeEach(() => {
   SilentEventSource.urls = [];
+  SilentEventSource.closed = 0;
   vi.stubGlobal("EventSource", SilentEventSource);
 });
 
@@ -129,6 +133,41 @@ describe("页面", () => {
     });
     expect(createTurn).toHaveBeenCalledWith(SESSION_ID, "再加一个测试");
     expect((box as HTMLTextAreaElement).value).toBe("");
+  });
+
+  it("会话详情：确认后删除会话，回到会话列表", async () => {
+    const deleteSession = vi.fn(async () => done);
+    const { router } = renderApp(`/sessions/${SESSION_ID}`, client({ deleteSession }));
+    await screen.findByRole("heading", { name: "演示会话" });
+    fireEvent.click(screen.getByRole("button", { name: "删除" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog.textContent).toContain("不能恢复");
+    expect(deleteSession).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole("button", { name: "删除会话" }));
+    });
+    expect(deleteSession).toHaveBeenCalledWith(SESSION_ID);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+  });
+
+  it("会话详情：会话在别处被删除后显示提示，断开事件流", async () => {
+    let deleted = false;
+    const base = client();
+    const getSession: WorkbenchClient["getSession"] = async (id, options) => {
+      if (deleted) throw new ApiError(404, "not_found", `会话不存在：${id}`);
+      return base.getSession(id, options);
+    };
+    const { queryClient } = renderApp(`/sessions/${SESSION_ID}`, client({ getSession }));
+    await screen.findByRole("heading", { name: "演示会话" });
+    expect(SilentEventSource.urls).toEqual([`/api/sessions/${SESSION_ID}/events`]);
+    expect(SilentEventSource.closed).toBe(0);
+    deleted = true;
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.session(SESSION_ID) });
+    });
+    await screen.findByText("会话不存在");
+    expect(SilentEventSource.closed).toBe(1);
+    expect(SilentEventSource.urls).toHaveLength(1);
   });
 
   it("执行器：显示可用性、隔离、能力和可选值，可以重新探测", async () => {
