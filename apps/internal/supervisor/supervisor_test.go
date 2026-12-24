@@ -322,6 +322,29 @@ func TestParsePSLine(t *testing.T) {
 	}
 }
 
+func TestStderrRedactsPEMBlocks(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "stderr.log")
+	var lines []string
+	p := startSh(t, `printf '%s\n' 'before' '-----BEGIN OPENSSH PRIVATE KEY-----' 'sensitive-body' 'second-part' '-----END OPENSSH PRIVATE KEY-----' 'after' '-----BEGIN PRIVATE KEY-----' 'incomplete-body' >&2`, nil, func(s *Spec) {
+		s.StderrLog = path
+		s.OnStderr = func(line string) { lines = append(lines, line) }
+	})
+	if _, err := p.Wait(); err != nil {
+		t.Fatal(err)
+	}
+	<-p.stderrDone
+	log, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, text := range []string{string(log), strings.Join(lines, "\n"), strings.Join(p.StderrTail(0), "\n")} {
+		if strings.Contains(text, "body") || strings.Contains(text, "second-part") ||
+			!strings.Contains(text, "before") || !strings.Contains(text, "after") || strings.Count(text, "[REDACTED PRIVATE KEY]") != 2 {
+			t.Fatalf("PEM 脱敏结果 = %q", text)
+		}
+	}
+}
+
 func TestRedact(t *testing.T) {
 	cases := map[string]string{
 		"key sk-ant-api03-abcdefghijklmnopqrstuvwxyz rest": "key [REDACTED] rest",

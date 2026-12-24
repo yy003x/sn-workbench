@@ -175,10 +175,11 @@ func (p *Process) readStderr(r *os.File, logFile *os.File, onLine func(string)) 
 		defer logFile.Close()
 	}
 	br := bufio.NewReaderSize(r, 64<<10)
+	var redactor stderrRedactor
 	for {
 		line, err := readLine(br)
 		if line != "" || err == nil {
-			line = Redact(line)
+			line = redactor.redact(line)
 			p.tail.add(line)
 			if logFile != nil {
 				logFile.WriteString(line + "\n")
