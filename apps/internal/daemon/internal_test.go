@@ -2,26 +2,39 @@
 
 package daemon
 
-import "testing"
+import (
+	"os"
+	"syscall"
+	"testing"
 
-func TestLooksLikeServe(t *testing.T) {
-	cases := map[string]bool{
-		"/usr/local/bin/sn-workbench --data-dir /tmp/d serve":            true,
-		"/x/sn-workbench --data-dir /tmp/d --config /c.yaml serve":       true,
-		"/x/sn-workbench --data-dir=/tmp/d serve --no-tcp":               true,
-		"./bin/sn-workbench serve":                                       true,
-		"/x/sn-workbench --data-dir /tmp/other serve":                    false,
-		"/x/sn-workbench --data-dir /tmp/d start":                        false,
-		"/usr/bin/sleep 60":                                              false,
-		"node /x/sn-workbench serve":                                     false,
-		"/x/sn-workbench --data-dir /tmp/d/sub serve":                    false,
-		"/x/sn-workbench-dev --data-dir /tmp/d serve":                    true,
-		"/x/sn-workbench --data-dir /tmp/d tui serve-like-arg --no-wait": false,
+	"sn-workbench/apps/internal/config"
+)
+
+func TestStopPreservesUnverifiedEndpoint(t *testing.T) {
+	dir := t.TempDir()
+	f, err := os.Open(dir)
+	if err != nil {
+		t.Fatal(err)
 	}
-	for command, want := range cases {
-		if got := looksLikeServe(command, "/tmp/d"); got != want {
-			t.Errorf("looksLikeServe(%q) = %v", command, got)
-		}
+	defer f.Close()
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		t.Fatal(err)
+	}
+	paths := config.NewPaths(dir)
+	if err := config.WritePID(paths.PID, os.Getpid()); err != nil {
+		t.Fatal(err)
+	}
+	if err := config.WriteEndpoint(paths.Endpoint, config.Endpoint{PID: os.Getpid(), Unix: paths.DefaultSocket}); err != nil {
+		t.Fatal(err)
+	}
+	if code := Stop(Env{DataDir: dir, Stdout: os.Stdout, Stderr: os.Stderr}); code != ExitError {
+		t.Fatalf("stop = %d", code)
+	}
+	if _, err := config.ReadPID(paths.PID); err != nil {
+		t.Error(err)
+	}
+	if _, err := config.ReadEndpoint(paths.Endpoint); err != nil {
+		t.Error(err)
 	}
 }
 

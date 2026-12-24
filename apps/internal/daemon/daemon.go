@@ -16,7 +16,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -405,54 +404,63 @@ func alive(pid int) bool {
 	if err := syscall.Kill(pid, 0); err != nil && !errors.Is(err, syscall.EPERM) {
 		return false
 	}
-	stat, _, err := psInfo(pid)
-	if err != nil || stat == "" {
-		return false
-	}
-	return !strings.HasPrefix(stat, "Z")
+	stat, err := psStatus(pid)
+	return err != nil || !strings.HasPrefix(stat, "Z") && stat != ""
 }
 
-// psInfo 返回进程的状态和命令行；进程不存在时都为空。
-func psInfo(pid int) (stat, command string, err error) {
-	cmd := exec.Command("ps", "-ww", "-o", "stat=,command=", "-p", strconv.Itoa(pid))
+func psStatus(pid int) (string, error) {
+	cmd := exec.Command("ps", "-o", "stat=", "-p", strconv.Itoa(pid))
 	cmd.Env = []string{"LC_ALL=C", "LANG=C", "PATH=/bin:/usr/bin"}
 	out, err := cmd.Output()
-	line := strings.TrimSpace(string(out))
-	if line == "" {
-		var exitErr *exec.ExitError
-		if err != nil && !errors.As(err, &exitErr) {
-			return "", "", err
-		}
-		return "", "", nil
+	if err != nil && errors.Is(syscall.Kill(pid, 0), syscall.ESRCH) {
+		return "", nil
 	}
-	stat, command, _ = strings.Cut(line, " ")
-	return stat, strings.TrimSpace(command), nil
+	return strings.TrimSpace(string(out)), err
 }
 
-// isServeProcess 确认进程确实是 `sn-workbench serve`，而且（命令行里带了数据目录时）用的是同一个数据目录。
+// serve 在监听期间独占数据目录。用该目录记录的 Unix socket 对端 PID 确认身份，
+// 避免从 ps 的展示文本猜测参数边界或用 stop 的工作目录解析 serve 的相对路径。
 func isServeProcess(pid int, dataDir string) (bool, error) {
-	stat, command, err := psInfo(pid)
-	if err != nil || stat == "" || strings.HasPrefix(stat, "Z") {
+	if pid <= 1 {
+		return false, errors.New("无效的服务进程号")
+	}
+	dir, err := os.Open(dataDir)
+	if err != nil {
 		return false, err
 	}
-	return looksLikeServe(command, dataDir), nil
-}
-
-func looksLikeServe(command, dataDir string) bool {
-	fields := strings.Fields(command)
-	if len(fields) < 2 || !strings.HasPrefix(filepath.Base(fields[0]), "sn-workbench") || !slices.Contains(fields[1:], "serve") {
-		return false
+	defer dir.Close()
+	if err := syscall.Flock(int(dir.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err == nil {
+		return false, nil // 没有 serve 持有这个数据目录
+	} else if !errors.Is(err, syscall.EWOULDBLOCK) {
+		return false, err
 	}
-	hasFlag := false
-	for _, f := range []string{"--data-dir", "-data-dir"} {
-		if strings.Contains(command, " "+f+" ") || strings.Contains(command, " "+f+"=") {
-			hasFlag = true
-			if strings.Contains(command, " "+f+" "+dataDir+" ") || strings.Contains(command, " "+f+"="+dataDir+" ") {
-				return true
-			}
-		}
+	ep, err := config.ReadEndpoint(config.NewPaths(dataDir).Endpoint)
+	if err != nil {
+		return false, err
 	}
-	return !hasFlag
+	if ep.PID != pid {
+		return false, errors.New("server.pid 与 endpoint.json 的进程号不一致")
+	}
+	conn, err := net.DialTimeout("unix", ep.Unix, 2*time.Second)
+	if err != nil {
+		return false, err
+	}
+	defer conn.Close()
+	raw, err := conn.(*net.UnixConn).SyscallConn()
+	if err != nil {
+		return false, err
+	}
+	var peer int
+	if controlErr := raw.Control(func(fd uintptr) { peer, err = peerPID(int(fd)) }); controlErr != nil {
+		return false, controlErr
+	}
+	if err != nil {
+		return false, err
+	}
+	if peer != pid {
+		return false, fmt.Errorf("Unix socket 对端进程号 %d 与记录不一致", peer)
+	}
+	return true, nil
 }
 
 // Restart 先 stop 再 start。

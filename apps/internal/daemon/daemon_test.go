@@ -191,6 +191,41 @@ func TestStartStatusOpenStop(t *testing.T) {
 	}
 }
 
+func TestStopForegroundWithRelativeDataDir(t *testing.T) {
+	c := newCLI(t, nil)
+	base := filepath.Dir(c.dataDir)
+	bin := filepath.Join(base, "bin with spaces", "sn-workbench")
+	if err := os.Mkdir(filepath.Dir(bin), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(c.bin, bin); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(bin, "--data-dir", "./data", "serve", "--no-tcp")
+	cmd.Dir, cmd.Env = base, c.env
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		cmd.Process.Kill()
+		cmd.Wait()
+	}()
+	deadline := time.Now().Add(daemon.StartTimeout)
+	for {
+		if ep, err := config.ReadEndpoint(c.paths().Endpoint); err == nil && ep.PID == cmd.Process.Pid {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("前台服务启动超时")
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	if out, msg, code := c.run("stop"); code != 0 || !strings.Contains(out, "已停止") {
+		t.Fatalf("stop = %d %s %s", code, out, msg)
+	}
+	gone(t, c.paths().Endpoint)
+}
+
 func TestOpenStartsServerAndRestart(t *testing.T) {
 	c := newCLI(t, nil)
 	out, errOut, code := c.run("open", "--print-url")
