@@ -11,6 +11,7 @@ import { execFile } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
 import { expect, test } from "@playwright/test";
+import type { AgentList, ConfigOptionValue, SessionDetail } from "@snw/api-client";
 import { findRepoRoot } from "@snw/api-client/testing";
 import { loginUrl, screenshot } from "./support";
 
@@ -24,20 +25,11 @@ const TURN_TIMEOUT_MS = 15 * 60_000;
 
 test.skip(process.env.SNW_E2E_USER !== "1", "设置 SNW_E2E_USER=1 才运行：连接真实服务，会产生费用");
 
-type ModelValue = { value: string; name: string };
-type AgentsBody = {
-  agents: {
-    id: string;
-    available: boolean;
-    config_options: { category?: string | null; options: ModelValue[] }[];
-  }[];
-};
-
 /** 从探测结果里找 Opus 5.5 的取值：有固定版本的取值时用它，否则按显示名找。 */
-function pickModel(body: AgentsBody): string {
+function pickModel(body: AgentList): string {
   const agent = body.agents.find((item) => item.id === AGENT);
   if (!agent?.available) throw new Error(`执行器 ${AGENT} 不可用`);
-  const values = agent.config_options.filter((option) => option.category === "model").flatMap((option) => option.options);
+  const values: ConfigOptionValue[] = agent.config_options.filter((option) => option.category === "model").flatMap((option) => option.options);
   const picked =
     values.find((item) => item.value === PINNED_MODEL) ?? values.find((item) => item.name.trim() === MODEL_NAME);
   if (!picked) {
@@ -70,7 +62,7 @@ test("用户示例：网页里用 Claude Code 看看当前项目实现了什么"
       // page.request 带着浏览器里的登录 cookie
       const response = await page.request.get(new URL("/api/agents", page.url()).toString());
       expect(response.ok()).toBe(true);
-      model = pickModel((await response.json()) as AgentsBody);
+      model = pickModel((await response.json()) as AgentList);
     });
   }
   console.log(`模型：${model}`);
@@ -112,7 +104,7 @@ test("用户示例：网页里用 Claude Code 看看当前项目实现了什么"
 
     const response = await page.request.get(new URL(`/api/sessions/${sessionId}`, page.url()).toString());
     expect(response.ok()).toBe(true);
-    const detail = (await response.json()) as { turns: { status: string; result_text: string | null }[] };
+    const detail = (await response.json()) as SessionDetail;
     expect(detail.turns[0]?.status).toBe("succeeded");
     expect(detail.turns[0]?.result_text?.trim()).toBeTruthy();
     expect((await first.getByTestId("agent-message").last().innerText()).trim()).not.toBe("");
