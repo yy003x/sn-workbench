@@ -93,10 +93,11 @@ describe("permissions", () => {
     decided_at: null,
   };
 
-  it("picks allow_once and reject_once, falling back to the same direction", () => {
+  it("only picks one-time options for approval shortcuts", () => {
     expect(pickOption(permission.options, "allow")).toBe(ALLOW_ONCE);
     expect(pickOption(permission.options, "reject")).toBe(REJECT_ONCE);
-    expect(pickOption([ALLOW_ALWAYS], "allow")).toBe(ALLOW_ALWAYS);
+    expect(pickOption([ALLOW_ALWAYS], "allow")).toBeUndefined();
+    expect(pickOption([{ ...REJECT_ONCE, kind: "reject_always" }], "reject")).toBeUndefined();
     expect(pickOption([ALLOW_ONCE], "reject")).toBeUndefined();
   });
 

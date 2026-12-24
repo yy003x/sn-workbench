@@ -6,13 +6,9 @@ import { OPTION_KIND_LABEL, toolKindLabel } from "./labels.js";
 
 export type Verdict = "allow" | "reject";
 
-/**
- * 「允许」选 allow_once，「拒绝」选 reject_once（执行计划 §12）。执行器没给这个选项时，
- * 退而选同一方向的其他选项（例如 allow_always），都没有时返回 undefined。
- */
+/** 快捷键只决定本次审批，永久选项必须由用户明确选择。 */
 export function pickOption(options: readonly PermissionOption[], verdict: Verdict): PermissionOption | undefined {
-  const exact = options.find((option) => option.kind === `${verdict}_once`);
-  return exact ?? options.find((option) => option.kind.startsWith(verdict));
+  return options.find((option) => option.kind === `${verdict}_once`);
 }
 
 /** 选项的显示名：执行器给的名字，没有时用种类的中文名。 */

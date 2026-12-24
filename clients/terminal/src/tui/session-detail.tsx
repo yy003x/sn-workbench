@@ -98,7 +98,7 @@ export function SessionDetail({ id, client, subscribe, rows, columns, color, onB
         if (input === "a" || input === "d") {
           const option = pickOption(approval.options, input === "a" ? "allow" : "reject");
           if (option) void decide(approval, option);
-          else setNotice({ text: `执行器没有给出「${input === "a" ? "允许" : "拒绝"}」的选项，用数字键选择`, tone: "error" });
+          else setNotice({ text: `执行器没有给出「${input === "a" ? "允许" : "拒绝"}一次」的选项，用数字键选择`, tone: "error" });
           return;
         }
         if (/^[1-9]$/.test(input)) {

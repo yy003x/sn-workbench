@@ -304,6 +304,11 @@ class TurnRunner {
     if (!permission || this.finished || this.stopping) return;
     if (!this.timeline.pending.some((p) => p.id === permission.id)) return; // 等待期间已经有了结果
 
+    if (!pickOption(permission.options, "allow") && !pickOption(permission.options, "reject")) {
+      this.output.approvalBlocked(permission, "执行器没有提供单次审批选项，请在 TUI 或网页中明确选择");
+      this.finish(EXIT_APPROVAL);
+      return;
+    }
     if (!this.io.stdin.isTTY) {
       this.output.approvalBlocked(permission, "标准输入不是终端，无法交互");
       this.finish(EXIT_APPROVAL);
@@ -330,7 +335,7 @@ class TurnRunner {
       }
       const option = pickOption(permission.options, verdict);
       if (!option) {
-        this.output.error(`执行器没有给出「${verdict === "allow" ? "允许" : "拒绝"}」的选项`);
+        this.output.error(`执行器没有给出「${verdict === "allow" ? "允许" : "拒绝"}一次」的选项`);
         continue;
       }
       try {
