@@ -49,7 +49,7 @@ ts_workspace() { # ts_workspace <目录>：typecheck 和 Vitest
 
 ts_clients() {
   # 其他包通过 dist 引用 @snw/api-client，先构建它。
-  (cd clients && npm run build -w @snw/api-client)
+  make build-api-client
   ts_workspace clients
 }
 

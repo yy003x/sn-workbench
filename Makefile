@@ -4,7 +4,7 @@ BIN := bin/sn-workbench
 VERSION ?= $(shell git describe --always --dirty 2>/dev/null || echo dev)
 
 .DEFAULT_GOAL := help
-.PHONY: help setup gen build-agents build-clients build test check e2e e2e-web e2e-real e2e-user \
+.PHONY: help setup gen build-agents build-api-client build-clients build test check e2e e2e-web e2e-real e2e-user \
         web-dev start stop restart status logs probe clean
 
 help: ## 列出全部目标及说明
@@ -25,6 +25,9 @@ gen: ## 导出 apps/api/openapi.yaml，生成 clients/api-client/src/schema.d.ts
 build-agents: ## 构建执行层的 TypeScript 包
 	cd agents/typescript && npm run build --workspaces
 
+build-api-client: ## 构建交互层公共包
+	cd clients && npm run build -w @snw/api-client
+
 build-clients: ## 构建交互层的 TypeScript 包（含网页）
 	cd clients && npm run build --workspaces
 
@@ -32,7 +35,7 @@ build: build-agents build-clients ## 构建 bin/sn-workbench，内嵌网页
 	rm -rf apps/internal/webui/dist && mkdir -p apps/internal/webui && cp -R clients/web/dist apps/internal/webui/dist
 	cd apps && go build -tags webembed -trimpath -ldflags "-X main.version=$(VERSION)" -o ../$(BIN) ./cmd/sn-workbench
 
-test: build-agents ## 单元测试：go test -race、Vitest、pytest
+test: build-agents build-api-client ## 单元测试：go test -race、Vitest、pytest
 	cd apps && go test -race ./...
 	cd agents/typescript && npm test --workspaces --if-present
 	cd agents/python && uv run pytest
@@ -55,7 +58,7 @@ e2e-user: ## 用户示例：curl 和网页各一次，需要真实服务已在�
 	scripts/user-example.sh
 	cd clients && SNW_E2E_USER=1 npm run e2e -w @snw/web -- user-example
 
-web-dev: ## 网页开发服务器，127.0.0.1:5679
+web-dev: build-api-client ## 网页开发服务器，127.0.0.1:5679
 	cd clients && npm run dev -w @snw/web
 
 start: ## 在后台启动服务（bin/sn-workbench 不存在时先构建）
