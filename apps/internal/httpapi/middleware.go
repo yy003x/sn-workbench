@@ -95,12 +95,12 @@ func (s *Server) logRequests(t Transport, next http.Handler) http.Handler {
 	})
 }
 
-// 3. Host 校验（只针对 TCP）：必须是 127.0.0.1、localhost 或 [::1] 加上实际监听的端口，防止 DNS 重绑定。
+// 3. Host 校验（只针对 TCP）：常用回环主机或连接实际使用的回环地址，端口必须一致。
 func (s *Server) checkHost(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !hostAllowed(r) {
 			writeProblem(w, apitypes.NewProblem(http.StatusForbidden, apitypes.CodeForbiddenHost,
-				"Host 必须是 127.0.0.1、localhost 或 [::1] 加上服务监听的端口"))
+				"Host 必须是服务监听的回环地址或 localhost 加上服务监听的端口"))
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -112,7 +112,7 @@ func hostAllowed(r *http.Request) bool {
 	if !ok {
 		return false
 	}
-	_, port, err := net.SplitHostPort(local.String())
+	localHost, port, err := net.SplitHostPort(local.String())
 	if err != nil {
 		return false
 	}
@@ -124,7 +124,8 @@ func hostAllowed(r *http.Request) bool {
 	case "127.0.0.1", "localhost", "::1":
 		return true
 	}
-	return false
+	ip := net.ParseIP(host)
+	return ip.IsLoopback() && ip.Equal(net.ParseIP(localHost))
 }
 
 // 访问级别。

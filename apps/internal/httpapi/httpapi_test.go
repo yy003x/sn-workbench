@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -330,6 +331,21 @@ func TestAuthCodesAreBounded(t *testing.T) {
 	}
 	if len(a.codes) != maxAuthCodes || a.redeem(first) {
 		t.Errorf("登录码数量应有上限，最早的被丢弃：%d", len(a.codes))
+	}
+}
+
+func TestHostMatchesBoundLoopback(t *testing.T) {
+	local := &net.TCPAddr{IP: net.ParseIP("127.1.2.3"), Port: 45678}
+	ctx := context.WithValue(t.Context(), http.LocalAddrContextKey, local)
+	r := httptest.NewRequestWithContext(ctx, "GET", "http://127.1.2.3:45678/api/health", nil)
+	if !hostAllowed(r) {
+		t.Fatal("应接受实际监听的回环地址")
+	}
+	for _, host := range []string{"127.1.2.4:45678", "127.1.2.3:45679", "example.com:45678"} {
+		r.Host = host
+		if hostAllowed(r) {
+			t.Errorf("不应允许 %s", host)
+		}
 	}
 }
 
