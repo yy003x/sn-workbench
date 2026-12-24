@@ -470,6 +470,7 @@ func (m *Manager) checkTier(spec agents.Spec, tier string) error {
 }
 
 // checkOptions 用探测到的配置项校验 model 和 effort。探测没有成功时跳过，等会话开始时由执行器判断。
+// 执行器的模型列表会变：取值不在缓存的列表里，并且缓存早于 agents.ReprobeMinInterval 时，先重新探测一次再判定。
 func (m *Manager) checkOptions(ctx context.Context, spec agents.Spec, model, effort *string) error {
 	if model == nil && effort == nil {
 		return nil
@@ -486,6 +487,29 @@ func (m *Manager) checkOptions(ctx context.Context, spec agents.Spec, model, eff
 	if !info.OK() {
 		return nil
 	}
+	err = optionsProblem(spec, info, model, effort)
+	if err == nil {
+		return nil
+	}
+	fresh, probed, perr := m.cat.RefreshIfStale(ctx, spec.ID)
+	if perr != nil {
+		if ctx.Err() == nil {
+			m.log.Warn("重新探测执行器失败，按缓存的探测结果校验", "agent", spec.ID, "err", perr)
+		}
+		return err
+	}
+	if !probed {
+		return err
+	}
+	m.log.Info("取值不在探测缓存里，已重新探测", "agent", spec.ID, "model", deref(model), "effort", deref(effort))
+	if !fresh.OK() {
+		return nil
+	}
+	return optionsProblem(spec, fresh, model, effort)
+}
+
+// optionsProblem 检查 model 和 effort 在不在探测结果的可选值里，不在时返回 400 问题。
+func optionsProblem(spec agents.Spec, info *agents.ProbeInfo, model, effort *string) error {
 	check := func(name, category string, value *string) error {
 		if value == nil {
 			return nil

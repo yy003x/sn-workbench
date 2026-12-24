@@ -166,8 +166,10 @@ func (a *fakeAgent) text(sessionID, text string) {
 	a.update(sessionID, map[string]any{"sessionUpdate": "agent_message_chunk", "content": map[string]any{"type": "text", "text": text}})
 }
 
-// fakeConfigOptions 是假执行器的配置项：id 和 category 故意不同。
-func fakeConfigOptions() []map[string]any {
+// fakeConfigOptions 是假执行器在工作目录 cwd 下的配置项：id 和 category 故意不同。
+// 模型列表默认是 fast、smart。cwd 里有 .fake-models 时用它，否则用 SNW_FAKE_MODELS_FILE（存在时），每行一个取值：
+// 用来模拟执行器的模型列表在服务运行期间变化，以及某个工作区的列表本来就和探测目录不同。
+func fakeConfigOptions(cwd string) []map[string]any {
 	opt := func(id, name, category, current string, values ...string) map[string]any {
 		var vs []map[string]any
 		for _, v := range values {
@@ -175,12 +177,41 @@ func fakeConfigOptions() []map[string]any {
 		}
 		return map[string]any{"id": id, "name": name, "category": category, "type": "select", "currentValue": current, "options": vs}
 	}
+	models := []string{"fast", "smart"}
+	if cwd != "" {
+		if m := readFakeModels(filepath.Join(cwd, ".fake-models")); m != nil {
+			models = m
+		} else if m := readFakeModels(os.Getenv("SNW_FAKE_MODELS_FILE")); m != nil {
+			models = m
+		}
+	}
 	return []map[string]any{
-		opt("model_choice", "Model", "model", "fast", "fast", "smart"),
+		opt("model_choice", "Model", "model", "fast", models...),
 		opt("reasoning_effort", "Effort", "thought_level", "low", "low", "high"),
 		opt("mode", "Mode", "mode", "build", "plan", "build"),
 	}
 }
+
+// readFakeModels 读模型列表文件（每行一个取值）；文件不存在或为空时返回 nil。
+func readFakeModels(path string) []string {
+	if path == "" {
+		return nil
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for line := range strings.SplitSeq(string(data), "\n") {
+		if v := strings.TrimSpace(line); v != "" {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+// fakeModelsFile 返回假执行器的全局模型列表文件（SNW_FAKE_MODELS_FILE），和日志在同一个目录。
+func fakeModelsFile(log string) string { return filepath.Join(filepath.Dir(log), "models.txt") }
 
 var fakeModes = map[string]any{
 	"currentModeId": "auto",
@@ -221,29 +252,33 @@ func (a *fakeAgent) request(m rpcMessage) {
 		id := fmt.Sprintf("fake-%d-%d", os.Getpid(), a.nextID)
 		a.cwd[id] = p.Cwd
 		a.mu.Unlock()
-		a.reply(m.ID, map[string]any{"sessionId": id, "modes": fakeModes, "configOptions": fakeConfigOptions()})
+		a.reply(m.ID, map[string]any{"sessionId": id, "modes": fakeModes, "configOptions": fakeConfigOptions(p.Cwd)})
 	case "session/resume":
 		a.mu.Lock()
 		a.cwd[p.SessionID] = p.Cwd
 		a.mu.Unlock()
-		a.reply(m.ID, map[string]any{"modes": fakeModes, "configOptions": fakeConfigOptions()})
+		a.reply(m.ID, map[string]any{"modes": fakeModes, "configOptions": fakeConfigOptions(p.Cwd)})
 	case "session/load":
 		a.mu.Lock()
 		a.cwd[p.SessionID] = p.Cwd
 		a.mu.Unlock()
 		a.update(p.SessionID, map[string]any{"sessionUpdate": "user_message_chunk", "content": map[string]any{"type": "text", "text": "replayed"}})
 		a.text(p.SessionID, "replayed answer")
-		a.reply(m.ID, map[string]any{"modes": fakeModes, "configOptions": fakeConfigOptions()})
+		a.reply(m.ID, map[string]any{"modes": fakeModes, "configOptions": fakeConfigOptions(p.Cwd)})
 	case "session/set_mode", "session/close":
 		a.reply(m.ID, map[string]any{})
 	case "session/set_config_option":
-		for _, o := range fakeConfigOptions() {
+		a.mu.Lock()
+		cwd := a.cwd[p.SessionID]
+		a.mu.Unlock()
+		opts := fakeConfigOptions(cwd)
+		for _, o := range opts {
 			if o["id"] != p.ConfigID {
 				continue
 			}
 			for _, v := range o["options"].([]map[string]any) {
 				if v["value"] == p.Value {
-					a.reply(m.ID, map[string]any{"configOptions": fakeConfigOptions()})
+					a.reply(m.ID, map[string]any{"configOptions": opts})
 					return
 				}
 			}
@@ -340,6 +375,7 @@ func fakeRegistry(t *testing.T) (registry, log string) {
 	}
 	dir := t.TempDir()
 	log = filepath.Join(dir, "fake.jsonl")
+	models := fakeModelsFile(log)
 	meta := map[string]any{"claudeCode": map[string]any{"options": map[string]any{"allowDangerouslySkipPermissions": false}}}
 	modes := map[string]any{
 		"read-only":       map[string]any{"config": map[string]any{"mode": "plan"}},                      // 没有 acp_mode
@@ -349,13 +385,13 @@ func fakeRegistry(t *testing.T) (registry, log string) {
 	reg := map[string]any{"agents": []map[string]any{
 		{
 			"id": "fake", "name": "Fake", "command": exe, "isolation": "partial",
-			"env":          map[string]any{"set": map[string]string{"SNW_FAKE_AGENT": "1", "SNW_FAKE_LOG": log, "SNW_FAKE_NAME": "fake"}},
+			"env":          map[string]any{"set": map[string]string{"SNW_FAKE_AGENT": "1", "SNW_FAKE_LOG": log, "SNW_FAKE_NAME": "fake", "SNW_FAKE_MODELS_FILE": models}},
 			"session_meta": meta,
 			"modes":        modes,
 		},
 		{
 			"id": "fake-load", "name": "Fake (load only)", "command": exe, "isolation": "partial",
-			"env":   map[string]any{"set": map[string]string{"SNW_FAKE_AGENT": "1", "SNW_FAKE_LOG": log, "SNW_FAKE_NAME": "fake-load", "SNW_FAKE_NO_RESUME": "1"}},
+			"env":   map[string]any{"set": map[string]string{"SNW_FAKE_AGENT": "1", "SNW_FAKE_LOG": log, "SNW_FAKE_NAME": "fake-load", "SNW_FAKE_NO_RESUME": "1", "SNW_FAKE_MODELS_FILE": models}},
 			"modes": modes,
 		},
 	}}

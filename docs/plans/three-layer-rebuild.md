@@ -8,7 +8,7 @@ decision_complete: true
 execution_ready: true
 source_of_truth: true
 execution_policy: checkpoint
-updated_at: 2026-12-23
+updated_at: 2026-12-24
 scope: global
 artifact_path: docs/plans/three-layer-rebuild.md
 ---

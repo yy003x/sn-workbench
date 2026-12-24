@@ -348,6 +348,10 @@ func (l *live) start() {
 	}
 	ap.acpID = setup.SessionID
 	ap.configOptions = setup.ConfigOptions
+	if row.ACPSessionID == "" {
+		// 新会话的配置项和探测缓存不一致时（执行器的模型列表变了），后台刷新缓存。
+		m.cat.NoteSessionOptions(spec.ID, setup.ConfigOptions)
+	}
 	if err := l.applyConfig(sctx, ap, spec, applyChanges{mode: true, model: true, effort: true}, row); err != nil {
 		code := apitypes.ErrConfigRejected
 		if errors.Is(err, acpclient.ErrDisconnected) {

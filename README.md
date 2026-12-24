@@ -145,7 +145,11 @@ bin/sn-workbench tui                                             # 终端界面
 | `opencode` | 全部四档 | |
 | `pi` | full-access | Pi 从不发审批请求，只能开放 full-access |
 
-模型取值来自执行器自己，而且会变：Claude 的别名 `opus` 在同一天里先后显示为 Opus 5.5 和 Opus 5.6，`claude-opus-5-5` 这样带版本号的取值也出现过又消失。以当前的探测结果为准：`GET /api/agents`，或网页的执行器页（鼠标停在可选值上显示取值）。服务启动时探测一次；在执行器页点「重新探测」或 `POST /api/agents/<id>/probe` 可以刷新。各执行器的实测记录见 [`docs/agents.md`](docs/agents.md)。
+模型取值来自执行器自己，而且会变：Claude 的别名 `opus` 在同一天里先后显示为 Opus 5.5 和 Opus 5.6，`claude-opus-5-5` 这样带版本号的取值也出现过又消失。以当前的探测结果为准：`GET /api/agents`，或网页的执行器页（鼠标停在可选值上显示取值）。服务启动时探测一次，之后在两种情况下自动重新探测，离上次探测至少隔 5 分钟：
+- 请求里的 `model`、`effort` 不在缓存的列表里时，先重新探测一次再判定，所以执行器新增的取值不用重启服务就能用；
+- 新会话里执行器返回的配置项和缓存不一致时，在后台重新探测，网页上的可选值随之更新。
+
+想立即刷新，在执行器页点「重新探测」或 `POST /api/agents/<id>/probe`。各执行器的实测记录见 [`docs/agents.md`](docs/agents.md)。
 
 ## 配置和数据目录
 

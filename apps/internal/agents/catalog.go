@@ -30,6 +30,9 @@ const (
 	CloseStdinGrace = 3 * time.Second
 	// TermGrace 是 SIGTERM 到 SIGKILL 的间隔。
 	TermGrace = 5 * time.Second
+	// ReprobeMinInterval 是自动重新探测的最小间隔，按缓存里上次探测的时间算。执行器的模型列表会在服务运行期间变化，
+	// 校验时取值不在缓存的列表里、或新会话的配置项和缓存不一致时，离上次探测超过这个时间才重新探测。
+	ReprobeMinInterval = 5 * time.Minute
 )
 
 // CatalogOptions 是 NewCatalog 的参数。
@@ -64,6 +67,8 @@ type Catalog struct {
 
 	mu     sync.Mutex
 	probes map[string]*probeCall
+	// noted 记录每个执行器上次触发后台重新探测的会话配置项（optionsSignature）：同样的差异只触发一次。
+	noted map[string]string
 }
 
 // probeCall 是一次进行中的探测；同一个执行器同时只有一次。
@@ -94,6 +99,7 @@ func NewCatalog(opts CatalogOptions) *Catalog {
 		ctx:      ctx,
 		cancel:   cancel,
 		probes:   map[string]*probeCall{},
+		noted:    map[string]string{},
 	}
 }
 
@@ -202,11 +208,26 @@ func (c *Catalog) Cached(ctx context.Context, id string) (*ProbeInfo, error) {
 
 // Probe 探测执行器（同一个执行器的探测串行执行：正在探测时等它的结果）。
 func (c *Catalog) Probe(ctx context.Context, id string) (*ProbeInfo, error) {
+	call, err := c.startProbe(id)
+	if err != nil {
+		return nil, err
+	}
+	select {
+	case <-call.done:
+		return call.info, call.err
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+// startProbe 开始探测执行器并返回这次探测，不等结果；正在探测时返回进行中的那次。
+func (c *Catalog) startProbe(id string) (*probeCall, error) {
 	spec, ok := c.reg.Get(id)
 	if !ok {
 		return nil, fmt.Errorf("未知的执行器 %q", id)
 	}
 	c.mu.Lock()
+	defer c.mu.Unlock()
 	call := c.probes[id]
 	if call == nil {
 		call = &probeCall{done: make(chan struct{})}
@@ -221,13 +242,82 @@ func (c *Catalog) Probe(ctx context.Context, id string) (*ProbeInfo, error) {
 			close(call.done)
 		}()
 	}
-	c.mu.Unlock()
-	select {
-	case <-call.done:
-		return call.info, call.err
-	case <-ctx.Done():
-		return nil, ctx.Err()
+	return call, nil
+}
+
+// RefreshIfStale 在缓存的探测结果早于 ReprobeMinInterval（或者没有缓存）时重新探测，返回新结果和 true；
+// 缓存还新时不探测，返回 nil 和 false。校验时取值不在缓存的列表里用它：执行器的模型列表可能已经变了。
+func (c *Catalog) RefreshIfStale(ctx context.Context, id string) (*ProbeInfo, bool, error) {
+	info, err := c.Cached(ctx, id)
+	if err != nil {
+		return nil, false, err
 	}
+	if info != nil && time.Since(info.ProbedAt) < ReprobeMinInterval {
+		return nil, false, nil
+	}
+	fresh, err := c.Probe(ctx, id)
+	if err != nil {
+		return nil, false, err
+	}
+	return fresh, true, nil
+}
+
+// NoteSessionOptions 用新会话 session/new 返回的配置项核对探测缓存。两者不一致（比如执行器的模型列表变了），
+// 并且离上次探测超过 ReprobeMinInterval 时，在后台重新探测，不等结果。
+// 同样的差异只触发一次：某个工作区的配置项本来就和探测目录不同时，不会反复探测。
+func (c *Catalog) NoteSessionOptions(id string, opts []acpclient.ConfigOption) {
+	if c.ctx.Err() != nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(c.ctx, 5*time.Second)
+	defer cancel()
+	info, err := c.Cached(ctx, id)
+	if err != nil {
+		c.log.Warn("读取探测缓存失败", "agent", id, "err", err)
+		return
+	}
+	sig := optionsSignature(opts)
+	if info.OK() && optionsSignature(info.ConfigOptions) == sig {
+		return
+	}
+	if info != nil && time.Since(info.ProbedAt) < ReprobeMinInterval {
+		return
+	}
+	c.mu.Lock()
+	if c.noted[id] == sig {
+		c.mu.Unlock()
+		return
+	}
+	c.noted[id] = sig
+	c.mu.Unlock()
+	c.log.Info("新会话的配置项和探测缓存不一致，在后台重新探测", "agent", id)
+	call, err := c.startProbe(id)
+	if err != nil {
+		c.log.Warn("重新探测执行器失败", "agent", id, "err", err)
+		return
+	}
+	c.wg.Add(1)
+	go func() {
+		defer c.wg.Done()
+		<-call.done
+		if call.err != nil && c.ctx.Err() == nil {
+			c.log.Warn("重新探测执行器失败", "agent", id, "err", call.err)
+		}
+	}()
+}
+
+// optionsSignature 是配置项用于比较的表示：包括每个配置项和它的可选值（含名称和说明），不含当前取值。
+func optionsSignature(opts []acpclient.ConfigOption) string {
+	if len(opts) == 0 {
+		return ""
+	}
+	norm := make([]acpclient.ConfigOption, len(opts))
+	for i, o := range opts {
+		o.CurrentValue = ""
+		norm[i] = o
+	}
+	data, _ := json.Marshal(norm)
+	return string(data)
 }
 
 // EnsureProbed 返回执行器的探测结果：正在探测时等它；没有缓存时现在探测；否则用缓存。
