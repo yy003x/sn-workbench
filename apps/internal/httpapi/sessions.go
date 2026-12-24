@@ -576,35 +576,25 @@ func (s *Server) streamEvents(ctx context.Context, w http.ResponseWriter, m *ses
 			}
 			return sw.SendJSON("", events.StreamEnd, apitypes.StreamEnvelope{Session: res.Session, Turn: res.Turn})
 		}
-		es.Until = func(ev events.Event) bool { return ev.Type == events.TurnFinished && ev.TurnID == turnID }
 		es.Epilogue = end
-		// 轮次已经结束、续传位置之后也没有它的事件了：直接发 end。
-		if s.turnDrained(ctx, sessionID, turnID, after) {
-			sw := StartSSE(w)
-			end(sw)
-			return
+		switch turn.Status {
+		case apitypes.TurnQueued, apitypes.TurnRunning, apitypes.TurnAwaitingApproval:
+			es.Until = func(ev events.Event) bool { return ev.Type == events.TurnFinished && ev.TurnID == turnID }
+		default:
+			// 已结束轮次的 turn.finished 可能在续传位置之前，之后还可能有启动错误。
+			fctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+			err := s.deps.Bus.Flush(fctx)
+			cancel()
+			if err != nil {
+				s.log.Warn("补发轮次事件前写库失败", "turn", turnID, "err", err)
+				writeProblem(w, apitypes.NewProblem(http.StatusInternalServerError, apitypes.CodeInternal, "读取轮次事件失败"))
+				return
+			}
+			es.HistoryOnly = true
 		}
 	}
 	err := s.ServeEventStream(ctx, w, es)
 	if err != nil && ctx.Err() == nil && !errors.Is(err, events.ErrClosed) && !errors.Is(err, events.ErrDropped) {
 		s.log.Warn("推送会话事件中断", "session", sessionID, "err", err)
 	}
-}
-
-// turnDrained 报告轮次是否已结束，并且 after 之后没有它的事件。
-func (s *Server) turnDrained(ctx context.Context, sessionID, turnID string, after int64) bool {
-	t, err := s.deps.Store.GetTurn(ctx, turnID)
-	if err != nil {
-		return false
-	}
-	switch t.Status {
-	case apitypes.TurnQueued, apitypes.TurnRunning, apitypes.TurnAwaitingApproval:
-		return false
-	}
-	// 结束事件可能还在事件总线里没写库。
-	fctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	s.deps.Bus.Flush(fctx)
-	cancel()
-	evs, err := s.deps.Store.ListEvents(ctx, store.EventQuery{SessionID: sessionID, TurnID: turnID, After: after, Limit: 1})
-	return err == nil && len(evs) == 0
 }

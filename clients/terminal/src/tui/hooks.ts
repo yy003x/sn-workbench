@@ -84,7 +84,8 @@ export function useSessionTimeline(id: string, client: ServiceClient, subscribe:
         let session = prev.session;
         for (const event of batch) {
           if ((event.type === "session.status" || event.type === "session.created") && isSession(event.data, id)) {
-            session = event.data;
+            // 从头回放时，旧快照不能覆盖刚读到的权限档和模型。
+            if (!session || Date.parse(event.data.updated_at) >= Date.parse(session.updated_at)) session = event.data;
           }
         }
         return { ...prev, session, timeline: applyEvents(prev.timeline ?? emptyTimeline(), batch) };

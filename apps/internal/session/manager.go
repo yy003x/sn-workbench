@@ -75,12 +75,15 @@ type Manager struct {
 	version string
 	log     *slog.Logger
 
-	slots   chan struct{} // 全局运行中轮次的名额（max_running_turns）
-	stop    chan struct{} // 开始退出时关闭
-	stopCtx context.Context
-	cancel  context.CancelFunc
-	closing atomic.Bool
-	wg      sync.WaitGroup // 工作协程和其他后台协程
+	slots     chan struct{} // 全局运行中轮次的名额（max_running_turns）
+	liveSlots chan struct{} // 启动前占用，进程退出后释放（max_live_sessions）
+	admitting chan struct{} // 只有队首等待者负责回收空闲进程
+	idleReady chan struct{}
+	stop      chan struct{} // 开始退出时关闭
+	stopCtx   context.Context
+	cancel    context.CancelFunc
+	closing   atomic.Bool
+	wg        sync.WaitGroup // 工作协程和其他后台协程
 
 	mu       sync.Mutex
 	sessions map[string]*live
@@ -98,20 +101,23 @@ func New(opts Options) *Manager {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	return &Manager{
-		cfg:      opts.Config,
-		db:       opts.Store,
-		bus:      opts.Bus,
-		cat:      opts.Catalog,
-		roots:    opts.Roots,
-		paths:    opts.Paths,
-		version:  opts.Version,
-		log:      opts.Logger,
-		slots:    make(chan struct{}, max(1, opts.Config.Limits.MaxRunningTurns)),
-		stop:     make(chan struct{}),
-		stopCtx:  ctx,
-		cancel:   cancel,
-		sessions: map[string]*live{},
-		deleted:  map[string]struct{}{},
+		cfg:       opts.Config,
+		db:        opts.Store,
+		bus:       opts.Bus,
+		cat:       opts.Catalog,
+		roots:     opts.Roots,
+		paths:     opts.Paths,
+		version:   opts.Version,
+		log:       opts.Logger,
+		slots:     make(chan struct{}, max(1, opts.Config.Limits.MaxRunningTurns)),
+		liveSlots: make(chan struct{}, max(1, opts.Config.Limits.MaxLiveSessions)),
+		admitting: make(chan struct{}, 1),
+		idleReady: make(chan struct{}, 1),
+		stop:      make(chan struct{}),
+		stopCtx:   ctx,
+		cancel:    cancel,
+		sessions:  map[string]*live{},
+		deleted:   map[string]struct{}{},
 	}
 }
 
@@ -393,6 +399,9 @@ func (m *Manager) AddTurn(ctx context.Context, sessionID, prompt string) (string
 		if !ok {
 			return "", problem(http.StatusBadRequest, apitypes.CodeUnknownAgent, "执行器 %q 已不在注册表里", row.AgentID)
 		}
+		if err := m.checkLaunch(spec, row); err != nil {
+			return "", err
+		}
 		if err := m.checkAvailable(spec); err != nil {
 			return "", err
 		}
@@ -468,6 +477,21 @@ func (m *Manager) checkAvailable(spec agents.Spec) error {
 		detail += "。安装提示：" + spec.InstallHint
 	}
 	return problem(http.StatusBadRequest, apitypes.CodeAgentUnavailable, "%s", detail)
+}
+
+// checkLaunch 也用于重启恢复。持久化的工作区已经是物理路径，不能跟随后来替换的链接切换工作区。
+func (m *Manager) checkLaunch(spec agents.Spec, row store.Session) error {
+	if err := m.checkTier(spec, row.Mode); err != nil {
+		return err
+	}
+	ws, err := m.roots.Resolve(row.Workspace)
+	if err != nil {
+		return apitypes.WorkspaceProblem(err)
+	}
+	if ws != row.Workspace {
+		return problem(http.StatusBadRequest, apitypes.CodeWorkspaceNotAllowed, "工作区的实际路径已改变")
+	}
+	return nil
 }
 
 func (m *Manager) checkTier(spec agents.Spec, tier string) error {
@@ -622,23 +646,41 @@ func (m *Manager) Patch(ctx context.Context, id string, req apitypes.PatchSessio
 		next.Title = strings.TrimSpace(*req.Title)
 	}
 	ap := l.proc
-	l.mu.Unlock()
 	agentChanged := next.Mode != cur.Mode || next.Model != cur.Model || next.Effort != cur.Effort
+	var undo []configSetting
 	if ap != nil && agentChanged {
-		if err := l.applyConfig(m.stopCtx, ap, spec, applyChanges{
+		l.patching = true
+		l.stopIdleLocked()
+		l.mu.Unlock()
+		defer func() {
+			l.mu.Lock()
+			l.patching = false
+			l.armIdleLocked()
+			l.mu.Unlock()
+		}()
+		undo, err = ap.applyConfig(m.stopCtx, spec, applyChanges{
 			mode: next.Mode != cur.Mode, model: next.Model != cur.Model, effort: next.Effort != cur.Effort,
-		}, next); err != nil {
+		}, next)
+		if err != nil {
+			l.rollback(ap, undo)
 			return apitypes.Session{}, problem(http.StatusBadRequest, apitypes.CodeInvalidOptionValue, "执行器拒绝了新的设置：%v", err)
 		}
+		l.mu.Lock()
 	}
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.row.Mode, l.row.Model, l.row.Effort, l.row.Title = next.Mode, next.Model, next.Effort, next.Title
-	l.row.UpdatedAt = store.Now()
-	if err := l.saveLocked(); err != nil {
+	// ACP 调用期间进程可能退出，保留 watch 最新写入的状态。
+	updated := l.row
+	updated.Mode, updated.Model, updated.Effort, updated.Title = next.Mode, next.Model, next.Effort, next.Title
+	updated.UpdatedAt = store.Now()
+	if err := m.write(func(ctx context.Context, tx *store.Tx) error { return tx.UpdateSession(ctx, updated) }); err != nil {
+		l.mu.Unlock()
+		l.rollback(ap, undo)
 		return apitypes.Session{}, err
 	}
-	return l.viewLocked(), nil
+	l.row = updated
+	view := l.viewLocked()
+	m.publish(id, "", events.SessionStatus, view)
+	l.mu.Unlock()
+	return view, nil
 }
 
 // Cancel 取消轮次：turnID 为空时取消运行中和排队中的全部轮次。排队中的轮次直接变为 canceled；
@@ -726,16 +768,21 @@ func (m *Manager) Decide(ctx context.Context, sessionID, permissionID, optionID 
 		l.mu.Unlock()
 		return apitypes.Permission{}, problem(http.StatusBadRequest, apitypes.CodeInvalidRequest, "optionId %q 不是这个审批请求的选项，可选：%s", optionID, strings.Join(ids, "、"))
 	}
-	l.resolvePendingLocked(pp, apitypes.PermissionResolved, apitypes.DecidedByUser, optionID, acpclient.PermissionOutcome{OptionID: optionID})
+	row, err := l.resolvePendingLocked(pp, apitypes.PermissionResolved, apitypes.DecidedByUser, optionID, acpclient.PermissionOutcome{OptionID: optionID})
 	l.mu.Unlock()
-	row, err := m.db.GetPermission(ctx, permissionID)
 	if err != nil {
 		return apitypes.Permission{}, err
 	}
 	return permissionView(row), nil
 }
 
-// Close 关闭会话：取消排队和运行中的轮次，按关闭顺序结束执行器进程，会话变为 closed（历史保留）。已关闭时原样返回。
+type closeCall struct {
+	done chan struct{}
+	view apitypes.Session
+	err  error
+}
+
+// Close 只让请求的 ctx 控制等待。关闭一旦开始就由管理器负责完成，重复关闭和删除共享结果。
 func (m *Manager) Close(ctx context.Context, id string) (apitypes.Session, error) {
 	l, err := m.load(ctx, id)
 	if err != nil {
@@ -747,26 +794,40 @@ func (m *Manager) Close(ctx context.Context, id string) (apitypes.Session, error
 		l.mu.Unlock()
 		return v, nil
 	}
-	l.closingFlag = true
+	call := l.closeCall
+	if call == nil {
+		if err := m.checkOpen(); err != nil {
+			l.mu.Unlock()
+			return apitypes.Session{}, err
+		}
+		call = &closeCall{done: make(chan struct{})}
+		l.closeCall = call
+		l.closingFlag = true
+		l.stopIdleLocked()
+		if l.startCancel != nil {
+			l.startCancel()
+		}
+		m.wg.Go(func() { l.finishClose(call) })
+	}
+	l.mu.Unlock()
+	select {
+	case <-call.done:
+		return call.view, call.err
+	case <-ctx.Done():
+		return apitypes.Session{}, ctx.Err()
+	}
+}
+
+func (l *live) finishClose(call *closeCall) {
+	defer close(call.done)
+	l.mu.Lock()
 	l.cancelQueuedLocked("")
-	rt := l.running
-	if rt != nil {
+	if rt := l.running; rt != nil {
 		l.cancelRunningLocked(rt, false, nil)
 	}
-	if l.startCancel != nil {
-		l.startCancel()
-	}
-	l.stopIdleLocked()
 	l.mu.Unlock()
 	l.kick()
-	if rt != nil {
-		select {
-		case <-rt.done:
-		case <-ctx.Done():
-			return apitypes.Session{}, ctx.Err()
-		}
-	}
-	// 正在启动的进程由工作协程自己结束（它会看到 closingFlag）。
+	// opMu 等待启动、轮次或配置修改结束，closingFlag 阻止新操作。
 	l.opMu.Lock()
 	l.mu.Lock()
 	ap := l.proc
@@ -774,15 +835,24 @@ func (m *Manager) Close(ctx context.Context, id string) (apitypes.Session, error
 	l.mu.Unlock()
 	l.opMu.Unlock()
 	if ap != nil {
-		l.closeProcess(context.Background(), ap)
+		l.closeProcess(l.m.stopCtx, ap)
 	}
+	l.reclaiming.Wait()
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	now := store.Now()
-	l.row.ClosedAt = now
-	l.setStatusLocked(apitypes.SessionClosed, nil, "")
-	m.log.Info("会话已关闭", "session", id)
-	return l.viewLocked(), nil
+	next := l.row
+	next.Status, next.ClosedAt = apitypes.SessionClosed, store.Now()
+	next.UpdatedAt = next.ClosedAt
+	call.err = l.m.write(func(ctx context.Context, tx *store.Tx) error { return tx.UpdateSession(ctx, next) })
+	if call.err != nil {
+		l.closeCall = nil // 保持禁止新轮次，允许下一次 Close 重试写库。
+		l.m.log.Error("保存关闭状态失败", "session", l.id, "err", call.err)
+		return
+	}
+	l.row = next
+	call.view = l.viewLocked()
+	l.m.publish(l.id, "", events.SessionStatus, call.view)
+	l.m.log.Info("会话已关闭", "session", l.id)
 }
 
 // Delete 删除会话：先按 Close 关闭（取消轮次、结束执行器进程），等空闲回收中的进程也结束，再删除会话的轮次、
@@ -795,12 +865,6 @@ func (m *Manager) Delete(ctx context.Context, id string) (apitypes.Session, erro
 	if err != nil {
 		return apitypes.Session{}, err
 	}
-	l, err := m.load(ctx, id)
-	if err != nil {
-		return apitypes.Session{}, err
-	}
-	// 空闲回收的进程在后台结束，Close 不等它；进程结束之后才能删除它的进程记录。
-	waitGroup(ctx, &l.reclaiming)
 	if err := ctx.Err(); err != nil {
 		return apitypes.Session{}, err
 	}
@@ -1070,9 +1134,47 @@ func waitGroup(ctx context.Context, wg *sync.WaitGroup) {
 	}
 }
 
-// enforceLiveLimit 在线进程超过 max_live_sessions 时，回收最久没用的空闲会话（不含 except）。
-func (m *Manager) enforceLiveLimit(except *live) {
-	limit := m.cfg.Limits.MaxLiveSessions
+// acquireLiveSlot 没有名额时尝试回收一个空闲进程。回收在后台完成，必须等到真正退出。
+func (l *live) acquireLiveSlot() bool {
+	m := l.m
+	select {
+	case m.admitting <- struct{}{}:
+		defer func() { <-m.admitting }()
+	case <-l.kickc:
+		return false
+	case <-m.stop:
+		return false
+	}
+	for {
+		select {
+		case m.liveSlots <- struct{}{}:
+			return true
+		default:
+		}
+		idle := m.idleReady
+		if m.reclaimOldest() {
+			idle = nil
+		}
+		select {
+		case m.liveSlots <- struct{}{}:
+			return true
+		case <-idle:
+		case <-l.kickc:
+			return false
+		case <-m.stop:
+			return false
+		}
+	}
+}
+
+func (m *Manager) notifyIdle() {
+	select {
+	case m.idleReady <- struct{}{}:
+	default:
+	}
+}
+
+func (m *Manager) reclaimOldest() bool {
 	m.mu.Lock()
 	lives := make([]*live, 0, len(m.sessions))
 	for _, l := range m.sessions {
@@ -1083,25 +1185,19 @@ func (m *Manager) enforceLiveLimit(except *live) {
 		l    *live
 		last time.Time
 	}
-	count := 0
 	var idle []candidate
 	for _, l := range lives {
 		l.mu.Lock()
-		if l.proc != nil {
-			count++
-			if l != except && l.idleLocked() {
-				idle = append(idle, candidate{l, l.lastUsed})
-			}
+		if l.idleLocked() {
+			idle = append(idle, candidate{l, l.lastUsed})
 		}
 		l.mu.Unlock()
 	}
 	slices.SortFunc(idle, func(a, b candidate) int { return a.last.Compare(b.last) })
 	for _, c := range idle {
-		if count <= limit {
-			return
-		}
-		if c.l.reclaim("在线进程超过 max_live_sessions") {
-			count--
+		if c.l.reclaim("在线进程达到 max_live_sessions") {
+			return true
 		}
 	}
+	return false
 }

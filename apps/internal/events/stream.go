@@ -12,6 +12,8 @@ import (
 type StreamOptions struct {
 	// After 只送 seq 大于它的事件（断线续传时为 Last-Event-ID）。
 	After int64
+	// HistoryOnly 补发完持久化事件就返回，用于已经结束的轮次。
+	HistoryOnly bool
 	// Until 不为 nil 时，送出一个使它返回 true 的事件后 Stream 返回 nil（例如订阅的轮次结束）。
 	Until func(Event) bool
 	// Heartbeat 大于 0 时，等待实时事件期间每隔这么久调用一次 OnHeartbeat（SSE 的 ping）。
@@ -24,7 +26,7 @@ type StreamOptions struct {
 // Stream 把符合 f 的事件按 seq 升序交给 send：先订阅，再从库里补发 After 之后的历史事件，
 // 最后转发实时事件，并按 seq 去重，保证不丢不重。订阅者落后被断开时，自动重新订阅并从库里补上。
 //
-// 返回 nil 表示 Until 命中；ctx 结束时返回 ctx.Err()；send 或 OnHeartbeat 出错时返回该错误；
+// 返回 nil 表示 Until 命中或历史补发完成；ctx 结束时返回 ctx.Err()；send 或 OnHeartbeat 出错时返回该错误；
 // 会话被删除时返回 ErrDropped；Bus 关闭时返回 ErrClosed。send 和 OnHeartbeat 都在调用者的协程里执行，不会并发。
 func (b *Bus) Stream(ctx context.Context, f Filter, opts StreamOptions, send func(Event) error) error {
 	pageSize := opts.PageSize
@@ -42,6 +44,11 @@ func (b *Bus) Stream(ctx context.Context, f Filter, opts StreamOptions, send fun
 		}
 		last = ev.Seq
 		return opts.Until != nil && opts.Until(ev), nil
+	}
+
+	if opts.HistoryOnly {
+		_, err := b.backfill(ctx, f, &last, pageSize, deliver)
+		return err
 	}
 
 	var heartbeat <-chan time.Time

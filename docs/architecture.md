@@ -198,7 +198,7 @@ queued ──拿到并发名额──► running ⇄ awaiting_approval
 #### 4.4.2 调度与并发
 
 - 全局并发上限 `max_running_turns`（默认 3），超出的轮次按先后排队。
-- 在线进程上限 `max_live_sessions`（默认 8），超出时回收最久没用的空闲会话，使其变为 `detached`。
+- 在线进程上限 `max_live_sessions`（默认 8），启动前预留名额。满额时回收最久没用的空闲会话，使其变为 `detached`，没有空闲会话时等待。进程退出后释放名额。
 - 空闲回收时间 `idle_timeout`（默认 15 分钟）。
 - 每个会话最多排队 `max_queued_turns` 个轮次（默认 10）。
 

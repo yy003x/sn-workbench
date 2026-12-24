@@ -37,6 +37,8 @@ type live struct {
 	worker       bool
 	startPending bool // 新建会话时立即启动进程
 	closingFlag  bool // 正在关闭（DELETE）
+	closeCall    *closeCall
+	patching     bool // 应用配置期间不能回收进程
 	proc         *agentProc
 	caps         *acpclient.Capabilities // 最近一次 initialize 的能力
 	running      *runningTurn
@@ -57,6 +59,7 @@ type agentProc struct {
 	conn          *acpclient.Conn
 	caps          acpclient.Capabilities
 	acpID         string
+	modeID        string
 	configOptions []acpclient.ConfigOption
 }
 
@@ -147,6 +150,7 @@ func (l *live) finishTurnLocked(t store.Turn) {
 	}
 	if err := l.m.write(func(ctx context.Context, tx *store.Tx) error { return tx.UpdateTurn(ctx, t) }); err != nil {
 		l.m.log.Error("保存轮次失败", "session", l.id, "turn", t.ID, "err", err)
+		return
 	}
 	l.m.publish(l.id, t.ID, events.TurnFinished, turnView(t))
 }
@@ -198,28 +202,33 @@ func (l *live) run() {
 			return
 		}
 		needStart := l.proc == nil && (l.startPending || len(l.queue) > 0)
-		l.startPending = false
 		if !needStart && len(l.queue) == 0 {
 			l.worker = false
 			l.armIdleLocked()
 			l.mu.Unlock()
 			return
 		}
-		firstTurn := ""
-		if len(l.queue) > 0 {
-			firstTurn = l.queue[0]
-		}
 		l.mu.Unlock()
 		if needStart {
-			if starts >= 2 {
-				// 进程握手成功后、轮次开始前就退出了两次：不再重试，排队的轮次失败。
-				l.failStart(nil, apitypes.ErrAgentCrashed, "执行器进程启动后立即退出", firstTurn)
-				starts = 0
+			if !l.acquireLiveSlot() {
 				continue
 			}
-			starts++
 			l.opMu.Lock()
-			l.start()
+			l.mu.Lock()
+			if l.closingFlag || l.m.closing.Load() || l.proc != nil || (!l.startPending && len(l.queue) == 0) {
+				l.mu.Unlock()
+				<-l.m.liveSlots
+			} else if starts >= 2 {
+				// 进程握手成功后、轮次开始前就退出了两次：不再重试，排队的轮次失败。
+				firstTurn := l.queue[0]
+				l.mu.Unlock()
+				<-l.m.liveSlots
+				l.failStart(nil, apitypes.ErrAgentCrashed, "执行器进程启动后立即退出", firstTurn)
+				starts = 0
+			} else {
+				starts++
+				l.startLocked()
+			}
 			l.opMu.Unlock()
 			continue
 		}
@@ -243,7 +252,6 @@ func (l *live) run() {
 		l.opMu.Unlock()
 		l.m.releaseSlot()
 		starts = 0
-		l.m.enforceLiveLimit(nil)
 	}
 }
 
@@ -263,13 +271,13 @@ func (m *Manager) releaseSlot() { <-m.slots }
 
 // ---- 启动和续接 ----
 
-// start 启动执行器进程并握手：initialize；没有 ACP 会话时 session/new，否则按能力 resume 或 load；
-// 然后应用权限档映射、model 和 effort。失败时会话变为 failed，排队中的轮次全部失败。
-func (l *live) start() {
+// startLocked 在 opMu 和 mu 下接手在线名额，登记启动后释放 mu。启动失败时释放名额，
+// 成功时由负责结束进程的一方在清理进程记录时释放。
+func (l *live) startLocked() {
 	m := l.m
 	sctx, scancel := context.WithCancel(m.stopCtx)
 	defer scancel()
-	l.mu.Lock()
+	l.startPending = false
 	row := l.row
 	firstTurn := ""
 	if len(l.queue) > 0 {
@@ -287,7 +295,17 @@ func (l *live) start() {
 
 	spec, ok := m.cat.Spec(row.AgentID)
 	if !ok {
+		<-m.liveSlots
 		l.failStart(nil, apitypes.ErrAgentStartFailed, fmt.Sprintf("执行器 %q 不在注册表里", row.AgentID), firstTurn)
+		return
+	}
+	if err := m.checkLaunch(spec, row); err != nil {
+		<-m.liveSlots
+		code := apitypes.ErrAgentStartFailed
+		if p, ok := err.(*apitypes.Problem); ok {
+			code = p.Code
+		}
+		l.failStart(nil, code, err.Error(), firstTurn)
 		return
 	}
 	stderrLog, err := m.paths.SessionStderrLog(l.id)
@@ -296,6 +314,7 @@ func (l *live) start() {
 	}
 	proc, err := m.cat.Launch(spec, agents.LaunchSpec{Dir: row.Workspace, StderrLog: stderrLog, OnStderr: l.onStderr})
 	if err != nil {
+		<-m.liveSlots
 		l.failStart(nil, apitypes.ErrAgentStartFailed, "启动执行器失败："+err.Error(), firstTurn)
 		return
 	}
@@ -350,12 +369,15 @@ func (l *live) start() {
 		return
 	}
 	ap.acpID = setup.SessionID
+	if setup.Modes != nil {
+		ap.modeID = setup.Modes.CurrentModeID
+	}
 	ap.configOptions = setup.ConfigOptions
 	if row.ACPSessionID == "" {
 		// 新会话的配置项和探测缓存不一致时（执行器的模型列表变了），后台刷新缓存。
 		m.cat.NoteSessionOptions(spec.ID, setup.ConfigOptions)
 	}
-	if err := l.applyConfig(sctx, ap, spec, applyChanges{mode: true, model: true, effort: true}, row); err != nil {
+	if _, err := ap.applyConfig(sctx, spec, applyChanges{mode: true, model: true, effort: true}, row); err != nil {
 		code := apitypes.ErrConfigRejected
 		if errors.Is(err, acpclient.ErrDisconnected) {
 			code = apitypes.ErrAgentStartFailed
@@ -374,13 +396,9 @@ func (l *live) start() {
 	l.row.ACPSessionID = setup.SessionID
 	l.lastUsed = time.Now()
 	l.setStatusLocked(apitypes.SessionReady, nil, firstTurn)
-	if len(l.queue) == 0 {
-		l.armIdleLocked()
-	}
 	l.mu.Unlock()
 	m.wg.Add(1)
 	go l.watch(ap)
-	m.enforceLiveLimit(l)
 }
 
 // failStart 处理启动失败：结束进程；服务正在退出时会话变为 detached，排队的轮次保留；
@@ -443,25 +461,83 @@ func exitSummary(p *supervisor.Process) string {
 // applyChanges 指出要应用哪些设置。
 type applyChanges struct{ mode, model, effort bool }
 
+// configSetting 的 key 为空时表示原生模式。value 为 nil 表示无法得知修改前的值。
+type configSetting struct {
+	key   string
+	value any
+}
+
+func (ap *agentProc) currentSetting(key string) configSetting {
+	s := configSetting{key: key}
+	if key == "" && ap.modeID != "" {
+		s.value = ap.modeID
+	}
+	for _, opt := range ap.configOptions {
+		if opt.ID == key && opt.CurrentValue != "" {
+			s.value = opt.CurrentValue
+			if opt.Type == "boolean" {
+				s.value = opt.CurrentValue == "true"
+			}
+			break
+		}
+	}
+	return s
+}
+
+func (ap *agentProc) set(ctx context.Context, s configSetting) error {
+	if s.value == nil {
+		return fmt.Errorf("无法确定配置 %q 的原值", s.key)
+	}
+	if s.key == "" {
+		mode := s.value.(string)
+		if err := ap.conn.SetMode(ctx, ap.acpID, mode); err != nil {
+			return err
+		}
+		ap.modeID = mode
+		return nil
+	}
+	opts, err := ap.conn.SetConfigOption(ctx, ap.acpID, s.key, s.value)
+	if err != nil {
+		return err
+	}
+	if opts != nil {
+		ap.configOptions = opts
+	} else {
+		for i := range ap.configOptions {
+			if ap.configOptions[i].ID == s.key {
+				ap.configOptions[i].CurrentValue = fmt.Sprint(s.value)
+			}
+		}
+	}
+	return nil
+}
+
 // applyConfig 依次应用：权限档映射里的 acp_mode（set_mode）和 config（set_config_option），
 // model（category 为 model 的配置项），effort（category 为 thought_level 的配置项）。
-func (l *live) applyConfig(ctx context.Context, ap *agentProc, spec agents.Spec, what applyChanges, row store.Session) error {
+// 每次更新前记录实际值（包括未显式指定的默认模型），供 PATCH 失败时逆序恢复。
+func (ap *agentProc) applyConfig(ctx context.Context, spec agents.Spec, what applyChanges, row store.Session) ([]configSetting, error) {
 	ctx, cancel := context.WithTimeout(ctx, ConfigTimeout)
 	defer cancel()
+	var undo []configSetting
+	apply := func(key string, value any) error {
+		before := ap.currentSetting(key)
+		err := ap.set(ctx, configSetting{key, value})
+		// 明确拒绝的请求没有生效。断连或超时时不能确认，必须连同这次修改一起恢复。
+		if err == nil || acpclient.ErrorCode(err) == 0 {
+			undo = append(undo, before)
+		}
+		return err
+	}
 	if what.mode {
 		ms := spec.Modes[row.Mode]
 		if ms.ACPMode != "" {
-			if err := ap.conn.SetMode(ctx, ap.acpID, ms.ACPMode); err != nil {
-				return fmt.Errorf("set_mode %s：%w", ms.ACPMode, err)
+			if err := apply("", ms.ACPMode); err != nil {
+				return undo, fmt.Errorf("set_mode %s：%w", ms.ACPMode, err)
 			}
 		}
 		for _, key := range slices.Sorted(maps.Keys(ms.Config)) {
-			opts, err := ap.conn.SetConfigOption(ctx, ap.acpID, key, ms.Config[key])
-			if err != nil {
-				return fmt.Errorf("set_config_option %s：%w", key, err)
-			}
-			if opts != nil {
-				ap.configOptions = opts
+			if err := apply(key, ms.Config[key]); err != nil {
+				return undo, fmt.Errorf("set_config_option %s：%w", key, err)
 			}
 		}
 	}
@@ -473,26 +549,47 @@ func (l *live) applyConfig(ctx context.Context, ap *agentProc, spec agents.Spec,
 		if !ok {
 			return fmt.Errorf("执行器没有 category 为 %s 的配置项，无法设置 %s", category, name)
 		}
-		opts, err := ap.conn.SetConfigOption(ctx, ap.acpID, opt.ID, value)
-		if err != nil {
+		if err := apply(opt.ID, value); err != nil {
 			return fmt.Errorf("设置 %s 为 %s：%w", name, value, err)
-		}
-		if opts != nil {
-			ap.configOptions = opts
 		}
 		return nil
 	}
 	if what.model {
 		if err := set("model", acpclient.CategoryModel, row.Model); err != nil {
-			return err
+			return undo, err
 		}
 	}
 	if what.effort {
 		if err := set("effort", acpclient.CategoryThoughtLevel, row.Effort); err != nil {
-			return err
+			return undo, err
 		}
 	}
-	return nil
+	return undo, nil
+}
+
+// rollback 在 opMu 下执行。无法恢复原值时摘除进程，后续轮次只能按库里的原设置重新续接。
+func (l *live) rollback(ap *agentProc, undo []configSetting) {
+	ctx, cancel := context.WithTimeout(l.m.stopCtx, ConfigTimeout)
+	defer cancel()
+	var failed bool
+	for _, setting := range slices.Backward(undo) {
+		if err := ap.set(ctx, setting); err != nil {
+			l.m.log.Error("恢复执行器配置失败", "session", l.id, "key", setting.key, "err", err)
+			failed = true
+		}
+	}
+	if !failed {
+		return
+	}
+	l.mu.Lock()
+	if l.proc != ap {
+		l.mu.Unlock()
+		return
+	}
+	l.proc = nil
+	l.setStatusLocked(apitypes.SessionDetached, nil, "")
+	l.mu.Unlock()
+	l.closeProcess(l.m.stopCtx, ap)
 }
 
 // ---- 执行轮次 ----
@@ -526,7 +623,15 @@ func (l *live) runTurn(rt *runningTurn) {
 	t.Status = apitypes.TurnRunning
 	t.StartedAt = store.Now()
 	if err := m.write(func(ctx context.Context, tx *store.Tx) error { return tx.UpdateTurn(ctx, t) }); err != nil {
-		m.log.Error("保存轮次失败", "turn", t.ID, "err", err)
+		// 未能持久化 running 时绝不发送 prompt。若连失败状态也写不进去，恢复时仍可安全重试。
+		m.log.Error("保存轮次运行状态失败，未提交指令", "turn", t.ID, "err", err)
+		t.Status, t.StartedAt = apitypes.TurnFailed, time.Time{}
+		t.ErrorJSON = json.RawMessage(errorJSON(apitypes.CodeInternal, "保存轮次运行状态失败，未提交指令"))
+		l.running = nil
+		l.finishTurnLocked(t)
+		close(rt.done)
+		l.mu.Unlock()
+		return
 	}
 	l.setStatusLocked(apitypes.SessionBusy, nil, t.ID)
 	m.publish(l.id, t.ID, events.TurnStarted, turnView(t))
@@ -614,7 +719,7 @@ func (l *live) runTurn(rt *runningTurn) {
 			lastErr = errInfo
 		}
 		l.setStatusLocked(apitypes.SessionDetached, lastErr, t.ID)
-		go l.deleteProcessRecord(ap)
+		l.deleteProcessRecord(ap)
 	} else if !interrupt {
 		l.setStatusLocked(apitypes.SessionReady, nil, t.ID)
 	}
@@ -647,55 +752,46 @@ func (l *live) cancelRunningLocked(rt *runningTurn, interrupt bool, ctx context.
 		ctx = context.Background()
 	}
 	ap := rt.proc
-	l.m.wg.Add(1)
-	go func() {
-		defer l.m.wg.Done()
+	// ACP 可能阻塞在写锁或 stdin，不能用通知返回的时间作为升级信号的起点。
+	timer := time.NewTimer(CancelGrace)
+	l.m.wg.Go(func() {
+		defer timer.Stop()
+		for _, sig := range []syscall.Signal{syscall.SIGTERM, syscall.SIGKILL} {
+			select {
+			case <-rt.done:
+				return
+			case <-timer.C:
+			case <-ctx.Done():
+				sig = syscall.SIGKILL
+			}
+			l.m.log.Warn("取消后轮次没有按时结束，向执行器进程组发信号", "session", l.id, "turn", rt.id, "signal", sig)
+			ap.proc.Signal(sig)
+			if sig == syscall.SIGKILL {
+				return
+			}
+			timer.Reset(KillGrace)
+		}
+	})
+	l.m.wg.Go(func() {
 		cctx, cancel := context.WithTimeout(ctx, CancelGrace)
+		defer cancel()
 		if err := ap.conn.Cancel(cctx, ap.acpID); err != nil {
 			l.m.log.Debug("发送 session/cancel 失败", "session", l.id, "err", err)
 		}
-		cancel()
-		for _, step := range []struct {
-			wait time.Duration
-			sig  syscall.Signal
-		}{{CancelGrace, syscall.SIGTERM}, {KillGrace, syscall.SIGKILL}} {
-			t := time.NewTimer(step.wait)
-			select {
-			case <-rt.done:
-				t.Stop()
-				return
-			case <-t.C:
-			case <-ctx.Done():
-				t.Stop()
-				step.sig = syscall.SIGKILL
-			}
-			l.m.log.Warn("取消后轮次没有按时结束，向执行器进程组发信号", "session", l.id, "turn", rt.id, "signal", step.sig)
-			ap.proc.Signal(step.sig)
-			if step.sig == syscall.SIGKILL {
-				return
-			}
-		}
-	}()
+	})
 }
 
 // ---- 审批 ----
 
 // resolvePendingLocked 给等待中的审批一个结果：写库（审批和轮次状态），回复执行器，发 permission.resolved。
-func (l *live) resolvePendingLocked(p *pendingPermission, status, decidedBy, optionID string, out acpclient.PermissionOutcome) {
-	if _, ok := l.pending[p.id]; !ok {
-		return
-	}
-	delete(l.pending, p.id)
-	if p.timer != nil {
-		p.timer.Stop()
-	}
-	if rt := l.running; rt != nil && rt.id == p.turnID && (decidedBy == apitypes.DecidedByTimeout || isReject(p.options, optionID)) {
-		rt.rejected = true
+func (l *live) resolvePendingLocked(p *pendingPermission, status, decidedBy, optionID string, out acpclient.PermissionOutcome) (store.Permission, error) {
+	if l.pending[p.id] != p {
+		return store.Permission{}, store.ErrNotFound
 	}
 	now := store.Now()
 	stillPending := false
 	for _, other := range l.pending {
-		stillPending = stillPending || other.turnID == p.turnID
+		stillPending = stillPending || (other != p && other.turnID == p.turnID)
 	}
 	var row store.Permission
 	err := l.m.write(func(ctx context.Context, tx *store.Tx) error {
@@ -722,11 +818,25 @@ func (l *live) resolvePendingLocked(p *pendingPermission, status, decidedBy, opt
 	})
 	if err != nil {
 		l.m.log.Error("保存审批结果失败", "permission", p.id, "err", err)
+		if decidedBy == apitypes.DecidedByUser && !out.Cancelled {
+			// 用户可以重试，原审批的超时仍然有效。
+			return store.Permission{}, err
+		}
+		// 超时、断连和轮次结束时已经无法重试，只能安全取消，释放等待回复的协程。
+		out = acpclient.PermissionOutcome{Cancelled: true}
+	}
+	delete(l.pending, p.id)
+	if p.timer != nil {
+		p.timer.Stop()
+	}
+	if rt := l.running; rt != nil && rt.id == p.turnID && (decidedBy == apitypes.DecidedByTimeout || isReject(p.options, optionID)) {
+		rt.rejected = true
 	}
 	p.reply <- out
 	if err == nil {
 		l.m.publish(l.id, p.turnID, events.PermissionResolved, permissionView(row))
 	}
+	return row, err
 }
 
 // expire 是审批超时的回调：按拒绝处理（选 reject_once，没有就回复 cancelled），decided_by 为 timeout。
@@ -762,6 +872,9 @@ func (l *live) watch(ap *agentProc) {
 	}
 	l.proc = nil
 	l.stopIdleLocked()
+	if supervisor.GroupAlive(ap.proc.PGID()) {
+		ap.proc.Kill()
+	}
 	info := &apitypes.ErrorInfo{Code: apitypes.ErrAgentCrashed, Message: "执行器进程意外退出" + exitSummary(ap.proc)}
 	l.m.log.Warn("执行器进程在空闲时退出", "session", l.id)
 	l.setStatusLocked(apitypes.SessionDetached, info, "")
@@ -784,6 +897,8 @@ func (l *live) closeProcess(ctx context.Context, ap *agentProc) {
 }
 
 func (l *live) deleteProcessRecord(ap *agentProc) {
+	defer func() { <-l.m.liveSlots }()
+	ap.proc.CloseStdin()
 	pid := ap.proc.PID()
 	if err := l.m.write(func(ctx context.Context, tx *store.Tx) error { return tx.DeleteProcess(ctx, l.id, pid) }); err != nil {
 		l.m.log.Error("删除进程记录失败", "session", l.id, "err", err)
@@ -792,16 +907,17 @@ func (l *live) deleteProcessRecord(ap *agentProc) {
 
 // idleLocked 报告会话是否空闲：有进程、没有轮次在运行或排队、没有在启动。
 func (l *live) idleLocked() bool {
-	return l.proc != nil && l.running == nil && len(l.queue) == 0 && !l.worker && !l.closingFlag
+	return l.proc != nil && l.running == nil && len(l.queue) == 0 && !l.worker && !l.closingFlag && !l.patching
 }
 
 // armIdleLocked 开始空闲计时：idle_timeout 之后回收进程。
 func (l *live) armIdleLocked() {
 	l.stopIdleLocked()
-	if l.proc == nil {
+	if !l.idleLocked() {
 		return
 	}
 	l.idle = time.AfterFunc(l.m.cfg.Limits.IdleTimeout.D(), func() { l.reclaim("空闲超过 idle_timeout") })
+	l.m.notifyIdle()
 }
 
 func (l *live) stopIdleLocked() {

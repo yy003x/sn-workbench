@@ -105,7 +105,9 @@ func (h *handler) decide(req acpclient.PermissionRequest) (acpclient.PermissionO
 			rt.rejected = true
 		}
 		id, ok := policy.PickOption(popts, decision == policy.Allow)
-		l.recordDecidedLocked(row, apitypes.DecidedByPolicy, id)
+		if err := l.recordDecidedLocked(row, apitypes.DecidedByPolicy, id); err != nil {
+			return cancelled, nil
+		}
 		m.log.Info("审批由策略决定", "session", l.id, "turn", rt.id, "kind", policy.NormalizeKind(req.Kind), "decision", decision.String(), "option", id)
 		if !ok {
 			return cancelled, nil
@@ -142,15 +144,16 @@ func (h *handler) decide(req acpclient.PermissionRequest) (acpclient.PermissionO
 
 // recordDecidedLocked 写入一条已经有结果的审批（策略决定或轮次正在取消），并依次发 permission.requested 和
 // permission.resolved。
-func (l *live) recordDecidedLocked(row store.Permission, decidedBy, optionID string) {
+func (l *live) recordDecidedLocked(row store.Permission, decidedBy, optionID string) error {
 	requested := row
 	row.Status, row.DecidedBy, row.DecisionOptionID, row.DecidedAt = apitypes.PermissionResolved, decidedBy, optionID, store.Now()
 	if err := l.m.write(func(ctx context.Context, tx *store.Tx) error { return tx.InsertPermission(ctx, row) }); err != nil {
 		l.m.log.Error("保存审批记录失败", "session", l.id, "err", err)
-		return
+		return err
 	}
 	l.m.publish(l.id, row.TurnID, events.PermissionRequested, permissionView(requested))
 	l.m.publish(l.id, row.TurnID, events.PermissionResolved, permissionView(row))
+	return nil
 }
 
 // ReadTextFile 处理 fs/read_text_file：路径必须在工作区内。

@@ -86,6 +86,8 @@ type EventStream struct {
 	Filter events.Filter
 	// After 是续传位置，见 ResumeAfter。
 	After int64
+	// HistoryOnly 在历史事件全部补发后执行 Epilogue。
+	HistoryOnly bool
 	// Until 不为 nil 时，送出使它返回 true 的事件后结束推送（例如订阅的轮次结束）。
 	Until func(events.Event) bool
 	// Prelude 在推送事件之前调用，可以写出不带 id 的前置事件（例如 ?stream=1 开头的 session 事件）。
@@ -109,6 +111,7 @@ func (s *Server) ServeEventStream(ctx context.Context, w http.ResponseWriter, es
 	}
 	err := s.deps.Bus.Stream(ctx, es.Filter, events.StreamOptions{
 		After:       es.After,
+		HistoryOnly: es.HistoryOnly,
 		Until:       es.Until,
 		Heartbeat:   s.deps.PingInterval,
 		OnHeartbeat: sw.Ping,
