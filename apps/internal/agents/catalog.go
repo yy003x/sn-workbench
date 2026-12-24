@@ -67,8 +67,9 @@ type Catalog struct {
 
 	mu     sync.Mutex
 	probes map[string]*probeCall
-	// noted 记录每个执行器上次触发后台重新探测的会话配置项（optionsSignature）：同样的差异只触发一次。
-	noted map[string]string
+	// 只对成功的自动探测去重。失败后保留原缓存，按失败时间限制重试频率。
+	noted    map[string]string
+	failedAt map[string]time.Time
 }
 
 // probeCall 是一次进行中的探测；同一个执行器同时只有一次。
@@ -100,6 +101,7 @@ func NewCatalog(opts CatalogOptions) *Catalog {
 		cancel:   cancel,
 		probes:   map[string]*probeCall{},
 		noted:    map[string]string{},
+		failedAt: map[string]time.Time{},
 	}
 }
 
@@ -208,7 +210,7 @@ func (c *Catalog) Cached(ctx context.Context, id string) (*ProbeInfo, error) {
 
 // Probe 探测执行器（同一个执行器的探测串行执行：正在探测时等它的结果）。
 func (c *Catalog) Probe(ctx context.Context, id string) (*ProbeInfo, error) {
-	call, err := c.startProbe(id)
+	call, err := c.startProbe(id, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -221,7 +223,7 @@ func (c *Catalog) Probe(ctx context.Context, id string) (*ProbeInfo, error) {
 }
 
 // startProbe 开始探测执行器并返回这次探测，不等结果；正在探测时返回进行中的那次。
-func (c *Catalog) startProbe(id string) (*probeCall, error) {
+func (c *Catalog) startProbe(id string, signature *string) (*probeCall, error) {
 	spec, ok := c.reg.Get(id)
 	if !ok {
 		return nil, fmt.Errorf("未知的执行器 %q", id)
@@ -230,13 +232,34 @@ func (c *Catalog) startProbe(id string) (*probeCall, error) {
 	defer c.mu.Unlock()
 	call := c.probes[id]
 	if call == nil {
+		if signature != nil {
+			if last, ok := c.noted[id]; ok && last == *signature {
+				return nil, nil
+			}
+			if time.Since(c.failedAt[id]) < ReprobeMinInterval {
+				return nil, nil
+			}
+			c.log.Info("新会话的配置项和探测缓存不一致，在后台重新探测", "agent", id)
+		}
 		call = &probeCall{done: make(chan struct{})}
 		c.probes[id] = call
 		c.wg.Add(1)
 		go func() {
 			defer c.wg.Done()
-			call.info, call.err = c.runProbe(spec)
+			call.info, call.err = c.runProbe(spec, signature != nil)
 			c.mu.Lock()
+			delete(c.noted, id)
+			delete(c.failedAt, id)
+			if signature != nil {
+				if call.err == nil && call.info.OK() && call.info.Error == "" {
+					c.noted[id] = *signature
+				} else {
+					c.failedAt[id] = time.Now()
+					if call.err != nil {
+						c.log.Warn("重新探测执行器失败", "agent", id, "err", call.err)
+					}
+				}
+			}
 			delete(c.probes, id)
 			c.mu.Unlock()
 			close(call.done)
@@ -283,27 +306,9 @@ func (c *Catalog) NoteSessionOptions(id string, opts []acpclient.ConfigOption) {
 	if info != nil && time.Since(info.ProbedAt) < ReprobeMinInterval {
 		return
 	}
-	c.mu.Lock()
-	if c.noted[id] == sig {
-		c.mu.Unlock()
-		return
-	}
-	c.noted[id] = sig
-	c.mu.Unlock()
-	c.log.Info("新会话的配置项和探测缓存不一致，在后台重新探测", "agent", id)
-	call, err := c.startProbe(id)
-	if err != nil {
+	if _, err := c.startProbe(id, &sig); err != nil {
 		c.log.Warn("重新探测执行器失败", "agent", id, "err", err)
-		return
 	}
-	c.wg.Add(1)
-	go func() {
-		defer c.wg.Done()
-		<-call.done
-		if call.err != nil && c.ctx.Err() == nil {
-			c.log.Warn("重新探测执行器失败", "agent", id, "err", call.err)
-		}
-	}()
 }
 
 // optionsSignature 是配置项用于比较的表示：包括每个配置项和它的可选值（含名称和说明），不含当前取值。
@@ -368,15 +373,17 @@ func (c *Catalog) Close(ctx context.Context) {
 }
 
 // runProbe 做一次探测并写入 agent_probes 表。命令或 requires 缺失时不启动进程。
-func (c *Catalog) runProbe(spec Spec) (*ProbeInfo, error) {
+func (c *Catalog) runProbe(spec Spec, automatic bool) (*ProbeInfo, error) {
 	info := &ProbeInfo{ProbedAt: store.Now()}
 	av := c.Check(spec)
 	info.Available, info.UnavailableReason = av.Available, av.Reason
 	if av.Available {
 		c.probeProcess(spec, info)
 	}
-	if err := c.saveProbe(spec.ID, info); err != nil {
-		return info, err
+	if !automatic || info.OK() {
+		if err := c.saveProbe(spec.ID, info); err != nil {
+			return info, err
+		}
 	}
 	if info.Error != "" {
 		c.log.Info("执行器探测失败", "agent", spec.ID, "err", info.Error)
